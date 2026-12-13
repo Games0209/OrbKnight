@@ -3,146 +3,242 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>PROTO-BR — Battle Royale WebGL (Three.js)</title>
+<title>PROTO-BR FPS — Battle Royale WebGL (Three.js)</title>
 <style>
-  /* ============ RESET / Lienzo ============ */
+  /* ================== BASE ================== */
   html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #0b1220; }
   canvas { display: block; width: 100%; height: 100%; cursor: crosshair; }
-  #ui { position: fixed; inset: 0; pointer-events: none; font-family: "Segoe UI", system-ui, sans-serif; color: #eef3f8; user-select: none; }
+  #ui { position: fixed; inset: 0; pointer-events: none; color: #eef3f8;
+        font-family: "Segoe UI", system-ui, sans-serif; user-select: none; }
+  .mono { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
 
-  /* ============ Mira central (+) ============ */
-  #crosshair { position: fixed; left: 50%; top: 50%; width: 0; height: 0; --gap: 5px; z-index: 5; }
-  .ch-arm { position: absolute; background: rgba(255,255,255,.95); box-shadow: 0 0 3px rgba(0,0,0,.85); }
-  .ch-arm.up    { width: 2px; height: 9px; left: -1px; top: calc(-9px - var(--gap)); }
-  .ch-arm.down  { width: 2px; height: 9px; left: -1px; top: var(--gap); }
-  .ch-arm.left  { width: 9px; height: 2px; top: -1px; left: calc(-9px - var(--gap)); }
-  .ch-arm.right { width: 9px; height: 2px; top: -1px; left: var(--gap); }
-  .ch-dot { position: absolute; width: 3px; height: 3px; left: -1.5px; top: -1.5px; border-radius: 50%;
-            background: #fff; box-shadow: 0 0 3px rgba(0,0,0,.85); }
+  /* ================== MIRA DINÁMICA ================== */
+  #crosshair { position: fixed; left: 50%; top: 50%; width: 0; height: 0; --gap: 6px; z-index: 5;
+               transition: opacity .12s; }
+  .ch-arm { position: absolute; background: rgba(255,255,255,.92); box-shadow: 0 0 3px rgba(0,0,0,.9); }
+  .ch-arm.up    { width: 2px; height: 8px; left: -1px; top: calc(-8px - var(--gap)); }
+  .ch-arm.down  { width: 2px; height: 8px; left: -1px; top: var(--gap); }
+  .ch-arm.left  { width: 8px; height: 2px; top: -1px; left: calc(-8px - var(--gap)); }
+  .ch-arm.right { width: 8px; height: 2px; top: -1px; left: var(--gap); }
+  .ch-dot { position: absolute; width: 2px; height: 2px; left: -1px; top: -1px; background: #fff; }
+  #crosshair.hidden { opacity: 0; }
 
-  /* ============ Paneles HUD ============ */
-  .panel { position: fixed; background: rgba(8, 14, 22, .55); border: 1px solid rgba(255,255,255,.14);
-           border-radius: 10px; padding: 10px 14px; backdrop-filter: blur(6px);
-           box-shadow: 0 4px 18px rgba(0,0,0,.35); font-size: 13px; line-height: 1.5; }
-  .panel b { font-weight: 600; }
+  /* ================== HITMARKER ================== */
+  #hitmarker { position: fixed; left: 50%; top: 50%; width: 0; height: 0; z-index: 6; opacity: 0; }
+  .hm-arm { position: absolute; width: 11px; height: 2px; background: #fff; box-shadow: 0 0 4px rgba(0,0,0,.8); }
+  .hm-arm:nth-child(1) { transform: translate(-14px, -9px) rotate(45deg); }
+  .hm-arm:nth-child(2) { transform: translate(3px, -9px) rotate(-45deg); }
+  .hm-arm:nth-child(3) { transform: translate(-14px, 7px) rotate(-45deg); }
+  .hm-arm:nth-child(4) { transform: translate(3px, 7px) rotate(45deg); }
+  #hitmarker.show { opacity: 1; }
+  #hitmarker.hs .hm-arm { background: #ff5a3c; }
 
-  #controlsPanel { left: 16px; top: 16px; opacity: .92; }
-  #controlsPanel .title { font-size: 11px; letter-spacing: 2px; opacity: .65; margin-bottom: 4px; }
-  #controlsPanel .row { display: flex; gap: 8px; align-items: baseline; }
-  #controlsPanel .key { display: inline-block; min-width: 20px; text-align: center; padding: 1px 6px;
-    border: 1px solid rgba(255,255,255,.3); border-radius: 5px; background: rgba(255,255,255,.08);
-    font-size: 11px; font-family: ui-monospace, monospace; }
-  #controlsPanel .lbl { opacity: .8; font-size: 12px; }
+  /* ================== SALUD / ARMADURA (abajo izquierda) ================== */
+  #vitals { position: fixed; left: 18px; bottom: 18px; width: 250px; }
+  .barrow { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+  .barrow .ic { font-size: 13px; width: 16px; text-align: center; opacity: .9; }
+  .bar { flex: 1; height: 13px; background: rgba(10,16,24,.62); border: 1px solid rgba(255,255,255,.22);
+         border-radius: 7px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,.4); }
+  .fill { height: 100%; width: 100%; border-radius: 6px; transition: width .18s ease-out; }
+  #hpFill  { background: linear-gradient(90deg,#39d98a,#7ef0b6); }
+  #apFill  { background: linear-gradient(90deg,#4da3e0,#9fd3ff); }
+  .num { width: 34px; text-align: right; font-size: 15px; font-weight: 700; text-shadow: 0 1px 3px #000; }
+  .barrow.lowhp #hpFill { background: linear-gradient(90deg,#e0533d,#ff8a70); }
 
-  #statusPanel { right: 16px; top: 16px; text-align: right; font-family: ui-monospace, monospace; font-size: 12px; }
-  #statusPanel .fps { font-size: 16px; font-weight: 600; }
-  #statusPanel .sub { opacity: .7; }
+  /* ================== ARMAS (abajo derecha) ================== */
+  #weapon { position: fixed; right: 18px; bottom: 18px; text-align: right; }
+  #wname { font-size: 11px; letter-spacing: 3px; opacity: .75; margin-bottom: 2px; }
+  #ammo { font-size: 40px; font-weight: 700; line-height: 1; text-shadow: 0 2px 6px rgba(0,0,0,.7); }
+  #ammo .res { font-size: 17px; opacity: .55; font-weight: 400; }
+  #weapon.low #ammoMag { color: #ff9b4a; }
+  #weapon.reloading #ammoMag { color: #6fb7ff; }
+  #slots { display: flex; gap: 6px; justify-content: flex-end; margin-top: 8px; }
+  .slot { padding: 3px 9px; font-size: 11px; border: 1px solid rgba(255,255,255,.2); border-radius: 6px;
+          background: rgba(10,16,24,.5); opacity: .6; }
+  .slot.active { opacity: 1; border-color: rgba(160,210,255,.8); color: #cfe8ff;
+                 box-shadow: 0 0 10px rgba(90,160,255,.25); }
+  #nades { margin-top: 8px; font-size: 12px; opacity: .85; }
+  #nades .g { color: #ffd27a; font-weight: 700; }
 
-  #ammoPanel { right: 18px; bottom: 18px; text-align: right; }
-  #ammoPanel .wname { font-size: 11px; letter-spacing: 3px; opacity: .7; margin-bottom: 2px; }
-  #ammoPanel .ammo { font-size: 34px; font-weight: 700; letter-spacing: 1px; }
-  #ammoPanel .ammo .res { font-size: 16px; opacity: .6; font-weight: 400; }
-  #ammoPanel.low .ammo { color: #ff9b4a; }
-  #ammoPanel.reloading .ammo { color: #6fb7ff; }
+  /* ================== BRÚJULA (arriba centro) ================== */
+  #compass { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); width: 260px; height: 26px;
+             overflow: hidden; background: rgba(10,16,24,.45); border: 1px solid rgba(255,255,255,.16);
+             border-radius: 8px; backdrop-filter: blur(4px); }
+  #compassStrip { position: absolute; top: 0; height: 100%; left: 0; will-change: transform; }
+  .ctick { position: absolute; top: 18px; width: 1px; height: 6px; background: rgba(255,255,255,.35); }
+  .clabel { position: absolute; top: 2px; font-size: 12px; font-weight: 700; letter-spacing: 1px;
+            transform: translateX(-50%); text-shadow: 0 1px 2px #000; }
+  .clabel.card { color: #ffd27a; }
+  #compassCenter { position: absolute; top: 3px; left: 50%; width: 2px; height: 20px;
+                   background: #ff5a3c; transform: translateX(-50%); border-radius: 1px; }
 
-  #hintBar { position: fixed; left: 50%; bottom: 12%; transform: translateX(-50%);
-             font-size: 14px; letter-spacing: 1px; padding: 8px 18px; border-radius: 8px;
-             background: rgba(8,14,22,.65); border: 1px solid rgba(255,255,255,.16);
-             opacity: 0; transition: opacity .25s; text-shadow: 0 1px 2px #000; }
-  #hintBar.show { opacity: 1; }
+  /* ================== ESTADO / KILLFEED (arriba derecha) ================== */
+  #status { position: fixed; right: 16px; top: 14px; text-align: right; font-size: 12px;
+            font-family: ui-monospace, monospace; }
+  #status .fps { font-size: 15px; font-weight: 700; }
+  #status .sub { opacity: .7; margin-top: 1px; }
+  #kd { margin-top: 4px; font-size: 13px; }
+  #kd b { color: #ffd27a; }
+  #killfeed { position: fixed; right: 16px; top: 118px; text-align: right; font-size: 12.5px; }
+  .kf { margin-top: 4px; padding: 3px 10px; background: rgba(10,16,24,.55); border-radius: 6px;
+        border: 1px solid rgba(255,255,255,.12); display: inline-block; transition: opacity .5s; }
+  .kf .k { color: #9fd0ff; font-weight: 600; }
+  .kf .v { color: #ff8a70; font-weight: 600; }
+  .kf.me .k { color: #ffd27a; }
 
-  /* ============ Barra de recarga ============ */
-  #reloadWrap { position: fixed; left: 50%; bottom: 20%; transform: translateX(-50%); width: 220px; display: none; }
-  #reloadWrap .rlabel { text-align: center; font-size: 12px; letter-spacing: 3px; margin-bottom: 6px; opacity: .9; }
-  #reloadWrap .rbar { height: 6px; border-radius: 4px; background: rgba(255,255,255,.15); overflow: hidden; }
-  #reloadWrap .rfill { height: 100%; width: 0%; background: linear-gradient(90deg, #6fb7ff, #bfe0ff); border-radius: 4px; }
+  /* ================== AVISOS / RECARGA / PICKUP ================== */
+  #hint { position: fixed; left: 50%; bottom: 15%; transform: translateX(-50%); font-size: 13.5px;
+          letter-spacing: 1px; padding: 7px 16px; border-radius: 8px; background: rgba(10,16,24,.6);
+          border: 1px solid rgba(255,255,255,.16); opacity: 0; transition: opacity .2s; }
+  #hint.show { opacity: 1; }
+  #reload { position: fixed; left: 50%; bottom: 22%; transform: translateX(-50%); width: 240px; display: none; }
+  #reload .rl { text-align: center; font-size: 11px; letter-spacing: 3px; margin-bottom: 5px; opacity: .9; }
+  #reload .rb { height: 7px; border-radius: 4px; background: rgba(255,255,255,.14); overflow: hidden; }
+  #reload .rf { height: 100%; width: 0%; background: linear-gradient(90deg, #6fb7ff, #cfe8ff); border-radius: 4px; }
+  #toast { position: fixed; left: 50%; bottom: 30%; transform: translateX(-50%); font-size: 14px;
+           font-weight: 600; color: #b8ffcf; text-shadow: 0 1px 4px #000; opacity: 0; transition: opacity .25s; }
+  #toast.show { opacity: 1; }
 
-  /* ============ Overlay de inicio ============ */
+  /* ================== VIÑETAS ================== */
+  .vig { position: fixed; inset: 0; pointer-events: none; opacity: 0; }
+  #dmgVig { background: radial-gradient(ellipse at center, transparent 42%, rgba(190,20,10,.55) 100%);
+            transition: opacity .35s; z-index: 4; }
+  #lowVig { background: radial-gradient(ellipse at center, transparent 55%, rgba(140,10,5,.5) 100%);
+            z-index: 3; transition: opacity .8s; }
+
+  /* ================== MARCADOR (Tab) ================== */
+  #score { position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+           background: rgba(4,8,14,.55); z-index: 9; }
+  #score.show { display: flex; }
+  #score table { border-collapse: collapse; min-width: 420px; background: rgba(10,16,24,.8);
+                 border: 1px solid rgba(255,255,255,.2); border-radius: 10px; padding: 14px 18px; }
+  #score th, #score td { padding: 5px 14px; font-size: 13px; text-align: left; }
+  #score th { font-size: 11px; letter-spacing: 2px; opacity: .6; border-bottom: 1px solid rgba(255,255,255,.18); }
+  #score tr.me td { color: #ffd27a; font-weight: 600; }
+  #score td.k, #score th.k { text-align: right; }
+
+  /* ================== MUERTE ================== */
+  #death { position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+           flex-direction: column; background: radial-gradient(ellipse at center, rgba(60,4,4,.45), rgba(4,2,2,.88));
+           z-index: 10; text-align: center; }
+  #death.show { display: flex; }
+  #deathTitle { font-size: 44px; font-weight: 800; letter-spacing: 6px; color: #ff4a3a;
+                text-shadow: 0 4px 18px rgba(0,0,0,.6); }
+  #deathBy { margin-top: 8px; font-size: 15px; opacity: .85; }
+  #deathCount { margin-top: 22px; font-size: 22px; font-family: ui-monospace, monospace; color: #cfe8ff; }
+
+  /* ================== OVERLAY INICIO/PAUSA ================== */
   #overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
-             background: radial-gradient(ellipse at center, rgba(10, 18, 30, .78), rgba(4, 8, 14, .94));
-             z-index: 10; pointer-events: auto; cursor: pointer; transition: opacity .35s; }
+             background: radial-gradient(ellipse at center, rgba(10,18,30,.75), rgba(4,8,14,.94));
+             z-index: 11; pointer-events: auto; cursor: pointer; transition: opacity .3s; }
   #overlay.hidden { opacity: 0; pointer-events: none; }
-  #overlay .card { text-align: center; max-width: 560px; padding: 36px 46px; border-radius: 16px;
-                   background: rgba(10, 16, 24, .6); border: 1px solid rgba(255,255,255,.15);
+  #overlay .card { text-align: center; max-width: 620px; padding: 34px 44px; border-radius: 16px;
+                   background: rgba(10,16,24,.6); border: 1px solid rgba(255,255,255,.15);
                    backdrop-filter: blur(10px); box-shadow: 0 10px 40px rgba(0,0,0,.5); }
-  #overlay .game-title { font-size: 40px; font-weight: 800; letter-spacing: 4px;
-                         background: linear-gradient(180deg, #ffffff, #7fb2e8); -webkit-background-clip: text;
-                         background-clip: text; color: transparent; margin-bottom: 4px; }
-  #overlay .game-sub { font-size: 13px; letter-spacing: 3px; opacity: .66; margin-bottom: 22px; }
-  #overlay .ctl { display: grid; grid-template-columns: auto auto; gap: 6px 18px; justify-content: center;
-                  font-size: 13px; margin-bottom: 24px; opacity: .9; }
-  #overlay .ctl .k { text-align: right; font-family: ui-monospace, monospace; color: #9fd0ff; }
-  #overlay .cta { font-size: 17px; font-weight: 700; letter-spacing: 2px; color: #fff;
-                  padding: 12px 30px; border-radius: 10px; display: inline-block;
+  #overlay .gt { font-size: 42px; font-weight: 800; letter-spacing: 5px;
+                 background: linear-gradient(180deg, #fff, #7fb2e8); -webkit-background-clip: text;
+                 background-clip: text; color: transparent; }
+  #overlay .gs { font-size: 12px; letter-spacing: 3px; opacity: .66; margin: 4px 0 20px; }
+  #overlay .grid { display: grid; grid-template-columns: auto auto; gap: 5px 16px; justify-content: center;
+                   font-size: 12.5px; margin-bottom: 20px; opacity: .92; }
+  #overlay .grid .k { text-align: right; font-family: ui-monospace, monospace; color: #9fd0ff; }
+  #overlay .cta { font-size: 16px; font-weight: 700; letter-spacing: 2px; padding: 11px 28px;
+                  border-radius: 10px; display: inline-block; color: #fff;
                   background: linear-gradient(180deg, #3d8bdd, #1d5da8); border: 1px solid rgba(255,255,255,.25);
-                  box-shadow: 0 6px 20px rgba(30, 100, 190, .45); animation: pulse 1.8s infinite; }
+                  box-shadow: 0 6px 20px rgba(30,100,190,.45); animation: pulse 1.8s infinite; }
   @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.04); } }
-  #overlay .foot { margin-top: 16px; font-size: 11px; opacity: .45; }
+  #overlay .foot { margin-top: 14px; font-size: 11px; opacity: .45; }
 </style>
 </head>
 <body>
 <div id="ui">
-  <!-- Mira central -->
+  <!-- Mira + hitmarker -->
   <div id="crosshair">
     <div class="ch-arm up"></div><div class="ch-arm down"></div>
     <div class="ch-arm left"></div><div class="ch-arm right"></div>
     <div class="ch-dot"></div>
   </div>
-
-  <!-- Controles (arriba izquierda) -->
-  <div class="panel" id="controlsPanel">
-    <div class="title">CONTROLES</div>
-    <div class="row"><span class="key">WASD</span><span class="lbl">Moverse (o flechas)</span></div>
-    <div class="row"><span class="key">⇧</span><span class="lbl">Esprintar</span></div>
-    <div class="row"><span class="key">Espacio</span><span class="lbl">Saltar</span></div>
-    <div class="row"><span class="key">Clic izq.</span><span class="lbl">Disparar (auto)</span></div>
-    <div class="row"><span class="key">R</span><span class="lbl">Recargar</span></div>
-    <div class="row"><span class="key">Esc</span><span class="lbl">Liberar puntero</span></div>
+  <div id="hitmarker">
+    <div class="hm-arm"></div><div class="hm-arm"></div><div class="hm-arm"></div><div class="hm-arm"></div>
   </div>
 
-  <!-- Estado (arriba derecha) -->
-  <div class="panel" id="statusPanel">
+  <!-- Brújula -->
+  <div id="compass"><div id="compassStrip"></div><div id="compassCenter"></div></div>
+
+  <!-- Estado -->
+  <div id="status">
     <div class="fps"><span id="fps">--</span> FPS</div>
     <div class="sub">Puntero: <span id="lockState">LIBRE</span></div>
-    <div class="sub">Pos: <span id="posTxt">0, 0</span></div>
-    <div class="sub">FOG · ACES · PCFSoft</div>
+    <div class="sub">Pos: <span id="posTxt">0, 0</span> · Bots: <span id="botsAlive">8</span></div>
+    <div id="kd">K <b id="kills">0</b> · D <span id="deaths">0</span></div>
+  </div>
+  <div id="killfeed"></div>
+
+  <!-- Salud / armadura -->
+  <div id="vitals">
+    <div class="barrow" id="hpRow">
+      <span class="ic">✚</span><div class="bar"><div class="fill" id="hpFill"></div></div><span class="num mono" id="hpNum">100</span>
+    </div>
+    <div class="barrow">
+      <span class="ic">◈</span><div class="bar"><div class="fill" id="apFill" style="width:0%"></div></div><span class="num mono" id="apNum">0</span>
+    </div>
   </div>
 
-  <!-- Munición (abajo derecha) -->
-  <div class="panel" id="ammoPanel">
-    <div class="wname">RIFLE AUTO · 5.56</div>
-    <div class="ammo"><span id="ammoMag">30</span> <span class="res">/ ∞</span></div>
+  <!-- Armas -->
+  <div id="weapon">
+    <div id="wname">RIFLE AR-15 · 5.56</div>
+    <div id="ammo"><span id="ammoMag">30</span> <span class="res">/ <span id="ammoRes">120</span></span></div>
+    <div id="slots">
+      <div class="slot active" id="slot0">1 · AR-15</div>
+      <div class="slot" id="slot1">2 · VECTOR</div>
+      <div class="slot" id="slot2">3 · ESCOPETA</div>
+    </div>
+    <div id="nades"> Granadas <span class="g" id="nadesN">3</span> · <span style="opacity:.6">G</span></div>
   </div>
 
-  <!-- Aviso inferior -->
-  <div id="hintBar"></div>
+  <!-- Avisos -->
+  <div id="hint"></div>
+  <div id="toast"></div>
+  <div id="reload">
+    <div class="rl">RECARGANDO</div>
+    <div class="rb"><div class="rf" id="reloadFill"></div></div>
+  </div>
 
-  <!-- Barra de recarga -->
-  <div id="reloadWrap">
-    <div class="rlabel">RECARGANDO</div>
-    <div class="rbar"><div class="rfill" id="reloadFill"></div></div>
+  <!-- Viñetas -->
+  <div class="vig" id="dmgVig"></div>
+  <div class="vig" id="lowVig"></div>
+
+  <!-- Marcador (Tab) -->
+  <div id="score"><table id="scoreTable"></table></div>
+
+  <!-- Muerte -->
+  <div id="death">
+    <div id="deathTitle">ELIMINADO</div>
+    <div id="deathBy">—</div>
+    <div id="deathCount">5.0</div>
   </div>
 </div>
 
-<!-- Overlay de inicio / pausa -->
+<!-- Overlay -->
 <div id="overlay">
   <div class="card">
-    <div class="game-title">PROTO&#8209;BR</div>
-    <div class="game-sub">PROTOTIPO BATTLE ROYALE · TERCERA PERSONA · WEBGL</div>
-    <div class="ctl">
-      <span class="k">W A S D</span><span>Moverse relativo a la cámara</span>
-      <span class="k">SHIFT</span><span>Esprintar</span>
+    <div class="gt">PROTO&#8209;BR<span style="font-size:18px; letter-spacing:2px;"> · FPS</span></div>
+    <div class="gs">BATALLA CONTRA BOTS · PRIMERA PERSONA · WEBGL</div>
+    <div class="grid">
+      <span class="k">W A S D</span><span>Moverse · Shift esprintar · C agacharse</span>
       <span class="k">ESPACIO</span><span>Saltar</span>
-      <span class="k">RATÓN</span><span>Cámara en tercera persona</span>
-      <span class="k">CLIC IZQ.</span><span>Disparo automático</span>
-      <span class="k">R</span><span>Recargar</span>
+      <span class="k">RATÓN</span><span>Apuntar · Clic der. = mira ADS</span>
+      <span class="k">CLIC IZQ.</span><span>Disparar (auto en AR/SMG)</span>
+      <span class="k">1 / 2 / 3</span><span>Cambiar arma</span>
+      <span class="k">R / G</span><span>Recargar / Lanzar granada</span>
+      <span class="k">TAB</span><span>Marcador</span>
     </div>
     <div class="cta">HAZ CLIC PARA JUGAR</div>
     <div class="foot">Prototipo técnico — Three.js r160 · Recomendado en escritorio con Chrome/Edge/Firefox</div>
   </div>
 </div>
 
-<!-- Three.js desde CDN (module + import map, sin dependencias locales) -->
+<!-- Three.js desde CDN (import map, sin dependencias locales) -->
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
 </script>
@@ -151,35 +247,32 @@
 import * as THREE from 'three';
 
 /* =====================================================================
-   PROTO-BR — Prototipo Battle Royale en tercera persona (Three.js)
-   Un único archivo autocontenido. Secciones:
-     1) Utilidades y altura del terreno (función analítica compartida)
-     2) Renderer, escena, cámara, niebla, cielo y luces
-     3) Texturas procedurales en canvas (hierba, relieve, corteza…)
-     4) Terreno con vértices desplazados y mezcla roca/nieve
-     5) Vegetación (árboles multicapa, arbustos) y rocas con colisión
-     6) Personaje articulado con animación procedural
-     7) Arma (rifle), disparo automático, retroceso, fogonazo, impactos
-     8) Controles (PointerLock), movimiento, salto y colisiones
-     9) HUD y bucle de animación con delta correcto
+   PROTO-BR FPS — Battle Royale en primera persona (Three.js r160)
+   Secciones del archivo:
+     S0) Utilidades y altura analítica del terreno
+     S1) Audio procedural (WebAudio: disparos, pasos, explosiones…)
+     S2) Renderer (ACES/PCFSoft), escena + escena de viewmodel, cielo, nubes, luces
+     S3) Texturas procedurales en canvas
+     S4) Mundo: terreno, hierba instanciada, árboles, rocas, cajas, colisiones
+     S5) Ítems (botiquines, armadura, munición, granadas…) con respawn
+     S6) Bots: cuerpo articulado con arma + IA (patrulla/combate) + daños
+     S7) Jugador: controlador FP, salud/armadura, granadas, explosiones
+     S8) Armas FP: viewmodel con manos, ADS, retroceso, recarga, impactos
+     S9) HUD (brújula, killfeed, marcador, números de daño)
+     S10) Bucle principal con delta correcto + depuración
    ===================================================================== */
 
-/* ---------------------------------------------------------------------
-   1) UTILIDADES Y ALTURA DEL TERRENO
-   El relieve se define con una FUNCIÓN analítica (olas de seno + borde
-   montañoso). La malla y la física usan la misma función: el suelo que
-   se ve es exactamente el suelo con el que colisiona el jugador.
---------------------------------------------------------------------- */
+/* --------------------------- S0) UTILIDADES ------------------------- */
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const lerp  = (a, b, t) => a + (b - a) * t;
 const rand  = (a, b) => a + Math.random() * (b - a);
 const randInt = (a, b) => Math.floor(rand(a, b + 1));
+const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3();
 
 function smoothstep(a, b, x) {
   const t = clamp((x - a) / (b - a), 0, 1);
   return t * t * (3 - 2 * t);
 }
-/** Lerp angular con camino corto (para giros del personaje) */
 function lerpAngle(a, b, t) {
   let d = (b - a) % (Math.PI * 2);
   if (d >  Math.PI) d -= Math.PI * 2;
@@ -187,43 +280,131 @@ function lerpAngle(a, b, t) {
   return a + d * t;
 }
 
-/** Altura del terreno en (x,z): ondulaciones suaves + llanura central
- *  (spawn despejado, evita "spawn-trap") + anillo montañoso exterior. */
+/** Altura del terreno en (x,z): ondulaciones + llanura central de spawn
+ *  + anillo montañoso de borde. La malla y la física usan ESTA función. */
 function terrainHeight(x, z) {
-  const d = Math.hypot(x, z);                       // distancia al centro
+  const d = Math.hypot(x, z);
   let h = 0;
-  h += Math.sin(x * 0.021) * Math.cos(z * 0.018) * 2.1;   // ondulación grande
-  h += Math.sin(x * 0.043 + 1.7) * Math.cos(z * 0.051 + 0.6) * 1.1; // media
-  h += Math.sin((x + z) * 0.011) * 2.3;                    // diagonal amplia
-  h += Math.sin(x * 0.09) * Math.sin(z * 0.083) * 0.35;    // detalle fino
-  // Llanura central: altura ~0 en un radio de ~12m para el spawn
-  h *= smoothstep(12, 34, d);
-  // Anillo montañoso en el borde del mapa (muralla natural)
-  const rim = smoothstep(185, 252, d);
+  h += Math.sin(x * 0.021) * Math.cos(z * 0.018) * 2.1;
+  h += Math.sin(x * 0.043 + 1.7) * Math.cos(z * 0.051 + 0.6) * 1.1;
+  h += Math.sin((x + z) * 0.011) * 2.3;
+  h += Math.sin(x * 0.09) * Math.sin(z * 0.083) * 0.35;
+  h *= smoothstep(12, 34, d);                      // llanura de spawn
+  const rim = smoothstep(185, 252, d);             // muralla exterior
   const ang = Math.atan2(z, x);
   h += rim * rim * 46 * (0.72 + 0.28 * Math.sin(ang * 7.0) * Math.cos(ang * 3.0));
   return h;
 }
+const MAP = { size: 560, half: 232 };
 
-const MAP = { size: 560, half: 232 };   // tamaño visual / límite jugable ±232m
+/* --------------------------- S1) AUDIO PROCEDURAL -------------------- */
+/* Todo el sonido se sintetiza con WebAudio (sin assets): ruido filtrado
+   con envolventes + osciladores. Se inicia con el primer clic (gesto). */
+const Snd = (() => {
+  let ctx = null, master = null, noiseBuf = null;
+  function init() {
+    if (ctx) { ctx.resume(); return; }
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    master = ctx.createGain(); master.gain.value = 0.5; master.connect(ctx.destination);
+    noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    wind();                                         // viento ambiental en bucle
+  }
+  /** Ruido filtrado con envolvente (disparos, pasos, explosiones). */
+  function noise(vol, dur, freq, type = 'lowpass', when = 0) {
+    if (!ctx) return;
+    const t = ctx.currentTime + when;
+    const src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+    src.playbackRate.value = rand(0.85, 1.15);
+    const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(Math.max(vol, 0.001), t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f); f.connect(g); g.connect(master);
+    src.start(t); src.stop(t + dur + 0.05);
+  }
+  /** Tono con deslizamiento de frecuencia (dings, clicks, sub-bajos). */
+  function tone(f0, f1, vol, dur, type = 'sine', when = 0) {
+    if (!ctx) return;
+    const t = ctx.currentTime + when;
+    const o = ctx.createOscillator(); o.type = type;
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(f1, 1), t + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(Math.max(vol, 0.001), t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(master);
+    o.start(t); o.stop(t + dur + 0.05);
+  }
+  function wind() {                                 // ambiente: viento suave
+    const src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+    const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 240;
+    const g = ctx.createGain(); g.gain.value = 0.028;
+    const lfo = ctx.createOscillator(); lfo.frequency.value = 0.07;
+    const lg = ctx.createGain(); lg.gain.value = 0.012;
+    lfo.connect(lg); lg.connect(g.gain);
+    src.connect(f); f.connect(g); g.connect(master);
+    src.start(); lfo.start();
+  }
+  const dist = (d) => clamp(1 - d / 95, 0.05, 1);   // atenuación por distancia
+  return {
+    init,
+    get on() { return !!ctx; },
+    shot(kind, d = 0) {                            // disparo del jugador o bot
+      const a = d > 0 ? dist(d) : 1;
+      if (kind === 'shotgun') { noise(0.7 * a, 0.3, 1600); noise(0.5 * a, 0.5, 500); tone(120, 45, 0.5 * a, 0.25, 'triangle'); }
+      else if (kind === 'smg')     { noise(0.4 * a, 0.07, 3400, 'highpass', 0); noise(0.22 * a, 0.14, 700); tone(190, 70, 0.2 * a, 0.08, 'square'); }
+      else                          { noise(0.5 * a, 0.09, 3000, 'highpass', 0); noise(0.3 * a, 0.22, 600); tone(170, 55, 0.3 * a, 0.12, 'triangle'); }
+    },
+    dry()     { tone(1500, 900, 0.18, 0.05, 'square'); },
+    click()   { noise(0.25, 0.04, 2600, 'highpass'); },
+    reloadA() { noise(0.3, 0.07, 1800, 'highpass'); tone(420, 260, 0.14, 0.08, 'square', 0.02); },
+    reloadB() { noise(0.32, 0.06, 1200, 'highpass'); tone(300, 500, 0.15, 0.06, 'square', 0.03); },
+    step(fast){ noise(0.12 + fast * 0.08, 0.08, 380 + fast * 120); },
+    land()    { noise(0.4, 0.16, 260); tone(120, 60, 0.25, 0.15, 'sine'); },
+    jump()    { noise(0.14, 0.09, 500); },
+    hit()     { tone(2400, 2000, 0.22, 0.06, 'square'); },
+    headshot(){ tone(3000, 3600, 0.26, 0.09, 'square'); tone(5200, 5400, 0.18, 0.08, 'sine', 0.05); },
+    kill()    { tone(620, 940, 0.3, 0.09, 'triangle'); tone(940, 1240, 0.26, 0.12, 'triangle', 0.09); },
+    hurt()    { tone(150, 90, 0.4, 0.18, 'sawtooth'); noise(0.2, 0.12, 300); },
+    explode(d = 0) {
+      const a = d > 0 ? dist(d) : 1;
+      noise(0.85 * a, 1.1, 900); noise(0.6 * a, 1.6, 240);
+      tone(90, 30, 0.8 * a, 1.0, 'sine');
+    },
+    pickup()  { tone(760, 1180, 0.26, 0.1, 'triangle'); tone(1180, 1560, 0.2, 0.1, 'triangle', 0.07); },
+    nadePin() { tone(1900, 1500, 0.2, 0.05, 'square'); },
+    nadeBounce(d = 0) { noise(0.2 * dist(d), 0.05, 2100, 'highpass'); },
+    swap()    { noise(0.22, 0.07, 1500, 'highpass'); tone(500, 320, 0.14, 0.07, 'square', 0.02); },
+    zoom()    { tone(900, 1300, 0.1, 0.06, 'sine'); },
+  };
+})();
 
-/* ---------------------------------------------------------------------
-   2) RENDERER, ESCENA, CÁMARA, NIEBLA, CIELO Y LUCES
---------------------------------------------------------------------- */
+/* --------------------------- S2) RENDER Y ESCENA --------------------- */
+/* Dos escenas: `scene` (mundo) y `vmScene` (viewmodel de brazos/arma).
+   El viewmodel se renderiza encima sin clipping con la geometría cercana
+   (camera near propio) y con luz propia sincronizada con la del sol. */
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;           // sombras suaves
-renderer.toneMapping = THREE.ACESFilmicToneMapping;         // tono fílmico
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.12;
+renderer.autoClear = false;                          // dos pases: mundo + viewmodel
 document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(0xa9c2d6, 0.0058);           // niebla exponencial
+scene.fog = new THREE.FogExp2(0xa9c2d6, 0.0058);
+const vmScene = new THREE.Scene();                   // viewmodel (brazos + arma)
 
-const camera = new THREE.PerspectiveCamera(66, window.innerWidth / window.innerHeight, 0.1, 1500);
-camera.rotation.order = 'YXZ';                              // yaw→pitch (estilo FPS/TPS)
+const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.08, 1500);
+camera.rotation.order = 'YXZ';                       // yaw → pitch (estándar FPS)
+const vmCamera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.01, 8);
+vmCamera.rotation.order = 'YXZ';
 
 /* --- Cielo: cúpula con degradado + disco solar (shader propio, sin fog) --- */
 const SUN_DIR = new THREE.Vector3(0.42, 0.58, 0.28).normalize();
@@ -233,8 +414,8 @@ const skyMat = new THREE.ShaderMaterial({
     topColor:     { value: new THREE.Color(0x2f6cbf) },
     horizonColor: { value: new THREE.Color(0xcfe0ec) },
     bottomColor:  { value: new THREE.Color(0x8fa3b5) },
-    sunDir:       { value: SUN_DIR.clone() },
-    sunColor:     { value: new THREE.Color(0xfff0d0) },
+    sunDir:        { value: SUN_DIR.clone() },
+    sunColor:      { value: new THREE.Color(0xfff0d0) },
   },
   vertexShader: /* glsl */`
     varying vec3 vWorld;
@@ -258,7 +439,23 @@ const skyMat = new THREE.ShaderMaterial({
 });
 scene.add(new THREE.Mesh(new THREE.SphereGeometry(1000, 32, 16), skyMat));
 
-/* --- Luces: sol direccional con sombras + hemisférica ambiental --- */
+/* --- Nubes: billboards aditivos suaves en el cielo --- */
+const cloudTex = makeCloudTexture();
+const clouds = [];
+for (let i = 0; i < 26; i++) {
+  const m = new THREE.SpriteMaterial({
+    map: cloudTex, transparent: true, opacity: rand(0.28, 0.6),
+    depthWrite: false, fog: false, color: 0xffffff,
+  });
+  const s = new THREE.Sprite(m);
+  const a = rand(0, Math.PI * 2), r = rand(180, 700), h = rand(120, 260);
+  s.position.set(Math.cos(a) * r, h, Math.sin(a) * r);
+  s.scale.set(rand(160, 420), rand(50, 110), 1);
+  clouds.push({ s, speed: rand(0.4, 1.2) });
+  scene.add(s);
+}
+
+/* --- Luces: sol direccional con sombras + hemisférica + ambiente --- */
 const sun = new THREE.DirectionalLight(0xffe7c4, 2.6);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
@@ -270,12 +467,17 @@ sun.shadow.bias = -0.0004;
 sun.shadow.normalBias = 0.03;
 scene.add(sun, sun.target);
 scene.add(new THREE.HemisphereLight(0xbcd7f0, 0x59683f, 0.55));
+scene.add(new THREE.AmbientLight(0x404040, 0.25));
 
-/* ---------------------------------------------------------------------
-   3) TEXTURAS PROCEDURALES EN CANVAS
-   Se pintan en un <canvas> 2D y se usan como map/bump: hierba, tierra,
-   relieve, corteza, decals de impacto y fogonazo.
---------------------------------------------------------------------- */
+/* Luces del viewmodel (brazos/arma): siempre iluminan el primer plano */
+const vmSun = new THREE.DirectionalLight(0xffe7c4, 2.2);
+vmSun.position.copy(SUN_DIR).multiplyScalar(10);
+const vmHemi = new THREE.HemisphereLight(0xbcd7f0, 0x59683f, 0.8);
+vmScene.add(vmSun, vmHemi);
+
+/* --------------------------- S3) TEXTURAS PROCEDURALES -------------- */
+/* Se pintan en <canvas> 2D y se usan como map/bump: hierba, relieve,
+   corteza, nubes, decals de impacto, fogonazo, skin de los bots… */
 function makeTexture(size, painter, { repeat = 1, srgb = true } = {}) {
   const cv = document.createElement('canvas');
   cv.width = cv.height = size;
@@ -288,7 +490,6 @@ function makeTexture(size, painter, { repeat = 1, srgb = true } = {}) {
   return tex;
 }
 
-/* Hierba: base verde con parches de tierra, brizdas y piedritas */
 const grassTex = makeTexture(512, (ctx, s) => {
   ctx.fillStyle = '#4e6a2e'; ctx.fillRect(0, 0, s, s);
   const patches = ['#5c7a37', '#46602a', '#6d8340', '#71603f', '#3f5c26'];
@@ -300,7 +501,7 @@ const grassTex = makeTexture(512, (ctx, s) => {
     ctx.fill();
   }
   ctx.globalAlpha = 1;
-  for (let i = 0; i < 2800; i++) {                   // brizdas de hierba
+  for (let i = 0; i < 2800; i++) {                   // briznas de hierba
     const x = rand(0, s), y = rand(0, s), l = rand(2, 7), a = rand(-0.6, 0.6) + Math.PI / 2;
     ctx.strokeStyle = `hsl(${rand(78, 98)}, ${rand(32, 48)}%, ${rand(20, 38)}%)`;
     ctx.lineWidth = 1;
@@ -314,16 +515,15 @@ const grassTex = makeTexture(512, (ctx, s) => {
   }
 }, { repeat: 30 });
 
-/* Relieve (bump) en escala de grises: ruido + manchas grandes */
-const bumpTex = makeTexture(256, (ctx, s) => {
+const bumpTex = makeTexture(256, (ctx, s) => {       // relieve en grises
   const img = ctx.createImageData(s, s);
   const d = img.data;
   for (let i = 0; i < s * s; i++) {
-    const v = 118 + Math.random() * 34;              // ruido base
+    const v = 118 + Math.random() * 34;
     d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v; d[i * 4 + 3] = 255;
   }
   ctx.putImageData(img, 0, 0);
-  for (let i = 0; i < 70; i++) {                     // manchas suaves
+  for (let i = 0; i < 70; i++) {
     const g = ctx.createRadialGradient(rand(0, s), rand(0, s), 2, rand(0, s), rand(0, s), rand(18, 60));
     const dark = Math.random() < 0.5;
     g.addColorStop(0, dark ? 'rgba(70,70,70,0.35)' : 'rgba(210,210,210,0.3)');
@@ -332,10 +532,9 @@ const bumpTex = makeTexture(256, (ctx, s) => {
   }
 }, { repeat: 30, srgb: false });
 
-/* Corteza: veta vertical oscura + crestas claras + nudos */
-const barkTex = makeTexture(128, (ctx, s) => {
+const barkTex = makeTexture(128, (ctx, s) => {       // corteza de árbol
   ctx.fillStyle = '#5a462f'; ctx.fillRect(0, 0, s, s);
-  for (let i = 0; i < 60; i++) {                     // vetas oscuras
+  for (let i = 0; i < 60; i++) {
     const x = rand(0, s), w = rand(1, 4);
     ctx.strokeStyle = `rgba(${randInt(46, 66)},${randInt(32, 48)},${randInt(20, 30)},${rand(0.35, 0.7)})`;
     ctx.lineWidth = w;
@@ -343,20 +542,33 @@ const barkTex = makeTexture(128, (ctx, s) => {
     ctx.bezierCurveTo(x + rand(-8, 8), s * 0.33, x + rand(-8, 8), s * 0.66, x + rand(-6, 6), s);
     ctx.stroke();
   }
-  for (let i = 0; i < 40; i++) {                     // crestas claras
+  for (let i = 0; i < 40; i++) {
     ctx.strokeStyle = `rgba(${randInt(110, 140)},${randInt(86, 106)},${randInt(58, 74)},${rand(0.25, 0.5)})`;
     ctx.lineWidth = rand(1, 2);
     const x = rand(0, s);
     ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + rand(-5, 5), s); ctx.stroke();
   }
-  for (let i = 0; i < 8; i++) {                      // nudos
-    ctx.fillStyle = 'rgba(30,22,14,0.6)';
-    ctx.beginPath(); ctx.ellipse(rand(0, s), rand(0, s), rand(3, 7), rand(5, 10), 0, 0, Math.PI * 2); ctx.fill();
-  }
 }, { repeat: 2 });
 
-/* Decal de impacto: círculo oscuro con borde difuso */
-const decalTex = makeTexture(64, (ctx, s) => {
+function makeCloudTexture() {                        // nube suave con ruido
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 128;
+  const ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, 128, 128);
+  for (let i = 0; i < 38; i++) {                     // blobs difusos superpuestos
+    const x = rand(18, 110), y = rand(45, 83), r = rand(12, 34);
+    const g = ctx.createRadialGradient(x, y, 1, x, y, r);
+    g.addColorStop(0, 'rgba(255,255,255,0.16)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 128, 128);
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+const decalTex = makeTexture(64, (ctx, s) => {       // marca de impacto
   const g = ctx.createRadialGradient(s / 2, s / 2, 1, s / 2, s / 2, s / 2);
   g.addColorStop(0.0, 'rgba(16,14,12,0.95)');
   g.addColorStop(0.45, 'rgba(24,20,16,0.55)');
@@ -364,8 +576,7 @@ const decalTex = makeTexture(64, (ctx, s) => {
   ctx.fillStyle = g; ctx.fillRect(0, 0, s, s);
 }, { repeat: 1 });
 
-/* Fogonazo: núcleo blanco + halo cálido + rayos */
-const flashTex = makeTexture(64, (ctx, s) => {
+const flashTex = makeTexture(64, (ctx, s) => {       // fogonazo del cañón
   const g = ctx.createRadialGradient(s / 2, s / 2, 1, s / 2, s / 2, s / 2);
   g.addColorStop(0.0, 'rgba(255,255,240,1)');
   g.addColorStop(0.25, 'rgba(255,196,90,0.85)');
@@ -373,7 +584,7 @@ const flashTex = makeTexture(64, (ctx, s) => {
   g.addColorStop(1.0, 'rgba(0,0,0,0)');
   ctx.fillStyle = g; ctx.fillRect(0, 0, s, s);
   ctx.translate(s / 2, s / 2);
-  for (let i = 0; i < 5; i++) {                      // destellos radiales
+  for (let i = 0; i < 5; i++) {
     ctx.rotate(Math.PI * 2 / 5);
     ctx.fillStyle = 'rgba(255,220,150,0.5)';
     ctx.beginPath();
@@ -381,27 +592,26 @@ const flashTex = makeTexture(64, (ctx, s) => {
   }
 }, { repeat: 1 });
 
-/* ---------------------------------------------------------------------
-   4) TERRENO: malla desplazada + mezcla roca/nieve por vértice
---------------------------------------------------------------------- */
+/* --------------------------- S4) MUNDO ------------------------------- */
+/* Terreno desplazado + mezcla roca/nieve por vértice + hierba instanciada
+   (billboards de briznas) + árboles/rocas/arbustos/cajas con colisión. */
+const colliders = [];                                // círculos {x, z, r}
+const shootables = [];                                // meshes raycast del disparo
+const botTargets = [];                                // meshes de bots (con userData.bot)
+
 const terrainGeo = new THREE.PlaneGeometry(MAP.size, MAP.size, 150, 150);
 terrainGeo.rotateX(-Math.PI / 2);
 {
   const pos = terrainGeo.attributes.position;
-  for (let i = 0; i < pos.count; i++) {
-    pos.setY(i, terrainHeight(pos.getX(i), pos.getZ(i)));
-  }
+  for (let i = 0; i < pos.count; i++) pos.setY(i, terrainHeight(pos.getX(i), pos.getZ(i)));
   terrainGeo.computeVertexNormals();
-
-  // Colores por vértice: gris roca en pendientes/altura, nieve en picos.
-  // Se MULTIPLICAN con el mapa de hierba → transición natural.
   const nrm = terrainGeo.attributes.normal;
   const colors = new Float32Array(pos.count * 3);
   const rockC = new THREE.Color(0x9a968f), snowC = new THREE.Color(0xe8ecf2), base = new THREE.Color(1, 1, 1);
   const tmp = new THREE.Color();
   for (let i = 0; i < pos.count; i++) {
     const h = pos.getY(i);
-    const slope = 1 - nrm.getY(i);                    // 0 = plano
+    const slope = 1 - nrm.getY(i);
     const rockMix = clamp(slope * 2.4 + smoothstep(16, 30, h) * 0.8, 0, 1);
     const snowMix = smoothstep(36, 46, h);
     tmp.copy(base).lerp(rockC, rockMix).lerp(snowC, snowMix);
@@ -417,68 +627,92 @@ const terrain = new THREE.Mesh(
   })
 );
 terrain.receiveShadow = true;
-terrain.castShadow = true;                            // las montañas se auto-sombrean
+terrain.castShadow = true;                            // montañas auto-sombrean
 scene.add(terrain);
+shootables.push(terrain);
 
-/* ---------------------------------------------------------------------
-   5) VEGETACIÓN (ÁRBOLES MULTICAPA, ARBUSTOS) Y ROCAS CON COLISIÓN
-   - `colliders`: lista de cilindros {x, z, r} para la física del jugador.
-   - `shootables`: meshes válidos como blanco del raycast del disparo.
---------------------------------------------------------------------- */
-const colliders = [];
-const shootables = [terrain];
+/* --- Hierba instanciada: cruces de briznas junto al jugador --- */
+const bladeTex = makeTexture(64, (ctx, s) => {       // briznas verticales
+  ctx.clearRect(0, 0, s, s);
+  for (let i = 0; i < 10; i++) {
+    const x = rand(4, s - 4), w = rand(1.2, 2.6), h = rand(s * 0.5, s * 0.95);
+    ctx.fillStyle = `hsl(${rand(80, 100)}, ${rand(38, 52)}%, ${rand(22, 40)}%)`;
+    ctx.fillRect(x, s - h, w, h);
+  }
+}, { repeat: 1 });
+const GRASS = { area: 72, tile: 9000 };               // 9000 matas en 72 m alrededor
+const grassGeo = new THREE.InstancedMesh(
+  new THREE.PlaneGeometry(0.55, 0.75, 1, 1),
+  new THREE.MeshBasicMaterial({ map: bladeTex, transparent: true, alphaTest: 0.28, side: THREE.DoubleSide, depthWrite: false }),
+  GRASS.tile
+);
+grassGeo.frustumCulled = false;
+grassGeo.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+scene.add(grassGeo);
+const GRASS_ROWS = 13;                                // sub-matriz recorrida en anillo
+function updateGrassRing() {
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), pos = new THREE.Vector3();
+  let idx = 0;
+  const px = player.pos.x, pz = player.pos.z;
+  for (let i = 0; i < GRASS.tile; i++) {
+    const a = rand(0, Math.PI * 2), r = rand(0.5, GRASS.area / 2);
+    const x = px + Math.cos(a) * r, z = pz + Math.sin(a) * r;
+    if (Math.hypot(x, z) > MAP.half) continue;
+    const y = terrainHeight(x, z);
+    if (y > 34) continue;                            // sin hierba en roca/nieve
+    const yaw = rand(0, Math.PI);
+    pos.set(x, y + 0.32, z);
+    q.setFromAxisAngle(_v1.set(0, 1, 0), yaw);
+    sc.setScalar(rand(0.6, 1.3));
+    m.compose(pos, q, sc);
+    grassGeo.setMatrixAt(idx++, m);
+  }
+  for (let i = idx; i < GRASS.tile; i++) {           // restantes fuera de vista
+    m.compose(_v1.set(0, -999, 0), q.identity(), sc.set(0, 0, 0));
+    grassGeo.setMatrixAt(i, m);
+  }
+  grassGeo.instanceMatrix.needsUpdate = true;
+}
 
-const barkMat = new THREE.MeshStandardMaterial({
-  color: 0x8a7355, map: barkTex, roughness: 0.95, metalness: 0.0,
-});
+/* --- Materiales compartidos de vegetación/rocas --- */
+const barkMat = new THREE.MeshStandardMaterial({ color: 0x8a7355, map: barkTex, roughness: 0.95 });
+const foliageMats = [
+  new THREE.MeshStandardMaterial({ color: 0x3d6b28, flatShading: true, roughness: 0.9 }),
+  new THREE.MeshStandardMaterial({ color: 0x4a7a30, flatShading: true, roughness: 0.9 }),
+  new THREE.MeshStandardMaterial({ color: 0x35601f, flatShading: true, roughness: 0.9 }),
+  new THREE.MeshStandardMaterial({ color: 0x55823a, flatShading: true, roughness: 0.9 }),
+];
 
-/**
- * Función reutilizable: genera un árbol detallado.
- *  - Tronco cónico con corteza procedural (textura canvas) y ligera flexión.
- *  - Copa MULTICAPA: 3-5 blobs achatados apilados con tamaño, offset y
- *    rotación aleatorios (silueta orgánica, nunca idéntica).
- *  - flatShading + vertexColors-verde variado → look semirrealista low-poly.
- * @returns {THREE.Group} el árbol, listo para posicionar/rotar/escalar.
- */
+/** Árbol reutilizable: tronco cónico con corteza + copa multicapa. */
 function createTree() {
   const tree = new THREE.Group();
-
-  // ---- Tronco ----
   const trunkH = rand(4.6, 7.8);
   const trunkR = rand(0.20, 0.36);
   const trunkGeo = new THREE.CylinderGeometry(trunkR * 0.55, trunkR, trunkH, 7, 1);
-  // irregularidad radial: desplaza cada vértice con ruido determinista suave
   {
     const p = trunkGeo.attributes.position;
     for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i), y = p.getY(i);
-      const k = 1 + Math.sin(x * 12.9 + y * 7.7) * 0.07;
-      p.setX(i, x * k); p.setZ(i, p.getZ(i) * (2 - k) * 0.98);
+      const k = 1 + Math.sin(p.getX(i) * 12.9 + p.getY(i) * 7.7) * 0.07;
+      p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * (2 - k) * 0.98);
     }
     trunkGeo.computeVertexNormals();
   }
   const trunk = new THREE.Mesh(trunkGeo, barkMat);
   trunk.position.y = trunkH / 2;
-  trunk.rotation.z = rand(-0.05, 0.05);               // flexión leve
   trunk.castShadow = trunk.receiveShadow = true;
   tree.add(trunk);
   shootables.push(trunk);
-
-  // ---- Copa multicapa ----
   const layers = randInt(3, 5);
-  const baseHue = rand(0.24, 0.31), baseSat = rand(0.4, 0.55), baseLit = rand(0.22, 0.34);
-  for (let i = 0; i < layers; i++) {
-    const t = i / (layers - 1);                        // 0 abajo → 1 arriba
+  for (let i = 0; i < layers; i++) {                 // copa multicapa
+    const t = i / Math.max(1, layers - 1);
     const r = lerp(trunkR * 5.2, trunkR * 2.1, t) * rand(0.82, 1.18);
-    const foliageGeo = new THREE.IcosahedronGeometry(r, 1);
-    const foliageMat = new THREE.MeshStandardMaterial({
-      color: new THREE.Color().setHSL(baseHue + rand(-0.02, 0.02), baseSat, baseLit + t * 0.05),
-      flatShading: true, roughness: 0.9, metalness: 0.0,
-    });
-    const blob = new THREE.Mesh(foliageGeo, foliageMat);
-    blob.scale.set(1, rand(0.62, 0.82), 1);            // blob achatado
+    const blob = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(r, 1),
+      foliageMats[randInt(0, foliageMats.length - 1)]
+    );
+    blob.scale.set(1, rand(0.62, 0.82), 1);
     blob.position.set(rand(-0.5, 0.5), trunkH - 0.4 + t * rand(1.15, 1.7), rand(-0.5, 0.5));
-    blob.rotation.set(rand(0, Math.PI), rand(0, Math.PI), rand(0, Math.PI)); // variación
+    blob.rotation.set(rand(0, Math.PI), rand(0, Math.PI), rand(0, Math.PI));
     blob.castShadow = blob.receiveShadow = true;
     tree.add(blob);
     shootables.push(blob);
@@ -486,18 +720,14 @@ function createTree() {
   return tree;
 }
 
-/** Arbusto pequeño (solo decoración, sin colisión). */
-function createBush() {
+function createBush() {                               // arbusto (decorativo)
   const g = new THREE.Group();
-  const n = randInt(2, 3);
-  for (let i = 0; i < n; i++) {
+  for (let i = 0, n = randInt(2, 3); i < n; i++) {
     const r = rand(0.35, 0.75);
     const m = new THREE.Mesh(
       new THREE.IcosahedronGeometry(r, 1),
-      new THREE.MeshStandardMaterial({
-        color: new THREE.Color().setHSL(rand(0.24, 0.3), rand(0.4, 0.55), rand(0.2, 0.3)),
-        flatShading: true, roughness: 0.9,
-      }));
+      foliageMats[randInt(0, 3)]
+    );
     m.scale.y = 0.6;
     m.position.set(rand(-0.5, 0.5), r * 0.5, rand(-0.5, 0.5));
     m.castShadow = m.receiveShadow = true;
@@ -506,316 +736,889 @@ function createBush() {
   return g;
 }
 
-/** Roca facetada con desplazamiento de vértices (cobertura con colisión). */
-function createRock() {
+const rockMat = new THREE.MeshStandardMaterial({ color: 0x8a8781, flatShading: true, roughness: 0.95, metalness: 0.02 });
+function createRock() {                               // roca facetada deformada
   const r = rand(0.7, 2.6);
   const geo = new THREE.IcosahedronGeometry(r, 1);
   const p = geo.attributes.position;
-  for (let i = 0; i < p.count; i++) {                  // deformación irregular
-    const k = 1 + Math.sin(p.getX(i) * 5.1 + p.getY(i) * 3.3) * 0.16
-                + Math.cos(p.getZ(i) * 4.7) * 0.12;
+  for (let i = 0; i < p.count; i++) {
+    const k = 1 + Math.sin(p.getX(i) * 5.1 + p.getY(i) * 3.3) * 0.16 + Math.cos(p.getZ(i) * 4.7) * 0.12;
     p.setXYZ(i, p.getX(i) * k, p.getY(i) * k * 0.85, p.getZ(i) * k);
   }
   geo.computeVertexNormals();
-  const rock = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
-    color: new THREE.Color().setHSL(0.08, 0.05, rand(0.34, 0.5)),
-    flatShading: true, roughness: 0.95, metalness: 0.02,
-  }));
+  const rock = new THREE.Mesh(geo, rockMat);
   rock.rotation.set(rand(0, Math.PI), rand(0, Math.PI), rand(0, Math.PI));
   rock.castShadow = rock.receiveShadow = true;
   return rock;
 }
 
-/** Pendiente del terreno en (x,z) por diferencias finitas (para plantar). */
-function terrainSlope(x, z) {
+/* --- Cajas de cobertura con madera procedural --- */
+const crateTex = makeTexture(128, (ctx, s) => {
+  ctx.fillStyle = '#7a5c3a'; ctx.fillRect(0, 0, s, s);
+  for (let i = 0; i < 60; i++) {                     // veta de la madera
+    ctx.strokeStyle = `rgba(${randInt(70, 110)},${randInt(50, 80)},${randInt(30, 50)},${rand(0.2, 0.45)})`;
+    ctx.lineWidth = rand(0.5, 2);
+    const y = rand(0, s);
+    ctx.beginPath(); ctx.moveTo(0, y);
+    ctx.bezierCurveTo(s * 0.3, y + rand(-4, 4), s * 0.7, y + rand(-4, 4), s, y);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(40,28,16,0.55)'; ctx.lineWidth = 3;   // marco
+  ctx.strokeRect(2, 2, s - 4, s - 4);
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(s, s); ctx.moveTo(s, 0); ctx.lineTo(0, s); ctx.stroke();
+}, { repeat: 1 });
+const crateMat = new THREE.MeshStandardMaterial({ map: crateTex, roughness: 0.85 });
+function createCrate() {
+  const w = rand(1.0, 1.6);
+  const crate = new THREE.Mesh(new THREE.BoxGeometry(w, w, w), crateMat);
+  crate.castShadow = crate.receiveShadow = true;
+  return crate;
+}
+
+function terrainSlope(x, z) {                         // pendiente por diferencias
   const e = 1.5;
-  const dh = Math.hypot(
+  return Math.hypot(
     terrainHeight(x + e, z) - terrainHeight(x - e, z),
     terrainHeight(x, z + e) - terrainHeight(x, z - e)
   ) / (2 * e);
-  return dh;
 }
 
-/** Distribuye vegetación y rocas:
- *  - NADA en el disco central (r < 22m) → spawn despejado, sin "spawn-trap".
- *  - Evita pendientes fuertes y solapamientos. */
+/** Distribuye vegetación, rocas y cajas. NADA en r < 22 m (spawn libre). */
 function scatterWorld() {
-  const placed = [];                                   // posiciones ya ocupadas
+  const placed = [];
   const tooClose = (x, z, min) => placed.some(p => Math.hypot(p.x - x, p.z - z) < min);
-
-  const put = (make, minGap, minR, maxR) => {
-    let tries = 0;
-    while (tries++ < 400) {
+  const put = (make, minGap, minR, maxR, collide) => {
+    for (let tries = 0; tries < 400; tries++) {
       const a = rand(0, Math.PI * 2), d = rand(minR, maxR);
       const x = Math.cos(a) * d, z = Math.sin(a) * d;
-      if (terrainSlope(x, z) > 0.62) continue;         // no en paredes
+      if (terrainSlope(x, z) > 0.62) continue;
       if (tooClose(x, z, minGap)) continue;
       const obj = make();
       obj.position.set(x, terrainHeight(x, z) - 0.1, z);
       scene.add(obj);
       placed.push({ x, z });
+      if (collide) colliders.push({ x, z, r: collide(obj) });
       return obj;
     }
     return null;
   };
-
-  for (let i = 0; i < 88; i++) {                       // árboles
-    const tree = put(createTree, 4.5, 24, 218);
+  for (let i = 0; i < 88; i++) {                     // árboles
+    const tree = put(createTree, 4.5, 24, 218, null);
     if (!tree) continue;
     const s = rand(0.8, 1.35);
     tree.scale.setScalar(s);
     tree.rotation.y = rand(0, Math.PI * 2);
-    const trunkR = 0.3 * s;
-    colliders.push({ x: tree.position.x, z: tree.position.z, r: trunkR + 0.35 });
+    colliders.push({ x: tree.position.x, z: tree.position.z, r: 0.3 * s + 0.35 });
   }
-  for (let i = 0; i < 58; i++) {                       // rocas (cobertura)
-    const rock = put(createRock, 3, 20, 222);
-    if (!rock) continue;
-    rock.position.y += rock.geometry.parameters.radius * 0.1;
-    const rAvg = rock.geometry.parameters.radius * 0.8;
-    colliders.push({ x: rock.position.x, z: rock.position.z, r: rAvg });
-    shootables.push(rock);
+  for (let i = 0; i < 58; i++) {                     // rocas
+    const rock = put(createRock, 3, 20, 222, (r) => r.geometry.parameters.radius * 0.8);
+    if (rock) shootables.push(rock);
   }
-  for (let i = 0; i < 46; i++) put(createBush, 1.6, 16, 210);  // arbustos deco
+  for (let i = 0; i < 46; i++) put(createBush, 1.6, 16, 210, null);
+  for (let i = 0; i < 24; i++) {                     // cajas de cobertura
+    const crate = put(createCrate, 2.4, 24, 200, (c) => c.geometry.parameters.width * 0.72);
+    if (crate) { crate.position.y += crate.geometry.parameters.height / 2 - 0.1; shootables.push(crate); }
+  }
 }
 scatterWorld();
 
-/* ---------------------------------------------------------------------
-   6) PERSONAJE ARTICULADO EN TERCERA PERSONA
-   Jerarquía: root → hips → torso → cabeza/brazos; piernas desde hips.
-   El personaje mira hacia +Z LOCAL. La animación procedural (caminar,
-   correr, saltar) se actualiza en `updateCharacterAnimation(dt)`.
---------------------------------------------------------------------- */
-const P = {                                            // constantes del jugador
-  radius: 0.42, height: 1.8, eye: 1.62,
-  walkSpeed: 4.6, sprintSpeed: 8.2, accel: 26, friction: 12,
-  jumpSpeed: 7.2, gravity: 22,
+/* --------------------------- S5) ÍTEMS ------------------------------- */
+/* 6 tipos coleccionables con respawn temporal. Los bots sueltan ítems al
+   morir. Todos flotan, giran y emiten un halo suave (fácil de ver). */
+const ITEM_TYPES = {
+  medkit:   { label: 'Botiquín',     color: 0xff5a5a, shape: 'box',   hp: 50 },
+  bandage:  { label: 'Vendas',       color: 0xff9b9b, shape: 'small',  hp: 20 },
+  armor:    { label: 'Chaleco',      color: 0x4da3e0, shape: 'box',   ap: 50 },
+  ammo:     { label: 'Munición',     color: 0xffd27a, shape: 'box',  ammo: { ar: 90, smg: 120, sg: 12 } },
+  grenadeItem: { label: 'Granada',   color: 0x6db34a, shape: 'ball',  nades: 2 },
+  boost:    { label: 'Energía',      color: 0xd07aff, shape: 'ball',  boost: 25 },
 };
+const items = [];
+const itemGroup = new THREE.Group();
+scene.add(itemGroup);
 
-function createCharacter() {
-  const root = new THREE.Group();                      // origen en los pies
-  const skin  = new THREE.MeshStandardMaterial({ color: 0xd9a77e, roughness: 0.72 });
-  const cloth = new THREE.MeshStandardMaterial({ color: 0x43536b, roughness: 0.82 });
-  const vest  = new THREE.MeshStandardMaterial({ color: 0x272e3a, roughness: 0.58, metalness: 0.08 });
-  const dark  = new THREE.MeshStandardMaterial({ color: 0x1d232c, roughness: 0.66 });
-  const orange = new THREE.MeshStandardMaterial({ color: 0xd9682c, roughness: 0.7 }); // acento BR
+function createItemMesh(type) {
+  const def = ITEM_TYPES[type];
+  const mat = new THREE.MeshStandardMaterial({ color: def.color, roughness: 0.35, metalness: 0.25,
+    emissive: new THREE.Color(def.color).multiplyScalar(0.25) });
+  let mesh;
+  if (def.shape === 'box')   mesh = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.42), mat);
+  if (def.shape === 'small') mesh = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.18, 0.3), mat);
+  if (def.shape === 'ball')  mesh = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), mat);
+  mesh.castShadow = true;
+  const holder = new THREE.Group();
+  holder.add(mesh);
+  return holder;
+}
 
-  const box = (w, h, d, mat) => {
+function spawnItem(type, x, z, y) {
+  const holder = createItemMesh(type);
+  holder.position.set(x, y ?? terrainHeight(x, z) + 0.55, z);
+  itemGroup.add(holder);
+  items.push({ type, obj: holder, taken: 0, baseY: holder.position.y, spin: rand(0, 6) });
+}
+function removeItem(it) {
+  itemGroup.remove(it.obj);
+  it.obj.traverse(o => { if (o.geometry) o.geometry.dispose?.(); });
+}
+
+/** Reparte ítems por el mapa y programa su reaparición (cada 30 s). */
+function scatterItems() {
+  const types = Object.keys(ITEM_TYPES);
+  for (let i = 0; i < 34; i++) {
+    const a = rand(0, Math.PI * 2), d = rand(26, 210);
+    const x = Math.cos(a) * d, z = Math.sin(a) * d;
+    if (terrainSlope(x, z) > 0.6) continue;
+    spawnItem(types[randInt(0, types.length - 1)], x, z);
+  }
+}
+scatterItems();
+
+/* --------------------------- S6) BOTS -------------------------------- */
+/* 8 bots con cuerpo articulado + rifle y un nameplate (vida) flotante.
+   IA de 3 estados: PATROL (deambula), CHASE (te vio → acercarse) y
+   COMBAT (a rango → strafe + ráfagas). Reciben daño por parte del cuerpo
+   (cabeza = ×2.5), mueren con ragdoll simple, sueltan ítems y reaparecen. */
+const BOT_NAMES = ['Vórtex', 'Kraken', 'Nébula', 'Sombra', 'Ciclón', 'Bruma', 'Aullido', 'Fénix', 'Roc', 'Titan'];
+const bots = [];
+
+const botSkinMats = {};
+for (let i = 0; i < 8; i++) {
+  botSkinMats[i] = new THREE.MeshStandardMaterial({ color: new THREE.Color().setHSL(rand(0, 1), 0.5, 0.35), roughness: 0.8 });
+}
+const botClothMat = new THREE.MeshStandardMaterial({ color: 0x3a4a5e, roughness: 0.85 });
+const botVestMat = new THREE.MeshStandardMaterial({ color: 0x22262e, roughness: 0.6, metalness: 0.1 });
+
+/** Cuerpo del bot (misma estructura que el TPS anterior, sin brazos). */
+function createBotBody() {
+  const root = new THREE.Group();
+  const skinMat = botSkinMats[randInt(0, 7)];
+  const box = (w, h, d, mat, x = 0, y = 0, z = 0) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y, z);
     m.castShadow = m.receiveShadow = true;
     return m;
   };
-
-  // ---- Hips / pelvis ----
-  const hips = new THREE.Group();
-  hips.position.y = 1.02;
-  root.add(hips);
-  const pelvis = box(0.34, 0.24, 0.24, cloth);
-  hips.add(pelvis);
-
-  // ---- Torso ----
-  const torso = new THREE.Group();
-  torso.position.y = 0.12;
-  hips.add(torso);
-  const chest = box(0.42, 0.52, 0.26, cloth);
-  chest.position.y = 0.26;
-  torso.add(chest);
-  const vestMesh = box(0.46, 0.34, 0.31, vest);       // chaleco táctico
-  vestMesh.position.y = 0.3;
-  torso.add(vestMesh);
-  const strap = box(0.08, 0.5, 0.3, orange);          // bandolera
-  strap.position.set(0.08, 0.28, 0.14); strap.rotation.z = 0.3;
-  torso.add(strap);
-  const backpack = box(0.3, 0.36, 0.16, dark);        // mochila (marca "atrás")
-  backpack.position.set(0, 0.3, -0.24);
-  torso.add(backpack);
-
-  // ---- Cabeza (mira hacia +Z local) ----
-  const head = new THREE.Group();
-  head.position.y = 0.62;
-  torso.add(head);
-  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.15, 20, 16), skin);
-  skull.castShadow = true;
-  skull.scale.set(0.88, 1, 0.92);
-  head.add(skull);
-  const visor = box(0.24, 0.07, 0.05, dark);           // visera frontal
-  visor.position.set(0, 0.05, 0.13);
-  head.add(visor);
-  const nose = box(0.05, 0.07, 0.08, skin);            // nariz → frente claro
-  nose.position.set(0, -0.01, 0.13);
-  head.add(nose);
-  const cap = new THREE.Mesh(                                           // gorra
-    new THREE.SphereGeometry(0.155, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), orange);
-  cap.castShadow = true;
-  head.add(cap);
-
-  // ---- Brazos: pivote en el hombro; antebrazo pivota en el codo ----
-  const makeArm = (side) => {
-    const shoulder = new THREE.Group();
-    shoulder.position.set(side * 0.28, 0.46, 0);
-    const upper = box(0.11, 0.3, 0.12, cloth);
-    upper.position.y = -0.15;
-    shoulder.add(upper);
-    const elbow = new THREE.Group();
-    elbow.position.y = -0.3;
-    shoulder.add(elbow);
-    const fore = box(0.1, 0.28, 0.1, skin);
-    fore.position.y = -0.14;
-    elbow.add(fore);
-    return { shoulder, elbow };
-  };
-  const armL = makeArm(-1), armR = makeArm(1);
-  torso.add(armL.shoulder, armR.shoulder);
-
-  // ---- Piernas: pivote en la cadera; pantorrilla pivota en la rodilla ----
+  const hips = new THREE.Group(); hips.position.y = 1.02; root.add(hips);
+  hips.add(box(0.34, 0.24, 0.24, botClothMat));
+  const torso = new THREE.Group(); torso.position.y = 0.12; hips.add(torso);
+  torso.add(box(0.42, 0.52, 0.26, botClothMat, 0, 0.26, 0));
+  torso.add(box(0.46, 0.34, 0.31, botVestMat, 0, 0.3, 0));
+  torso.add(box(0.3, 0.36, 0.16, botVestMat, 0, 0.3, -0.24));  // mochila
+  const head = new THREE.Group(); head.position.y = 0.62; torso.add(head);
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.15, 20, 16), skinMat);
+  skull.castShadow = true; skull.scale.set(0.88, 1, 0.92); head.add(skull);
+  head.add(box(0.24, 0.07, 0.05, botVestMat, 0, 0.05, 0.13)); // visera
   const makeLeg = (side) => {
-    const hip = new THREE.Group();
-    hip.position.set(side * 0.12, -0.1, 0);
-    const thigh = box(0.14, 0.44, 0.15, cloth);
-    thigh.position.y = -0.22;
-    hip.add(thigh);
-    const knee = new THREE.Group();
-    knee.position.y = -0.44;
-    hip.add(knee);
-    const shin = box(0.12, 0.42, 0.13, dark);
-    shin.position.y = -0.21;
-    knee.add(shin);
-    const boot = box(0.13, 0.1, 0.22, dark);
-    boot.position.set(0, -0.44, 0.04);
-    knee.add(boot);
+    const hip = new THREE.Group(); hip.position.set(side * 0.12, -0.1, 0);
+    hip.add(box(0.14, 0.44, 0.15, botClothMat, 0, -0.22, 0));
+    const knee = new THREE.Group(); knee.position.y = -0.44; hip.add(knee);
+    knee.add(box(0.12, 0.42, 0.13, botVestMat, 0, -0.21, 0));
+    knee.add(box(0.13, 0.1, 0.22, botVestMat, 0, -0.44, 0.04));
     return { hip, knee };
   };
   const legL = makeLeg(-1), legR = makeLeg(1);
   hips.add(legL.hip, legR.hip);
-
-  return { root, hips, torso, head, armL, armR, legL, legR };
-}
-const char = createCharacter();
-scene.add(char.root);
-
-/* Estado de animación del personaje */
-const anim = { phase: 0, air: 0, recoil: 0 };
-
-/** Animación procedural según velocidad y contacto con el suelo. */
-function updateCharacterAnimation(dt, speed, grounded, sprinting, camPitch) {
-  const amp = clamp(speed / P.sprintSpeed, 0, 1);      // 0 quieto → 1 sprint
-  anim.phase += dt * (2.4 + speed * 1.35);            // frecuencia ∝ velocidad
-  anim.air = lerp(anim.air, grounded ? 0 : 1, 1 - Math.pow(0.001, dt));
-  const sw = Math.sin(anim.phase), sw2 = Math.sin(anim.phase * 2);
-
-  const legAmp = 0.55 * amp;
-  // Piernas: balanceo opuesto; en el aire → recogidas (pose de salto)
-  char.legL.hip.rotation.x = lerp(sw * legAmp, -0.55, anim.air);
-  char.legR.hip.rotation.x = lerp(-sw * legAmp, -0.25, anim.air);
-  char.legL.knee.rotation.x = lerp(Math.max(0, -sw) * legAmp * 1.1, 0.9, anim.air);
-  char.legR.knee.rotation.x = lerp(Math.max(0, sw) * legAmp * 1.1, 0.35, anim.air);
-  // Brazos sujetan el rifle: antebrazo casi horizontal → arma al frente.
-  // El hombro derecho apunta arriba/abajo con el pitch de la cámara (apuntar).
-  char.armL.shoulder.rotation.x = -0.82 + sw2 * 0.012 * amp;
-  char.armL.elbow.rotation.x = -0.72;
-  char.armR.shoulder.rotation.x = clamp(-0.9 - camPitch * 0.8, -2.2, -0.3)
-                                - anim.recoil * 0.3 + sw2 * 0.012 * amp;
-  char.armR.elbow.rotation.x = -0.67;
-  char.armR.shoulder.rotation.z = 0.16;                 // codo ligeramente abierto
-  // Torso: balanceo vertical + inclinación al correr; en aire, leve retroversión
-  char.hips.position.y = 1.02 + sw2 * 0.035 * amp;
-  char.torso.rotation.x = lerp(0.06 + amp * (sprinting ? 0.2 : 0.08), 0.1, anim.air);
-  char.torso.rotation.y = sw * 0.07 * amp;             // contrarrotación del tronco
-  char.torso.rotation.z = sw * 0.03 * amp;
-  // Cabeza mira donde mira la cámara (pitch compensado del torso)
-  char.head.rotation.x = clamp(-camPitch * 0.55, -0.6, 0.6) - char.torso.rotation.x;
-  // Retroceso del arma decae exponencialmente
-  anim.recoil *= Math.pow(0.0001, dt);
+  // Brazos que sujetan un rifle al frente (los dos, mira +Z)
+  const makeArm = (side) => {
+    const sh = new THREE.Group(); sh.position.set(side * 0.28, 0.46, 0);
+    sh.add(box(0.11, 0.3, 0.12, botClothMat, 0, -0.15, 0));
+    const elbow = new THREE.Group(); elbow.position.y = -0.3; sh.add(elbow);
+    elbow.add(box(0.1, 0.28, 0.1, skinMat, 0, -0.14, 0));
+    return { shoulder: sh, elbow };
+  };
+  const armL = makeArm(-1), armR = makeArm(1);
+  torso.add(armL.shoulder, armR.shoulder);
+  armL.shoulder.rotation.x = -0.82; armL.elbow.rotation.x = -0.72;
+  armR.shoulder.rotation.x = -0.9;  armR.elbow.rotation.x = -0.67;
+  armR.elbow.add(makeBotGun());
+  return { root, hips, torso, head, armL, armR, legL, legR, skull };
 }
 
-/* ---------------------------------------------------------------------
-   7) ARMA (RIFLE) Y MECÁNICA DE DISPARO
-   El rifle va anclado a la mano derecha (grupo `gunMount`), orientado al
-   frente (+Z local del personaje) y apunta donde apunta la cámara.
-   Disparo automático (mantener clic): raycast + retroceso + fogonazo
-   (sprite) + chispas y decal de impacto en la superficie golpeada.
---------------------------------------------------------------------- */
-const GUN = { magSize: 30, auto: true, rpm: 600, reloadTime: 1.9 };
-const gunState = { ammo: GUN.magSize, lastShot: 0, reloading: false, reloadStart: 0, trigger: false };
-
-const gunMount = new THREE.Group();
-gunMount.position.set(0, -0.34, 0.02);                 // en la mano derecha
-gunMount.rotation.x = Math.PI / 2;                     // +Z del rifle → a lo largo del antebrazo
-char.armR.elbow.add(gunMount);
-
-function createRifle() {
-  const gun = new THREE.Group();
-  const dark  = new THREE.MeshStandardMaterial({ color: 0x1a1e24, roughness: 0.55, metalness: 0.35 });
+/** Rifle pequeño para el bot (misma factura que el viewmodel). */
+function makeBotGun() {
+  const dark = new THREE.MeshStandardMaterial({ color: 0x1a1e24, roughness: 0.55, metalness: 0.35 });
   const steel = new THREE.MeshStandardMaterial({ color: 0x3a4048, roughness: 0.45, metalness: 0.6 });
-  const wood  = new THREE.MeshStandardMaterial({ color: 0x6b4a2f, roughness: 0.8 });
-
+  const gun = new THREE.Group();
+  const cylinder = (r, len, mat, z) => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 8), mat);
+    m.rotation.x = Math.PI / 2; m.position.set(0, 0.005, z); m.castShadow = true;
+    return m;
+  };
+  gun.add(cylinder(0.02, 0.44, steel, 0.32));
   const box = (w, h, d, mat, x = 0, y = 0, z = 0) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-    m.position.set(x, y, z);
-    m.castShadow = true;
-    return m;
+    m.position.set(x, y, z); m.castShadow = true; return m;
   };
-  const cylinder = (r, len, mat, x = 0, y = 0, z = 0) => {
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 10), mat);
-    m.rotation.x = Math.PI / 2;                       // eje Z (a lo largo del cañón)
-    m.position.set(x, y, z);
-    m.castShadow = true;
-    return m;
-  };
-
-  // Cuerpo, cañón, culata, cargador, mira y empuñadura (eje Z = adelante)
-  gun.add(box(0.05, 0.09, 0.5, dark, 0, 0, 0.12));            // receiver
-  gun.add(cylinder(0.016, 0.42, steel, 0, 0.005, 0.5));       // cañón
-  gun.add(cylinder(0.024, 0.1, dark, 0, 0.005, 0.75));        // bocacha
-  gun.add(box(0.044, 0.075, 0.26, wood, 0, -0.02, -0.28));   // culata
-  gun.add(box(0.04, 0.16, 0.09, dark, 0, -0.12, 0.08));      // cargador
-  gun.add(box(0.03, 0.09, 0.11, dark, 0, -0.08, -0.14));     // empuñadura
-  gun.add(box(0.012, 0.05, 0.03, steel, 0, 0.07, 0.3));       // mira frontal
-  gun.add(box(0.024, 0.045, 0.06, steel, 0, 0.07, -0.05));   // mira trasera/rail
-  gun.add(box(0.03, 0.03, 0.34, dark, 0.045, 0.01, 0.32));   // guardamanos
+  gun.add(box(0.05, 0.09, 0.34, dark, 0, 0, 0.1));
+  gun.add(box(0.04, 0.16, 0.09, dark, 0, -0.12, 0.05));
+  gun.add(box(0.03, 0.09, 0.11, dark, 0, -0.08, -0.12));
+  gun.rotation.x = Math.PI / 2;
   return gun;
 }
-const rifle = createRifle();
-gunMount.add(rifle);
 
-/* --- Fogonazo del cañón (sprite aditivo, se enciende ~40 ms) --- */
-const flashMat = new THREE.SpriteMaterial({
-  map: flashTex, color: 0xffcf9e, transparent: true, opacity: 0,
-  blending: THREE.AdditiveBlending, depthWrite: false, fog: false,
-});
+/** Nameplate con el nombre y la barra de vida del bot. */
+function createBotPlate(name) {
+  const cv = document.createElement('canvas');
+  cv.width = 256; cv.height = 72;
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+  sprite.scale.set(1.7, 0.48, 1);
+  sprite.position.y = 2.35;
+  sprite.renderOrder = 2;
+  return { sprite, cv, tex };
+}
+function drawBotPlate(plate, name, hpFrac) {
+  const ctx = plate.cv.getContext('2d');
+  ctx.clearRect(0, 0, 256, 72);
+  ctx.font = '700 26px "Segoe UI", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(0,0,0,.55)';
+  ctx.fillText(name, 130, 26);
+  ctx.fillStyle = '#ffd27a';
+  ctx.fillText(name, 128, 24);
+  ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(64, 40, 128, 12);
+  ctx.fillStyle = hpFrac > 0.5 ? '#39d98a' : (hpFrac > 0.25 ? '#ffd27a' : '#ff5a3c');
+  ctx.fillRect(66, 42, 124 * hpFrac, 8);
+  plate.tex.needsUpdate = true;
+}
+
+/** Crea un bot completo con estado de IA. */
+function createBot(i, name) {
+  const body = createBotBody();
+  const a = rand(0, Math.PI * 2), d = rand(40, 190);
+  const x = Math.cos(a) * d, z = Math.sin(a) * d;
+  body.root.position.set(x, terrainHeight(x, z), z);
+  body.root.rotation.y = rand(0, Math.PI * 2);
+  scene.add(body.root);
+  const plate = createBotPlate(name);
+  body.root.add(plate.sprite);
+  const bot = {
+    id: i, name, body, plate,
+    pos: body.root.position,
+    yaw: body.root.rotation.y, pitch: 0,
+    hp: 100, alive: true, respawnAt: 0,
+    state: 'patrol', target: null,
+    wanderTo: null, waitUntil: 0, nextShot: 0, burstLeft: 0,
+    phase: rand(0, 6), stepAcc: 0, muzzleT: 0,
+    lastSeen: 0, kills: 0, deaths: 0,
+    collider: { x, z, r: 0.45 },
+  };
+  // Marca cada mesh del cuerpo con su dueño → el raycast del jugador
+  // puede golpear a los bots (los sprites de placa no cuentan).
+  body.root.traverse(o => { if (o.isMesh) { o.userData.bot = bot; botTargets.push(o); } });
+  drawBotPlate(plate, name, 1);
+  bots.push(bot);
+  colliders.push(bot.collider);
+  return bot;
+}
+for (let i = 0; i < 8; i++) createBot(i, BOT_NAMES[i]);
+
+/* --- Raycast de disparo de los bots (contra el jugador) --- */
+const botRay = new THREE.Raycaster();
+/** Devuelve true si el bot "ve" al jugador (línea despejada). */
+function botHasLineOfSight(bot) {
+  _v1.copy(player.pos); _v1.y += 1.5;
+  _v2.copy(bot.pos); _v2.y += 1.4;
+  const dir = _v1.sub(_v2);
+  const dist = dir.length();
+  dir.normalize();
+  botRay.set(_v2, dir);
+  botRay.far = dist - 0.5;
+  const hits = botRay.intersectObjects([terrain, ...shootables.filter(m => m !== terrain)], true);
+  return hits.length === 0;
+}
+
+/** IA de un bot: patrulla → detección → combate con ráfagas y strafe. */
+function updateBotAI(bot, dt, now) {
+  if (!bot.alive) {
+    if (now > bot.respawnAt) respawnBot(bot);
+    return;
+  }
+  const dToP = bot.pos.distanceTo(player.pos);
+  // Línea de visión (raycast) solo ~5 veces/s por bot: rendimiento
+  if (now > (bot._losNext || 0)) {
+    bot._losNext = now + 200;
+    bot._seesCache = dToP < 70 && player.alive && botHasLineOfSight(bot);
+  }
+  const sees = bot._seesCache && dToP < 70 && player.alive;
+  if (sees) bot.lastSeen = now;
+
+  if (sees && dToP > 38) bot.state = 'chase';
+  else if (sees) bot.state = 'combat';
+  else if (now - bot.lastSeen > 4) bot.state = 'patrol';
+
+  let moveX = 0, moveZ = 0, speed = 3.2;
+  if (bot.state === 'patrol') {
+    if (!bot.wanderTo || now > bot.waitUntil) {
+      const a = rand(0, Math.PI * 2), d = rand(8, 26);
+      bot.wanderTo = new THREE.Vector3(bot.pos.x + Math.cos(a) * d, 0, bot.pos.z + Math.sin(a) * d);
+      bot.waitUntil = now + rand(4, 9);
+    }
+    _v1.set(bot.wanderTo.x - bot.pos.x, 0, bot.wanderTo.z - bot.pos.z);
+    if (_v1.length() > 1.2) { _v1.normalize(); moveX = _v1.x; moveZ = _v1.z; }
+  } else if (bot.state === 'chase') {
+    _v1.set(player.pos.x - bot.pos.x, 0, player.pos.z - bot.pos.z).normalize();
+    moveX = _v1.x; moveZ = _v1.z; speed = 4.6;
+  } else if (bot.state === 'combat') {                // strafe lateral
+    bot.phase += dt;
+    const strafeDir = Math.sin(bot.phase * 0.7) > 0 ? 1 : -1;
+    _v1.set(player.pos.x - bot.pos.x, 0, player.pos.z - bot.pos.z).normalize();
+    moveX = -_v1.z * strafeDir; moveZ = _v1.x * strafeDir;
+    speed = 2.6;
+  }
+
+  // Apuntar al jugador
+  if (bot.state !== 'patrol') {
+    _v1.set(player.pos.x - bot.pos.x, 0, player.pos.z - bot.pos.z);
+    bot.yaw = Math.atan2(_v1.x, _v1.z);
+    _v2.set(player.pos.x, player.pos.y + 1.2, player.pos.z);
+    bot.pitch = Math.atan2(_v2.y - (bot.pos.y + 1.4), Math.hypot(_v1.x, _v1.z));
+  } else if (moveX || moveZ) {
+    bot.yaw = lerpAngle(bot.yaw, Math.atan2(moveX, moveZ), 1 - Math.pow(0.001, dt));
+  }
+  bot.body.root.rotation.y = bot.yaw;
+  bot.body.torso.rotation.x = clamp(bot.pitch * 0.4, -0.3, 0.3);
+
+  // Disparo: ráfagas de 4 a 6 balas con pausas y dispersión de IA
+  if (bot.state === 'combat' && now > bot.nextShot) {
+    if (bot.burstLeft <= 0) { bot.burstLeft = randInt(4, 6); }
+    if (bot.burstLeft > 0) {
+      bot.burstLeft--;
+      bot.nextShot = now + 0.11;
+      botShoot(bot);
+      if (bot.burstLeft === 0) bot.nextShot = now + rand(0.6, 1.3); // pausa
+    }
+  }
+
+  // Movimiento con colisiones simples + gravedad
+  const step = speed * dt;
+  let nx = bot.pos.x + moveX * step, nz = bot.pos.z + moveZ * step;
+  for (const c of colliders) {
+    if (c === bot.collider) continue;
+    if (c.r <= 0) continue;                           // muertos no bloquean
+    const dx = nx - c.x, dz = nz - c.z, dist = Math.hypot(dx, dz), min = c.r + 0.45;
+    if (dist < min && dist > 1e-4) { nx = c.x + dx / dist * min; nz = c.z + dz / dist * min; }
+  }
+  const dMap = Math.hypot(nx, nz);
+  if (dMap > MAP.half) { nx *= MAP.half / dMap; nz *= MAP.half / dMap; }
+  bot.pos.x = nx; bot.pos.z = nz;
+  bot.pos.y = terrainHeight(nx, nz);
+
+  // Animación de caminar + pasos con sonido (si está cerca)
+  const spd = Math.hypot(moveX, moveZ) * speed;
+  bot.stepAcc += spd * dt;
+  if (bot.stepAcc > 1.6) {
+    bot.stepAcc = 0;
+    if (dToP < 26) Snd.step(clamp(spd / 4, 0, 1) * 0.6);
+  }
+  animateBot(bot, dt, spd);
+}
+
+function animateBot(bot, dt, spd) {
+  const amp = clamp(spd / 4.6, 0, 1);
+  bot.phase2 = (bot.phase2 || 0) + dt * (2.4 + spd * 1.35);
+  const sw = Math.sin(bot.phase2), sw2 = Math.sin(bot.phase2 * 2);
+  const legAmp = 0.55 * amp;
+  bot.body.legL.hip.rotation.x = sw * legAmp;
+  bot.body.legR.hip.rotation.x = -sw * legAmp;
+  bot.body.legL.knee.rotation.x = Math.max(0, -sw) * legAmp * 1.1;
+  bot.body.legR.knee.rotation.x = Math.max(0, sw) * legAmp * 1.1;
+  bot.body.hips.position.y = 1.02 + sw2 * 0.035 * amp;
+  bot.body.torso.rotation.y = sw * 0.07 * amp;
+}
+
+/** El bot dispara al jugador: daño si el rayo acierta (chequeo de oclusión). */
+function botShoot(bot) {
+  Snd.shot('ar', bot.pos.distanceTo(player.pos));
+  bot.muzzleT = 0.05;                                // fogonazo del bot
+  if (!player.alive) return;
+  // Precisión del bot según distancia
+  _v1.set(player.pos.x - bot.pos.x, (player.pos.y + 1.35) - (bot.pos.y + 1.4), player.pos.z - bot.pos.z);
+  const dist = _v1.length();
+  // Precisión del bot según distancia (algo menor para ser justo)
+  const hitChance = clamp(0.3 - dist * 0.003, 0.06, 0.3) * (player.crouch ? 0.7 : 1);
+  if (Math.random() < hitChance) {
+    damagePlayer(rand(6, 11), bot);
+  }
+}
+
+function respawnBot(bot) {
+  bot.alive = true;
+  bot.hp = 100;
+  bot.state = 'patrol';
+  const a = rand(0, Math.PI * 2), d = rand(40, 190);
+  bot.pos.set(Math.cos(a) * d, 0, Math.sin(a) * d);
+  bot.pos.y = terrainHeight(bot.pos.x, bot.pos.z);
+  bot.body.root.visible = true;
+  bot.collider.r = 0.45;
+  drawBotPlate(bot.plate, bot.name, 1);
+}
+
+function killBot(bot) {
+  bot.alive = false;
+  bot.deaths++;
+  bot.respawnAt = performance.now() + 5000;
+  bot.body.root.visible = false;
+  bot.collider.r = 0;                                // muerto no bloquea
+  Snd.kill();
+  // Drop aleatorio de ítem en el lugar
+  const types = ['medkit', 'bandage', 'ammo', 'grenadeItem', 'armor'];
+  spawnItem(types[randInt(0, types.length - 1)], bot.pos.x, bot.pos.z, bot.pos.y + 0.55);
+}
+
+/** Aplica daño al bot; devuelve 'kill' | 'headshot' | 'hit' | null. */
+function damageBot(bot, dmg, isHead) {
+  if (!bot.alive) return null;
+  const final = isHead ? dmg * 2.5 : dmg;
+  bot.hp -= final;
+  drawBotPlate(bot.plate, bot.name, clamp(bot.hp / 100, 0, 1));
+  if (bot.hp <= 0) {
+    killBot(bot);
+    player.kills++;
+    hudKill('TÚ', bot.name, true);
+    return 'kill';
+  }
+  // El bot reacciona al recibir daño aunque no te viera
+  bot.lastSeen = performance.now();
+  bot.state = bot.pos.distanceTo(player.pos) > 38 ? 'chase' : 'combat';
+  return isHead ? 'headshot' : 'hit';
+}
+
+/* --------------------------- S7) JUGADOR FP --------------------------- */
+const P = {
+  radius: 0.42, eye: 1.62, crouchEye: 1.05, height: 1.8,
+  walkSpeed: 4.6, sprintSpeed: 8.2, crouchSpeed: 2.4, accel: 26,
+  jumpSpeed: 7.2, gravity: 22,
+};
+const player = {
+  pos: new THREE.Vector3(0, 0, 0),                    // pies
+  vel: new THREE.Vector3(),
+  grounded: true, crouch: false,
+  hp: 100, ap: 0, alive: true, respawnAt: 0,
+  kills: 0, deaths: 0,
+  nades: 3,
+  yaw: 0, pitch: 0,
+  bobPhase: 0, bobAmp: 0, stepAcc: 0, landT: 0,
+};
+window.__DBG = { player, bots, items, Snd };          // hook de pruebas (se amplía abajo)
+
+const input = { fwd: 0, side: 0, sprint: false, jump: false, crouch: false, fire: false, ads: false };
+const pressed = new Set();
+
+function damagePlayer(dmg, source) {
+  if (!player.alive) return;
+  let left = dmg;
+  if (player.ap > 0) {                                // la armadura absorbe 60 %
+    const absorbed = Math.min(player.ap, dmg * 0.6);
+    player.ap -= absorbed;
+    left -= absorbed;
+  }
+  player.hp = Math.max(0, player.hp - left);
+  hudDamage();
+  Snd.hurt();
+  if (player.hp <= 0) {
+    killPlayer(source);
+  }
+}
+function killPlayer(source) {
+  player.alive = false;
+  player.deaths++;
+  player.respawnAt = performance.now() + 5000;
+  if (gunState.reloading) {                          // limpia la recarga a medias
+    gunState.reloading = false;
+    gunState._clickA = false;
+    document.getElementById('reload').style.display = 'none';
+  }
+  if (source && source.name) { source.kills++; hudKill(source.name, 'TÚ', true); }
+  hudDeath(source && source.name ? source.name : 'una explosión');
+}
+function respawnPlayer() {
+  player.alive = true;
+  player.hp = 100; player.ap = Math.min(player.ap, 25);
+  player.pos.set(0, terrainHeight(0, 0), 0);
+  player.vel.set(0, 0, 0);
+  hudRespawn();
+}
+
+/* --- Física del jugador (integración + colisiones + suelo) --- */
+function updatePlayer(dt) {
+  if (!player.alive) return;
+  // Altura del ojo: transición suave agachado ↔ de pie
+  const targetEye = player.crouch ? P.crouchEye : P.eye;
+  player.eyeCur = lerp(player.eyeCur ?? P.eye, targetEye, 1 - Math.pow(0.0001, dt));
+
+  const yaw = player.yaw;
+  const fwd = _v1.set(-Math.sin(yaw), 0, -Math.cos(yaw));
+  const side = _v2.set(Math.cos(yaw), 0, -Math.sin(yaw));
+  const wish = _v3.set(0, 0, 0)
+    .addScaledVector(fwd, input.fwd)
+    .addScaledVector(side, input.side);
+  const canSprint = input.sprint && input.fwd > 0 && !player.crouch && !input.ads;
+  const speed = player.crouch ? P.crouchSpeed : (canSprint ? P.sprintSpeed : P.walkSpeed);
+  if (wish.lengthSq() > 0) wish.normalize().multiplyScalar(speed * (input.ads ? 0.55 : 1));
+
+  const hv = { x: player.vel.x, z: player.vel.z };
+  const k = clamp(P.accel * dt, 0, 1);
+  player.vel.x = lerp(hv.x, wish.x, k);
+  player.vel.z = lerp(hv.z, wish.z, k);
+
+  if (input.jump && player.grounded) {
+    player.vel.y = P.jumpSpeed;
+    player.grounded = false;
+    Snd.jump();
+  }
+  player.vel.y -= P.gravity * dt;
+
+  let nx = player.pos.x + player.vel.x * dt;
+  let nz = player.pos.z + player.vel.z * dt;
+  const r = player.crouch ? P.radius * 0.8 : P.radius;
+  for (const c of colliders) {                        // deslizarse por obstáculos
+    if (c.r <= 0) continue;                           // bots muertos no bloquean
+    const dx = nx - c.x, dz = nz - c.z;
+    const dist = Math.hypot(dx, dz), min = c.r + r;
+    if (dist < min && dist > 1e-4) { nx = c.x + dx / dist * min; nz = c.z + dz / dist * min; }
+  }
+  const dMap = Math.hypot(nx, nz);
+  if (dMap > MAP.half) { nx *= MAP.half / dMap; nz *= MAP.half / dMap; }
+  player.pos.x = nx; player.pos.z = nz;
+
+  const gy = terrainHeight(nx, nz);
+  player.pos.y += player.vel.y * dt;
+  if (player.pos.y <= gy) {
+    if (!player.grounded) { Snd.land(); player.landT = 0.18; }   // aterrizaje
+    player.pos.y = gy;
+    player.vel.y = 0;
+    player.grounded = true;
+  } else player.grounded = false;
+
+  // Pasos con cadencia según velocidad + bob de cámara
+  const hSpeed = Math.hypot(player.vel.x, player.vel.z);
+  player.bobAmp = lerp(player.bobAmp, player.grounded ? clamp(hSpeed / P.sprintSpeed, 0, 1) : 0, 1 - Math.pow(0.001, dt));
+  player.bobPhase += dt * (6 + hSpeed * 1.35);
+  player.stepAcc += hSpeed * dt;
+  if (player.stepAcc > 2.2 && player.grounded) {
+    player.stepAcc = 0;
+    Snd.step(clamp(hSpeed / P.sprintSpeed, 0, 1));
+  }
+}
+
+/** Posición de la cámara FP (con bob, agachado y land dip). */
+function updateCameraFP(dt) {
+  const eye = player.eyeCur ?? P.eye;
+  player.landT = Math.max(0, player.landT - dt);
+  const bobY = Math.sin(player.bobPhase * 2) * 0.028 * player.bobAmp;
+  const bobX = Math.cos(player.bobPhase) * 0.021 * player.bobAmp;
+  camera.position.set(
+    player.pos.x + Math.cos(player.yaw) * bobX,
+    player.pos.y + eye + bobY - player.landT * 0.6,
+    player.pos.z + Math.sin(player.yaw) * bobX
+  );
+  camera.rotation.set(player.pitch + vmSway.x, player.yaw + vmSway.y * 0.4, vmSway.z * 0.4);
+  vmCamera.position.copy(camera.position);
+  vmCamera.rotation.copy(camera.rotation);
+}
+
+/* --- Granadas con física (rebotes contra suelo/obstáculos) --- */
+const nades = [];
+const nadeGeo = new THREE.SphereGeometry(0.09, 10, 8);
+const nadeMat = new THREE.MeshStandardMaterial({ color: 0x3a5a2a, roughness: 0.6, metalness: 0.3 });
+function throwNade() {
+  if (player.nades <= 0 || !player.alive) return;
+  player.nades--;
+  Snd.nadePin();
+  const m = new THREE.Mesh(nadeGeo, nadeMat);
+  m.castShadow = true;
+  m.position.set(camera.position.x, camera.position.y, camera.position.z)
+    .addScaledVector(camera.getWorldDirection(_v1), 0.4);
+  const vel = camera.getWorldDirection(_v2).clone().multiplyScalar(16).add(_v3.set(0, 3.5, 0));
+  scene.add(m);
+  nades.push({ mesh: m, vel, t: 2.6, owner: 'player' });
+}
+function updateNades(dt) {
+  for (let i = nades.length - 1; i >= 0; i--) {
+    const n = nades[i];
+    n.t -= dt;
+    n.vel.y -= 15 * dt;                               // gravedad de la granada
+    const p = n.mesh.position;
+    const nx = p.x + n.vel.x * dt, ny = p.y + n.vel.y * dt, nz = p.z + n.vel.z * dt;
+    const gy = terrainHeight(nx, nz);
+    if (ny <= gy + 0.09) {                            // rebote en el suelo
+      p.set(nx, gy + 0.09, nz);
+      n.vel.y *= -0.42; n.vel.x *= 0.6; n.vel.z *= 0.6;
+      if (n.vel.length() > 1.4) Snd.nadeBounce(p.distanceTo(camera.position));
+    } else {
+      for (const c of colliders) {                     // rebote en obstáculos
+        if (Math.hypot(nx - c.x, nz - c.z) < c.r + 0.09 && ny < terrainHeight(c.x, c.z) + 2.2) {
+          n.vel.x *= -0.5; n.vel.z *= -0.5;
+          break;
+        }
+      }
+      p.set(nx, ny, nz);
+    }
+    if (n.t <= 0) {                                   // explota
+      explode(p.x, p.y, p.z, n.owner === 'player');
+      scene.remove(n.mesh);
+      nades.splice(i, 1);
+    }
+  }
+}
+
+/* --- Explosiones: esfera expansiva + chispas + daño radial --- */
+const explosions = [];
+const explGeo = new THREE.SphereGeometry(1, 16, 12);
+const explMat = new THREE.MeshBasicMaterial({ color: 0xffa040, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false });
+function explode(x, y, z, byPlayer) {
+  Snd.explode(camera.position.distanceTo(_v1.set(x, y, z)));
+  const m = new THREE.Mesh(explGeo, explMat.clone());
+  m.position.set(x, y, z);
+  scene.add(m);
+  explosions.push({ mesh: m, t: 0.5 });
+  emitSparks(_v1.set(x, y + 0.3, z), _v2.set(0, 1, 0), 40, 5.5);
+  // Daño radial al jugador
+  const dP = Math.hypot(player.pos.x - x, player.pos.y + 1 - y, player.pos.z - z);
+  if (dP < 9) damagePlayer(lerp(80, 8, dP / 9), null);
+  // Daño radial a los bots
+  if (byPlayer) {
+    for (const b of bots) {
+      if (!b.alive) continue;
+      const dB = Math.hypot(b.pos.x - x, b.pos.y + 1 - y, b.pos.z - z);
+      if (dB < 9) {
+        const res = damageBot(b, lerp(100, 10, dB / 9), false);
+        if (res === 'kill') { /* killfeed ya notificado en damageBot */ }
+      }
+    }
+  }
+}
+function updateExplosions(dt) {
+  for (let i = explosions.length - 1; i >= 0; i--) {
+    const e = explosions[i];
+    e.t -= dt;
+    e.mesh.scale.setScalar(lerp(3.5, 0.6, e.t / 0.5) + Math.sin(e.t * 40) * 0.1);
+    e.mesh.material.opacity = e.t / 0.5 * 0.85;
+    if (e.t <= 0) { scene.remove(e.mesh); e.mesh.material.dispose(); explosions.splice(i, 1); }
+  }
+}
+
+/* --------------------------- S8) ARMAS FP ---------------------------- */
+/* Viewmodel: brazos con MANOS que sujetan el arma, renderizados en una
+   escena aparte (vmScene) sin clipping. ADS acerca el arma al centro,
+   el retroceso patea pitch/yaw, y la recarga anima bajar/levantar. */
+const WEAPONS = {
+  ar: {
+    name: 'RIFLE AR-15 · 5.56', slot: 0, auto: true, rpm: 620, dmg: 26,
+    mag: 30, reserve: 120, reload: 1.9, spreadHip: 0.011, spreadAds: 0.002,
+    recoil: 0.018, adsFov: 52, adsPos: { x: 0, y: -0.085, z: 0.22 }, vm: 'ar',
+  },
+  smg: {
+    name: 'SMG VECTOR · 9 mm', slot: 1, auto: true, rpm: 950, dmg: 14,
+    mag: 35, reserve: 140, reload: 1.6, spreadHip: 0.02, spreadAds: 0.005,
+    recoil: 0.012, adsFov: 55, adsPos: { x: 0, y: -0.075, z: 0.3 }, vm: 'smg',
+  },
+  sg: {
+    name: 'ESCOPETA M870 · 12GA', slot: 2, auto: false, rpm: 95, dmg: 9,
+    pellets: 8, mag: 6, reserve: 32, reload: 2.4, spreadHip: 0.05, spreadAds: 0.03,
+    recoil: 0.045, adsFov: 58, adsPos: { x: 0, y: -0.08, z: 0.26 }, vm: 'sg',
+  },
+};
+const gunState = {
+  cur: 'ar', ammo: { ar: 30, smg: 35, sg: 6 }, res: { ar: 120, smg: 140, sg: 32 },
+  lastShot: 0, reloading: false, reloadStart: 0, trigger: false,
+  ads: false, adsT: 0, swapT: 0, swapUntil: 0,
+};
+const vmSway = { x: 0, y: 0, z: 0 };
+const recoil = { pitch: 0, yaw: 0, vmKick: 0 };
+
+/* --- Viewmodel raíz: HIJO de vmCamera → offsets relativos a la vista.
+   vmCamera se copia de la cámara del mundo cada frame (posición+rotación). */
+const vmRoot = new THREE.Group();
+vmScene.add(vmCamera);
+vmCamera.add(vmRoot);
+
+const HAND_SKIN = new THREE.MeshStandardMaterial({ color: 0xd9a77e, roughness: 0.72 });
+const GLOVE_MAT = new THREE.MeshStandardMaterial({ color: 0x2b313a, roughness: 0.85 });
+const SLEEVE_MAT = new THREE.MeshStandardMaterial({ color: 0x43536b, roughness: 0.85 });
+const GUN_DARK = new THREE.MeshStandardMaterial({ color: 0x1a1e24, roughness: 0.55, metalness: 0.35 });
+const GUN_STEEL = new THREE.MeshStandardMaterial({ color: 0x3a4048, roughness: 0.45, metalness: 0.6 });
+const GUN_WOOD = new THREE.MeshStandardMaterial({ color: 0x6b4a2f, roughness: 0.8 });
+
+const _box = (w, h, d, mat, x = 0, y = 0, z = 0) => {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  m.position.set(x, y, z);
+  return m;
+};
+const _cyl = (r, len, mat, x = 0, y = 0, z = 0, seg = 10) => {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, seg), mat);
+  m.rotation.x = Math.PI / 2;
+  m.position.set(x, y, z);
+  return m;
+};
+
+/** Mano guanteada que agarra un punto: palma + dedos cerrados + pulgar. */
+function makeHand() {
+  const g = new THREE.Group();
+  g.add(_box(0.062, 0.05, 0.08, GLOVE_MAT, 0, 0, 0));           // palma
+  g.add(_box(0.05, 0.028, 0.03, GLOVE_MAT, 0, 0.02, 0.045));    // nudillos
+  for (let i = 0; i < 4; i++) {                                  // 4 dedos doblados
+    const f = new THREE.Group();
+    f.position.set(-0.021 + i * 0.014, 0.012, 0.028);
+    f.add(_box(0.011, 0.011, 0.03, GLOVE_MAT, 0, 0, 0.012));
+    f.add(_box(0.01, 0.01, 0.026, GLOVE_MAT, 0, -0.002, 0.036));
+    f.rotation.x = -0.9;
+    g.add(f);
+  }
+  const thumb = new THREE.Group();                                // pulgar envolvente
+  thumb.position.set(0.03, 0.005, 0.02);
+  thumb.add(_box(0.013, 0.013, 0.032, GLOVE_MAT, 0, 0, 0.014));
+  thumb.add(_box(0.012, 0.012, 0.026, GLOVE_MAT, 0, 0.004, 0.038));
+  thumb.rotation.set(0.35, -0.5, 0);
+  g.add(thumb);
+  return g;
+}
+
+/** Brazo (manga) desde la esquina inferior de la pantalla hasta la mano. */
+function makeArm(len) {
+  const g = new THREE.Group();
+  const arm = _box(0.075, 0.075, len, SLEEVE_MAT, 0, 0, -len / 2);
+  g.add(arm);
+  g.add(_box(0.082, 0.082, 0.022, GLOVE_MAT, 0, 0, -len + 0.012)); // puño de la manga
+  return g;
+}
+
+/** Rifle AR para el viewmodel (eje Z = adelante), con manos. */
+function buildAR() {
+  const g = new THREE.Group();
+  g.add(_box(0.05, 0.09, 0.5, GUN_DARK, 0, 0, 0.12));            // receiver
+  g.add(_cyl(0.016, 0.42, GUN_STEEL, 0, 0.005, 0.5));             // cañón
+  g.add(_cyl(0.024, 0.1, GUN_DARK, 0, 0.005, 0.75));              // bocacha
+  g.add(_box(0.044, 0.075, 0.26, GUN_WOOD, 0, -0.02, -0.28));     // culata
+  g.add(_box(0.04, 0.16, 0.09, GUN_DARK, 0, -0.12, 0.08));        // cargador curvo
+  g.add(_box(0.03, 0.09, 0.11, GUN_DARK, 0, -0.08, -0.14));       // empuñadura
+  g.add(_box(0.012, 0.05, 0.03, GUN_STEEL, 0, 0.07, 0.3));       // punto de mira
+  g.add(_box(0.024, 0.045, 0.06, GUN_STEEL, 0, 0.07, -0.05));     // mira trasera/rail
+  g.add(_box(0.03, 0.03, 0.34, GUN_DARK, 0.045, 0.01, 0.32));     // guardamanos
+  // Mano derecha en la empuñadura + mano izquierda en el guardamanos
+  const handR = makeHand();
+  handR.rotation.set(-0.25, 0.12, 0);
+  handR.position.set(0.02, -0.09, -0.12);
+  g.add(handR);
+  const handL = makeHand();
+  handL.rotation.set(-0.55, -1.15, 0.9);                          // agarra por debajo
+  handL.position.set(-0.045, -0.035, 0.3);
+  g.add(handL);
+  const armR = makeArm(0.34);                                      // manga derecha
+  armR.position.set(0.05, -0.15, -0.3);
+  armR.rotation.set(0.32, 0.1, -0.12);
+  g.add(armR);
+  const armL = makeArm(0.4);                                       // manga izquierda
+  armL.position.set(-0.06, -0.13, 0.16);
+  armL.rotation.set(0.45, -0.5, 0.42);
+  g.add(armL);
+  return g;
+}
+
+/** SMG compacta con culata plegada y cargador largo. */
+function buildSMG() {
+  const g = new THREE.Group();
+  g.add(_box(0.052, 0.1, 0.34, GUN_DARK, 0, 0, 0.06));
+  g.add(_cyl(0.014, 0.2, GUN_STEEL, 0, 0.005, 0.32));
+  g.add(_box(0.038, 0.22, 0.07, GUN_DARK, 0, -0.16, 0.02));       // cargador largo
+  g.add(_box(0.03, 0.08, 0.1, GUN_DARK, 0, -0.07, -0.12));
+  g.add(_box(0.014, 0.045, 0.24, GUN_DARK, 0, 0.06, 0.1));        // rail corto
+  g.add(_box(0.04, 0.06, 0.16, GUN_DARK, 0, 0.01, -0.2));         // culata corta
+  g.add(_box(0.012, 0.04, 0.024, GUN_STEEL, 0, 0.06, 0.28));
+  const handR = makeHand();
+  handR.rotation.set(-0.25, 0.12, 0);
+  handR.position.set(0.02, -0.07, -0.1);
+  g.add(handR);
+  const handL = makeHand();
+  handL.rotation.set(-0.5, -1.2, 0.9);
+  handL.position.set(-0.04, -0.04, 0.24);
+  g.add(handL);
+  const armR = makeArm(0.32);
+  armR.position.set(0.05, -0.13, -0.26);
+  armR.rotation.set(0.3, 0.1, -0.12);
+  g.add(armR);
+  const armL = makeArm(0.36);
+  armL.position.set(-0.055, -0.12, 0.1);
+  armL.rotation.set(0.45, -0.5, 0.42);
+  g.add(armL);
+  return g;
+}
+
+/** Escopeta de corredera con cañón doble textura madera. */
+function buildSG() {
+  const g = new THREE.Group();
+  g.add(_box(0.052, 0.09, 0.4, GUN_DARK, 0, 0, 0.1));
+  g.add(_cyl(0.018, 0.46, GUN_STEEL, 0, 0.01, 0.48));
+  g.add(_cyl(0.02, 0.44, GUN_STEEL, -0.024, -0.012, 0.44));      // tubo corredera
+  g.add(_box(0.046, 0.08, 0.3, GUN_WOOD, 0, -0.02, -0.3));        // culata madera
+  g.add(_box(0.05, 0.07, 0.16, GUN_WOOD, 0, -0.045, 0.16));       // bomba/foren
+  g.add(_box(0.03, 0.08, 0.1, GUN_WOOD, 0, -0.075, -0.14));       // empuñadura
+  g.add(_box(0.012, 0.04, 0.03, GUN_STEEL, 0, 0.06, 0.55));
+  const handR = makeHand();
+  handR.rotation.set(-0.25, 0.12, 0);
+  handR.position.set(0.02, -0.085, -0.11);
+  g.add(handR);
+  const handL = makeHand();                                       // mano en la bomba
+  handL.rotation.set(-0.45, -1.15, 0.75);
+  handL.position.set(-0.03, -0.06, 0.17);
+  g.add(handL);
+  const armR = makeArm(0.34);
+  armR.position.set(0.05, -0.14, -0.26);
+  armR.rotation.set(0.32, 0.1, -0.12);
+  g.add(armR);
+  const armL = makeArm(0.4);
+  armL.position.set(-0.06, -0.15, -0.02);
+  armL.rotation.set(0.4, -0.35, 0.38);
+  g.add(armL);
+  return g;
+}
+
+/* Construye los tres viewmodels y deja visible solo el actual */
+const vmBuilds = { ar: buildAR(), smg: buildSMG(), sg: buildSG() };
+for (const k in vmBuilds) {
+  vmBuilds[k].traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
+  vmBuilds[k].visible = false;
+  vmRoot.add(vmBuilds[k]);
+}
+vmBuilds.ar.visible = true;
+
+/* Fogonazo del viewmodel (en la punta del cañón de cada arma) */
+const flashMat = new THREE.SpriteMaterial({ map: flashTex, color: 0xffcf9e, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
 const flashSprite = new THREE.Sprite(flashMat);
-flashSprite.scale.set(0.5, 0.5, 1);
-flashSprite.position.set(0, 0.005, 0.98);              // punta del cañón
-rifle.add(flashSprite);
+flashSprite.scale.set(0.4, 0.4, 1);
+vmRoot.add(flashSprite);
 
-/* --- Chispas del impacto: pequeños puntos con vida corta --- */
+/* Posición del fogonazo según el arma activa (punta del cañón en Z) */
+const flashPos = { ar: 0.72, smg: 0.42, sg: 0.71 };
+
+/* --- Chispas y decals de impacto (mundo) --- */
 const sparks = [];
 const sparkGeo = new THREE.BufferGeometry();
-sparkGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3 * 240), 3));
+sparkGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3 * 300), 3));
 const sparkMat = new THREE.PointsMaterial({ color: 0xffb545, size: 0.09, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending });
 const sparkPoints = new THREE.Points(sparkGeo, sparkMat);
 sparkPoints.frustumCulled = false;
 scene.add(sparkPoints);
-function emitSparks(pos, normal) {
+for (let i = 0; i < 300; i++) sparks.push({ pos: new THREE.Vector3(), vel: new THREE.Vector3(), life: 0 });
+
+function emitSparks(pos, normal, count = 12, force = 3.4) {
   let emitted = 0;
-  for (let i = 0; i < sparks.length && emitted < 12; i++) {   // reutiliza ranuras
+  for (let i = 0; i < sparks.length && emitted < count; i++) {
     const s = sparks[i];
     if (s.life > 0) continue;
     s.life = rand(0.12, 0.3);
     s.pos.copy(pos).addScaledVector(normal, 0.05);
-    s.vel.set(rand(-1, 1), rand(0.2, 1), rand(-1, 1)).multiplyScalar(3.4).addScaledVector(normal, 2.2);
+    s.vel.set(rand(-1, 1), rand(0.2, 1), rand(-1, 1)).multiplyScalar(force).addScaledVector(normal, force * 0.65);
     emitted++;
   }
 }
-for (let i = 0; i < 240; i++) sparks.push({ pos: new THREE.Vector3(), vel: new THREE.Vector3(), life: 0 });
 
-/* --- Decales de impacto: planos pegados a la superficie (pool) --- */
 const decalPool = [];
-const decalMat = new THREE.MeshBasicMaterial({
-  map: decalTex, transparent: true, depthWrite: false,
-  polygonOffset: true, polygonOffsetFactor: -2, color: 0x1a1a1a,
-});
-const MAX_DECALS = 30;
+const decalMat = new THREE.MeshBasicMaterial({ map: decalTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, color: 0x1a1a1a });
+const MAX_DECALS = 40;
 const decalGroup = new THREE.Group();
 scene.add(decalGroup);
 for (let i = 0; i < MAX_DECALS; i++) {
@@ -830,15 +1633,15 @@ function placeDecal(point, normal) {
   decalIdx = (decalIdx + 1) % MAX_DECALS;
   d.visible = true;
   d.position.copy(point).addScaledVector(normal, 0.015);
-  d.lookAt(point.clone().add(normal));                 // plano orientado a la normal
-  d.rotateZ(rand(0, Math.PI * 2));                     // rotación aleatoria
+  d.lookAt(point.clone().add(normal));
+  d.rotateZ(rand(0, Math.PI * 2));
   d.scale.setScalar(rand(0.75, 1.25));
 }
 
-/* --- Tracer: línea efímera del cañón al punto de impacto --- */
+/* --- Tracers del mundo (línea del cañón al punto de impacto) --- */
 const tracerMat = new THREE.LineBasicMaterial({ color: 0xffe6b0, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
 const tracers = [];
-for (let i = 0; i < 12; i++) {
+for (let i = 0; i < 14; i++) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
   const line = new THREE.Line(g, tracerMat.clone());
@@ -847,40 +1650,6 @@ for (let i = 0; i < 12; i++) {
   scene.add(line);
 }
 let tracerIdx = 0;
-
-/* --- Disparo: raycast desde la cámara con dispersión mínima --- */
-const raycaster = new THREE.Raycaster();
-raycaster.far = 400;
-const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3();
-
-function shoot(now) {
-  if (gunState.reloading || gunState.ammo <= 0) return;
-  if (now - gunState.lastShot < 60 / GUN.rpm * 1000) return;   // cadencia RPM
-  gunState.lastShot = now;
-  gunState.ammo--;
-
-  // Dirección: centro de la pantalla con dispersión leve
-  const spread = gunState.trigger ? 0.011 : 0.004;     // mantener → menos preciso
-  raycaster.setFromCamera({ x: rand(-spread, spread), y: rand(-spread, spread) }, camera);
-  const hits = raycaster.intersectObjects(shootables, true);
-  const hit = hits.find(h => h.distance > 1.5);         // ignora lo pegado a la cámara
-
-  // Punto final del tracer: impacto o máximo alcance
-  const end = hit ? hit.point : raycaster.ray.at(400, new THREE.Vector3());
-  flashSprite.getWorldPosition(_v2);
-  fireTracer(_v2, end);
-
-  if (hit) {                                           // efectos de impacto
-    emitSparks(hit.point, hit.face ? hit.face.normal.clone().transformDirection(hit.object.matrixWorld) : new THREE.Vector3(0, 1, 0));
-    placeDecal(hit.point, hit.face ? hit.face.normal.clone().transformDirection(hit.object.matrixWorld) : new THREE.Vector3(0, 1, 0));
-  }
-
-  anim.recoil = Math.min(anim.recoil + 0.5, 1);        // retroceso visual
-  cam.recoil = Math.min(cam.recoil + 0.012, 0.05);     // sacudida de cámara
-  flashMat.opacity = 1;                                // fogonazo
-  if (gunState.ammo === 0) showHint('SIN MUNICIÓN — pulsa R para recargar');
-}
-
 function fireTracer(from, to) {
   const t = tracers[tracerIdx];
   tracerIdx = (tracerIdx + 1) % tracers.length;
@@ -893,50 +1662,294 @@ function fireTracer(from, to) {
   t.life = 0.07;
 }
 
-function startReload() {
-  if (gunState.reloading || gunState.ammo === GUN.magSize) return;
-  gunState.reloading = true;
-  gunState.reloadStart = performance.now();
-  document.getElementById('reloadWrap').style.display = 'block';
-  showHint('Recargando…');
+/* --- Raycast de disparo del jugador --- */
+const raycaster = new THREE.Raycaster();
+raycaster.far = 400;
+
+function shoot(now) {
+  const W = WEAPONS[gunState.cur];
+  if (gunState.reloading || gunState.ammo[gunState.cur] <= 0) {
+    if (gunState.ammo[gunState.cur] <= 0 && now - gunState.lastShot > 350) { Snd.dry(); gunState.lastShot = now; showHint('Sin munición — R para recargar'); }
+    return;
+  }
+  if (now - gunState.lastShot < 60 / W.rpm * 1000) return;
+  gunState.lastShot = now;
+  gunState.ammo[gunState.cur]--;
+
+  const spread = gunState.ads ? W.spreadAds : W.spreadHip;
+  const pellets = W.pellets ?? 1;
+  const muzzleWorld = _v1.copy(camera.position)
+    .addScaledVector(camera.getWorldDirection(_v2), 0.6);
+  for (let p = 0; p < pellets; p++) {
+    raycaster.setFromCamera({ x: rand(-spread, spread), y: rand(-spread, spread) }, camera);
+    const hits = raycaster.intersectObjects([terrain, ...shootables, ...botTargets], true);
+    const hit = hits.find(h => h.distance > 1.2);
+    const end = hit ? hit.point : raycaster.ray.at(400, new THREE.Vector3());
+    fireTracer(muzzleWorld, end);
+    if (hit) {
+      const nrm = hit.face ? hit.face.normal.clone().transformDirection(hit.object.matrixWorld) : new THREE.Vector3(0, 1, 0);
+      emitSparks(hit.point, nrm, 6);
+      placeDecal(hit.point, nrm);
+      // ¿Golpeó a un bot? (el mesh lleva userData.bot)
+      const bot = hit.object.userData.bot || botFromMesh(hit.object);
+      if (bot) {
+        const isHead = hit.object === bot.body.skull;
+        const res = damageBot(bot, W.dmg, isHead);
+        spawnDamageNumber(hit.point, Math.round(isHead ? W.dmg * 2.5 : W.dmg), isHead);
+        hudHitmarker(res === 'kill' || isHead);
+        if (res !== 'kill') { if (isHead) Snd.headshot(); else Snd.hit(); }
+      }
+    }
+  }
+  // Retroceso: cámara + viewmodel + fogonazo + audio
+  recoil.pitch += W.recoil * (gunState.ads ? 0.6 : 1);
+  recoil.yaw += rand(-1, 1) * W.recoil * 0.35;
+  recoil.vmKick = Math.min(recoil.vmKick + 0.5, 1);
+  flashMat.opacity = 1;
+  flashSprite.position.set(0, -0.01, flashPos[gunState.cur]);
+  Snd.shot(gunState.cur === 'sg' ? 'shotgun' : gunState.cur === 'smg' ? 'smg' : 'ar');
 }
 
-/* ---------------------------------------------------------------------
-   8) CONTROLES, MOVIMIENTO, SALTO Y COLISIONES
-   - PointerLock (clic en el canvas) → cámara over-the-shoulder.
-   - WASD/flechas relativo al yaw de la cámara; Shift esprinta; Espacio salta.
-   - Colisión con árboles/rocas (círculos) y límites del mapa.
---------------------------------------------------------------------- */
-const input = { fwd: 0, side: 0, sprint: false, jump: false };
-const cam = { yaw: 0, pitch: -0.12, recoil: 0 };
+/** Busca el bot dueño de un mesh golpeado (subiendo por el árbol padre). */
+function botFromMesh(obj) {
+  let o = obj;
+  while (o) {
+    for (const b of bots) if (b.body.root === o) return b;
+    o = o.parent;
+  }
+  return null;
+}
 
-const player = {
-  pos: new THREE.Vector3(0, 0, 0),                     // pies
-  vel: new THREE.Vector3(),
-  grounded: false,
-};
-window.__DBG = { player, input, cam, gunState, anim }; // hook de depuración/pruebas
+function startReload() {
+  const W = WEAPONS[gunState.cur];
+  if (gunState.reloading) return;
+  if (gunState.ammo[gunState.cur] >= W.mag) return;
+  if (gunState.res[gunState.cur] <= 0) { showHint('Sin reservas de munición'); return; }
+  gunState.reloading = true;
+  gunState.reloadStart = performance.now();
+  Snd.reloadA();
+  document.getElementById('reload').style.display = 'block';
+}
 
-/* Overlay de inicio → clic → pointer lock */
-const overlay = document.getElementById('overlay');
-overlay.addEventListener('click', () => renderer.domElement.requestPointerLock());
-renderer.domElement.addEventListener('click', () => renderer.domElement.requestPointerLock());
+function switchWeapon(which) {
+  const key = typeof which === 'string' ? which : ['ar', 'smg', 'sg'][which];
+  if (key === gunState.cur || gunState.swapUntil > performance.now()) return;
+  gunState.reloading = false;
+  document.getElementById('reload').style.display = 'none';
+  gunState.cur = key;
+  for (const k in vmBuilds) vmBuilds[k].visible = k === key;
+  gunState.swapUntil = performance.now() + 300;       // animación de sacar arma
+  gunState.swapT = 0.3;
+  Snd.swap();
+  hudWeapon();
+}
+
+/** Actualiza el viewmodel: ADS, sway por ratón, bob al andar, retroceso. */
+function updateViewModel(dt) {
+  const W = WEAPONS[gunState.cur];
+  const vm = vmBuilds[gunState.cur];
+  // ADS: interpolación de posición y FOV
+  gunState.adsT = lerp(gunState.adsT, input.ads && !gunState.reloading ? 1 : 0, 1 - Math.pow(0.0001, dt));
+  const adsK = smoothstep(0, 1, gunState.adsT);
+  const basePos = { x: 0.17, y: -0.21, z: -0.35 };
+  const bob = player.bobAmp * (1 - adsK * 0.85);
+  const bobX = Math.cos(player.bobPhase) * 0.008 * bob;
+  const bobY = Math.sin(player.bobPhase * 2) * 0.006 * bob;
+  // Recarga: arma baja y sube
+  const rT = gunState.reloading ? clamp((performance.now() - gunState.reloadStart) / (W.reload * 1000), 0, 1) : 0;
+  const reloadDip = gunState.reloading ? Math.sin(rT * Math.PI) * 0.16 : 0;
+  // Cambio de arma: entra desde abajo
+  const swapDip = gunState.swapT > 0 ? (gunState.swapT / 0.3) * 0.3 : 0;
+  vmRoot.position.set(
+    lerp(basePos.x, W.adsPos.x + 0.02, adsK) + bobX,
+    lerp(basePos.y, W.adsPos.y, adsK) + bobY - reloadDip - swapDip,
+    lerp(-basePos.z, -W.adsPos.z, adsK) - recoil.vmKick * 0.045   // Z negativa = delante
+  );
+  vmRoot.rotation.set(
+    recoil.vmKick * 0.12 + bobY * 2,
+    lerp(-0.06, 0, adsK) + vmSway.y * 0.5 + bobX * 1.5,
+    vmSway.z * 0.5 + bobX * 2
+  );
+  recoil.vmKick *= Math.pow(0.0001, dt);
+  // FOV de la cámara al apuntar
+  camera.fov = lerp(70, W.adsFov, adsK);
+  camera.updateProjectionMatrix();
+  // Sway del arma según movimiento del ratón (inercia)
+  vmSway.x = lerp(vmSway.x, 0, 1 - Math.pow(0.001, dt));
+  vmSway.y = lerp(vmSway.y, 0, 1 - Math.pow(0.001, dt));
+  vmSway.z = lerp(vmSway.z, 0, 1 - Math.pow(0.001, dt));
+  if (gunState.swapT > 0) gunState.swapT = Math.max(0, gunState.swapT - dt);
+  // Fogonazo decae
+  flashMat.opacity *= Math.pow(0.00005, dt);
+}
+
+/* --------------------------- S9) HUD --------------------------------- */
+const $ = (id) => document.getElementById(id);
+let frames = 0, fpsTime = 0;
+
+function showHint(txt, ms = 2200) {
+  const hb = $('hint');
+  hb.textContent = txt;
+  hb.classList.add('show');
+  clearTimeout(showHint._t);
+  showHint._t = setTimeout(() => hb.classList.remove('show'), ms);
+}
+function toast(txt, ms = 1600) {
+  const t = $('toast');
+  t.textContent = txt;
+  t.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.remove('show'), ms);
+}
+
+/* Números de daño flotantes (divs HTML animados sobre el punto 3D). */
+const dmgNums = [];
+function spawnDamageNumber(worldPos, amount, isHead) {
+  camera.matrixWorld;
+  _v1.copy(worldPos).project(camera);               // a espacio de pantalla
+  if (_v1.z > 1) return;
+  const x = (_v1.x * 0.5 + 0.5) * window.innerWidth;
+  const y = (-_v1.y * 0.5 + 0.5) * window.innerHeight;
+  const el = document.createElement('div');
+  el.className = 'dmgnum' + (isHead ? ' hs' : '');
+  el.textContent = isHead ? amount + '!' : String(amount);
+  el.style.cssText = `position:fixed;left:${x}px;top:${y}px;color:${isHead ? '#ff5a3c' : '#fff'};` +
+    `font:700 16px ui-monospace,monospace;text-shadow:0 1px 3px #000;z-index:7;pointer-events:none;`;
+  $('ui').appendChild(el);
+  dmgNums.push({ el, t: 0.8 });
+}
+function updateDamageNumbers(dt) {
+  for (let i = dmgNums.length - 1; i >= 0; i--) {
+    const d = dmgNums[i];
+    d.t -= dt;
+    d.el.style.opacity = Math.min(1, d.t * 2);
+    d.el.style.transform = `translateY(${(0.8 - d.t) * -46}px)`;
+    if (d.t <= 0) { d.el.remove(); dmgNums.splice(i, 1); }
+  }
+}
+
+/* Hitmarker central */
+let hmT = 0;
+function hudHitmarker(strong) {
+  hmT = 0.18;
+  $('hitmarker').classList.toggle('hs', !!strong);
+  $('hitmarker').classList.add('show');
+}
+
+/* Killfeed */
+function hudKill(killer, victim, meInvolved) {
+  const kf = $('killfeed');
+  const div = document.createElement('div');
+  div.className = 'kf' + (meInvolved ? ' me' : '');
+  div.innerHTML = `<span class="k">${killer}</span> ▸ <span class="v">${victim}</span>`;
+  kf.prepend(div);
+  setTimeout(() => { div.style.opacity = '0'; }, 3200);
+  setTimeout(() => div.remove(), 3800);
+  while (kf.children.length > 6) kf.lastChild.remove();
+}
+
+/* Marcador (Tab) */
+function buildScoreTable() {
+  const rows = [{ name: 'TÚ (jugador)', kills: player.kills, deaths: player.deaths, me: true }]
+    .concat(bots.map(b => ({ name: b.name, kills: b.kills, deaths: b.deaths, me: false })));
+  rows.sort((a, b) => b.kills - a.kills || a.deaths - b.deaths);
+  let html = `<tr><th>JUGADOR</th><th class="k">BAJAS</th><th class="k">MUERTES</th></tr>`;
+  for (const r of rows) html += `<tr${r.me ? ' class="me"' : ''}><td>${r.name}</td><td class="k">${r.kills}</td><td class="k">${r.deaths}</td></tr>`;
+  $('scoreTable').innerHTML = html;
+}
+
+function hudWeapon() {
+  const W = WEAPONS[gunState.cur];
+  $('wname').textContent = W.name;
+  $('ammoMag').textContent = String(gunState.ammo[gunState.cur]).padStart(2, '0');
+  $('ammoRes').textContent = String(gunState.res[gunState.cur]);
+  $('nadesN').textContent = player.nades;
+  for (let i = 0; i < 3; i++) $('slot' + i).classList.toggle('active', ['ar', 'smg', 'sg'][i] === gunState.cur);
+}
+function hudDamage() {
+  $('hpFill').style.width = clamp(player.hp, 0, 100) + '%';
+  $('hpNum').textContent = Math.ceil(player.hp);
+  $('apFill').style.width = clamp(player.ap, 0, 100) + '%';
+  $('apNum').textContent = Math.ceil(player.ap);
+  $('hpRow').classList.toggle('lowhp', player.hp < 30);
+  $('dmgVig').style.opacity = '1';
+  setTimeout(() => { $('dmgVig').style.opacity = '0'; }, 120);
+}
+function hudDeath(by) {
+  $('deathBy').textContent = `Eliminado por ${by}`;
+  $('death').classList.add('show');
+  Snd.hurt();
+}
+function hudRespawn() {
+  $('death').classList.remove('show');
+  hudDamage();
+}
+function addScore() { /* proxy para futuras estadísticas */ }
+
+/* Brújula: construir marcas una vez y deslizar según el yaw */
+function buildCompass() {
+  const strip = $('compassStrip');
+  const CARD = { 0: 'N', 45: 'NE', 90: 'E', 135: 'SE', 180: 'S', 225: 'SO', 270: 'O', 315: 'NO' };
+  const pxPerDeg = 3.2;
+  for (let deg = 0; deg < 360; deg += 15) {
+    const x = deg * pxPerDeg;
+    const tick = document.createElement('div');
+    tick.className = 'ctick';
+    tick.style.left = x + 'px';
+    strip.appendChild(tick);
+    if (CARD[deg] !== undefined) {
+      const lab = document.createElement('div');
+      lab.className = 'clabel card';
+      lab.style.left = x + 'px';
+      lab.textContent = CARD[deg];
+      strip.appendChild(lab);
+    }
+  }
+  // Copia envolvente para el scroll continuo
+  for (let deg = -360; deg < 0; deg += 15) {
+    const d360 = ((deg % 360) + 360) % 360;
+    const tick = document.createElement('div');
+    tick.className = 'ctick';
+    tick.style.left = deg * pxPerDeg + 200 + 'px';
+    strip.appendChild(tick);
+    const lab2 = document.createElement('div');
+    lab2.className = 'clabel';
+    lab2.style.left = deg * pxPerDeg + 200 + 'px';
+    lab2.textContent = String(d360).padStart(3, '0');
+    strip.appendChild(lab2);
+  }
+  return pxPerDeg;
+}
+const pxPerDeg = buildCompass();
+function updateCompass() {
+  let deg = ((-player.yaw * 180 / Math.PI) % 360 + 360) % 360;
+  $('compassStrip').style.transform = `translateX(${130 - deg * pxPerDeg}px)`;
+}
+
+/* --------------------------- CONTROLES ------------------------------- */
+const overlay = $('overlay');
+overlay.addEventListener('click', () => { Snd.init(); renderer.domElement.requestPointerLock(); });
+renderer.domElement.addEventListener('click', () => { Snd.init(); renderer.domElement.requestPointerLock(); });
+
 document.addEventListener('pointerlockchange', () => {
   const locked = document.pointerLockElement === renderer.domElement;
   overlay.classList.toggle('hidden', locked);
-  document.getElementById('lockState').textContent = locked ? 'BLOQUEADO' : 'LIBRE';
+  $('lockState').textContent = locked ? 'BLOQUEADO' : 'LIBRE';
 });
 
-/* Ratón: yaw/pitch de la cámara con límite vertical */
 document.addEventListener('mousemove', (e) => {
-  if (document.pointerLockElement !== renderer.domElement) return;
-  const s = 0.0023;                                     // sensibilidad
-  cam.yaw   -= e.movementX * s;
-  cam.pitch  = clamp(cam.pitch - e.movementY * s, -1.25, 0.75);  // límite vertical
+  if (document.pointerLockElement !== renderer.domElement || !player.alive) return;
+  // Filtra picos gigantes de movementX/Y (glitches de transición del lock
+  // o eventos sintéticos): un usuario real nunca mueve 200 px por evento.
+  if (Math.abs(e.movementX) > 200 || Math.abs(e.movementY) > 200) return;
+  const s = 0.0023;
+  player.yaw -= e.movementX * s;
+  player.pitch = clamp(player.pitch - e.movementY * s, -1.35, 1.35);
+  vmSway.y = clamp(vmSway.y + e.movementX * 0.00016, -0.05, 0.05);
+  vmSway.x = clamp(vmSway.x + e.movementY * 0.00012, -0.05, 0.05);
+  vmSway.z = clamp(vmSway.z - e.movementX * 0.0001, -0.04, 0.04);
 });
 
-/* Teclado: WASD/flechas, Shift, Espacio, R (recomputa desde el set de teclas) */
-const pressed = new Set();
 function applyKey(code, down) {
   down ? pressed.add(code) : pressed.delete(code);
   input.fwd = ((pressed.has('KeyW') || pressed.has('ArrowUp')) ? 1 : 0)
@@ -945,175 +1958,177 @@ function applyKey(code, down) {
              - ((pressed.has('KeyA') || pressed.has('ArrowLeft')) ? 1 : 0);
   input.sprint = pressed.has('ShiftLeft') || pressed.has('ShiftRight');
   input.jump = pressed.has('Space');
-  if (code === 'KeyR' && down) startReload();
+  input.crouch = pressed.has('KeyC');
+  player.crouch = input.crouch;
+  if (!down) return;
+  if (code === 'KeyR') startReload();
+  if (code === 'KeyG') throwNade();
+  if (code === 'Digit1') switchWeapon(0);
+  if (code === 'Digit2') switchWeapon(1);
+  if (code === 'Digit3') switchWeapon(2);
+  if (code === 'Tab') { buildScoreTable(); $('score').classList.add('show'); }
 }
 document.addEventListener('keydown', (e) => {
   if (e.repeat) return;
   applyKey(e.code, true);
-  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+  if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
 });
-document.addEventListener('keyup', (e) => applyKey(e.code, false));
+document.addEventListener('keyup', (e) => {
+  applyKey(e.code, false);
+  if (e.code === 'Tab') $('score').classList.remove('show');
+});
 
-/* Disparo: mousedown/up (auto al mantener). El PRIMER disparo se hace
-   antes de marcar el trigger → dispersión mínima; los sostenidos abren más. */
 document.addEventListener('mousedown', (e) => {
   if (document.pointerLockElement !== renderer.domElement) return;
-  if (e.button === 0) { shoot(performance.now()); gunState.trigger = true; }
+  if (e.button === 0) { input.fire = true; }
+  if (e.button === 2) { input.ads = true; Snd.zoom(); }
 });
-document.addEventListener('mouseup', (e) => { if (e.button === 0) gunState.trigger = false; });
+document.addEventListener('mouseup', (e) => {
+  if (e.button === 0) input.fire = false;
+  if (e.button === 2) input.ads = false;
+});
+document.addEventListener('contextmenu', (e) => e.preventDefault());
 
-/* ---------------------------------------------------------------------
-   9) FÍSICA DEL JUGADOR + CÁMARA TPS + HUD + BUCLE PRINCIPAL
---------------------------------------------------------------------- */
-/** Movimiento horizontal con aceleración/fricción, salto y gravedad. */
-function updatePlayer(dt) {
-  // Dirección de movimiento relativa al yaw de la cámara
-  const yaw = cam.yaw;
-  const fwdDir = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));   // "adelante" de la cámara
-  const sideDir = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));   // derecha
-  const wish = new THREE.Vector3()
-    .addScaledVector(fwdDir, input.fwd)
-    .addScaledVector(sideDir, input.side);
-  if (wish.lengthSq() > 0) wish.normalize().multiplyScalar(input.sprint && input.fwd > 0 ? P.sprintSpeed : P.walkSpeed);
+/* --------------------------- S10) BUCLE PRINCIPAL -------------------- */
+/* El render es en DOS pases: mundo (con niebla) + viewmodel encima
+   (limpia el buffer de profundidad para no clipear con la geometría). */
+Object.assign(window.__DBG, { camera, gunState, WEAPONS,
+  damagePlayer: (d) => damagePlayer(d, null),
+  damageBot: (b, d, h) => damageBot(b, d, h),
+  terrainHeight, killBot: (b) => killBot(b) });     // hook ampliado (pruebas)
+function renderTwoPass() {
+  renderer.clear();
+  renderer.render(scene, camera);
+  renderer.clearDepth();
+  renderer.render(vmScene, vmCamera);
+}
 
-  // Aceleración hacia la velocidad deseada + fricción
-  const hv = new THREE.Vector3(player.vel.x, 0, player.vel.z);
-  const target = wish;
-  hv.addScaledVector(target.sub(hv), clamp(P.accel * dt, 0, 1));
-  player.vel.x = hv.x; player.vel.z = hv.z;
-
-  // Salto y gravedad
-  const groundY = terrainHeight(player.pos.x, player.pos.z);
-  if (input.jump && player.grounded) {
-    player.vel.y = P.jumpSpeed;
-    player.grounded = false;
-  }
-  player.vel.y -= P.gravity * dt;
-
-  // Integración + colisión circular contra árboles/rocas
-  let nx = player.pos.x + player.vel.x * dt;
-  let nz = player.pos.z + player.vel.z * dt;
-  for (const c of colliders) {
-    const dx = nx - c.x, dz = nz - c.z;
-    const dist = Math.hypot(dx, dz), min = c.r + P.radius;
-    if (dist < min && dist > 1e-4) {
-      nx = c.x + dx / dist * min;                      // desliza fuera del obstáculo
-      nz = c.z + dz / dist * min;
+/* Pickup de ítems al pasar cerca (con aviso y efecto). */
+function updateItems(dt, now) {
+  for (let i = items.length - 1; i >= 0; i--) {
+    const it = items[i];
+    if (it.taken > 0) {                              // respawning
+      if (now > it.taken) {
+        it.taken = 0;
+        it.obj.visible = true;
+      }
+      continue;
+    }
+    it.spin += dt;
+    it.obj.rotation.y = it.spin * 0.8;
+    it.obj.position.y = it.baseY + Math.sin(it.spin * 1.7) * 0.08;
+    if (!player.alive) continue;
+    const d = Math.hypot(player.pos.x - it.obj.position.x, player.pos.z - it.obj.position.z);
+    if (d < 1.1 && Math.abs(player.pos.y - it.obj.position.y) < 2) {
+      if (pickupItem(it)) {
+        removeItem(it);
+        items.splice(i, 1);
+        scheduleRespawn(it.type, it.obj.position.x, it.obj.position.z);
+      }
     }
   }
-  // Límites del mapa (círculo jugable)
-  const d = Math.hypot(nx, nz);
-  if (d > MAP.half) { nx *= MAP.half / d; nz *= MAP.half / d; }
-  player.pos.x = nx; player.pos.z = nz;
-
-  // Suelo: altura del terreno bajo el jugador
-  const gy = terrainHeight(player.pos.x, player.pos.z);
-  player.pos.y += player.vel.y * dt;
-  if (player.pos.y <= gy) {                             // aterriza/queda en el suelo
-    player.pos.y = gy;
-    player.vel.y = 0;
-    player.grounded = true;
-  } else player.grounded = false;
 }
-
-/** Posiciona el personaje y la cámara over-the-shoulder. */
-const camPos = new THREE.Vector3(), camTarget = new THREE.Vector3();
-function updateCameraRig(dt) {
-  // El personaje siempre encara la dirección de la cámara (estándar TPS):
-  // el modelo mira +Z local → yaw = cam.yaw alinea el frente con la vista.
-  const locked = document.pointerLockElement === renderer.domElement;
-  const targetYaw = locked ? cam.yaw : char.root.rotation.y;
-  char.root.rotation.y = lerpAngle(char.root.rotation.y, targetYaw, 1 - Math.pow(0.0001, dt));
-  char.root.position.copy(player.pos);
-
-  // Cámara: hombro derecho, detrás y arriba; el pitch mueve la órbita
-  const pitch = cam.pitch + cam.recoil;                // el retroceso sacude hacia arriba
-  const dist = 3.4;
-  const head = _v1.set(player.pos.x, player.pos.y + P.eye, player.pos.z);
-  const off = _v2.set(
-    Math.sin(yawO()) * Math.cos(pitch),
-    Math.sin(-pitch) + 0.18,
-    Math.cos(yawO()) * Math.cos(pitch)
-  ).multiplyScalar(dist);
-  camPos.copy(head).add(off);
-  camPos.y += 0.25;
-  // No atravesar el suelo: la cámara sube si golpea el terreno
-  const tY = terrainHeight(camPos.x, camPos.z) + 0.35;
-  if (camPos.y < tY) camPos.y = tY;
-  camera.position.lerp(camPos, 1 - Math.pow(0.0001, dt));
-  camTarget.set(player.pos.x, player.pos.y + 1.45, player.pos.z);
-  camera.lookAt(camTarget);
-  cam.recoil = lerp(cam.recoil, 0, 1 - Math.pow(0.0001, dt));
-}
-function yawO() { return cam.yaw + Math.PI; }            // detrás del personaje
-
-/* --- HUD: FPS, posición, munición, avisos, barra de recarga --- */
-const $ = (id) => document.getElementById(id);
-let frames = 0, fpsTime = 0;
-function showHint(txt, ms = 2200) {
-  const hb = $('hintBar');
-  hb.textContent = txt;
-  hb.classList.add('show');
-  clearTimeout(showHint._t);
-  showHint._t = setTimeout(() => hb.classList.remove('show'), ms);
-}
-function updateHUD(dt, now) {
-  frames++; fpsTime += dt;
-  if (fpsTime >= 0.5) {
-    $('fps').textContent = Math.round(frames / fpsTime);
-    frames = 0; fpsTime = 0;
+function pickupItem(it) {
+  const def = ITEM_TYPES[it.type];
+  let msg = null;
+  if (def.hp && player.hp < 100) { player.hp = Math.min(100, player.hp + def.hp); msg = `+${def.hp} salud`; }
+  else if (def.ap) { player.ap = Math.min(100, player.ap + def.ap); msg = `+${def.ap} armadura`; }
+  else if (def.ammo) {
+    gunState.res.ar = Math.min(240, gunState.res.ar + def.ammo.ar);
+    gunState.res.smg = Math.min(280, gunState.res.smg + def.ammo.smg);
+    gunState.res.sg = Math.min(48, gunState.res.sg + def.ammo.sg);
+    msg = 'Munición repuesta';
   }
-  $('posTxt').textContent = `${player.pos.x.toFixed(0)}, ${player.pos.z.toFixed(0)}`;
-
-  const ap = $('ammoPanel');
-  ap.classList.toggle('low', gunState.ammo <= 6 && !gunState.reloading);
-  ap.classList.toggle('reloading', gunState.reloading);
-  $('ammoMag').textContent = String(gunState.ammo).padStart(2, '0');
-
-  if (gunState.reloading) {                             // progreso de recarga
-    const t = clamp((now - gunState.reloadStart) / (GUN.reloadTime * 1000), 0, 1);
-    $('reloadFill').style.width = (t * 100).toFixed(0) + '%';
-    if (t >= 1) {
-      gunState.reloading = false;
-      gunState.ammo = GUN.magSize;
-      $('reloadWrap').style.display = 'none';
-      showHint('¡Listo! 30/30');
+  else if (def.nades) { player.nades += def.nades; msg = `+${def.nades} granadas`; }
+  else if (def.boost) { player.hp = Math.min(100, player.hp + def.boost); msg = `+${def.boost} energía`; }
+  if (msg) { toast(msg); Snd.pickup(); hudDamage(); hudWeapon(); return true; }
+  return false;
+}
+const respawnQueue = [];
+function scheduleRespawn(type, x, z) {
+  respawnQueue.push({ type, x, z, at: performance.now() + 30000 });
+}
+function processRespawns(now) {
+  for (let i = respawnQueue.length - 1; i >= 0; i--) {
+    if (now > respawnQueue[i].at) {
+      const r = respawnQueue[i];
+      spawnItem(r.type, r.x, r.z);
+      respawnQueue.splice(i, 1);
     }
   }
 }
 
-/* --- Bucle de animación: delta correcto con clamp anti-pausa larga --- */
 let last = performance.now();
 function animate(now) {
   requestAnimationFrame(animate);
-  const dt = clamp((now - last) / 1000, 0, 0.05);      // delta en segundos
+  const dt = clamp((now - last) / 1000, 0, 0.05);    // delta en segundos
   last = now;
+  const locked = document.pointerLockElement === renderer.domElement;
 
-  if (document.pointerLockElement === renderer.domElement) {
-    updatePlayer(dt);
-    if (gunState.trigger && GUN.auto) shoot(now);      // fuego automático
+  if (player.alive) {
+    if (locked) updatePlayer(dt);
+    if (locked && input.fire) {
+      const W = WEAPONS[gunState.cur];
+      shoot(now);
+      if (!W.auto) input.fire = false;              // semiauto: un disparo por clic
+    }
+    if (gunState.reloading) {                        // progreso de recarga
+      const W = WEAPONS[gunState.cur];
+      const t = clamp((now - gunState.reloadStart) / (W.reload * 1000), 0, 1);
+      $('reloadFill').style.width = (t * 100).toFixed(0) + '%';
+      if (t > 0.55 && !gunState._clickA) { gunState._clickA = true; Snd.reloadB(); }
+      if (t >= 1) {
+        gunState.reloading = false;
+        gunState._clickA = false;
+        const need = W.mag - gunState.ammo[gunState.cur];
+        const give = Math.min(need, gunState.res[gunState.cur]);
+        gunState.ammo[gunState.cur] += give;
+        gunState.res[gunState.cur] -= give;
+        $('reload').style.display = 'none';
+        hudWeapon();
+        toast('¡Cargador lleno!');
+      }
+    }
+  } else {                                           // muerte → respawn
+    const left = (player.respawnAt - now) / 1000;
+    $('deathCount').textContent = Math.max(0, left).toFixed(1);
+    if (now > player.respawnAt) respawnPlayer();
   }
-  const speed = Math.hypot(player.vel.x, player.vel.z);
-  updateCharacterAnimation(dt, speed, player.grounded, input.sprint && input.fwd > 0, cam.pitch);
-  updateCameraRig(dt);
-  updateHUD(dt, now);
 
-  // Efectos: fogonazo, chispas y tracers decaen
-  flashMat.opacity *= Math.pow(0.00005, dt);           // visible ~2 frames tras el disparo
+  // Entidades
+  updateNades(dt);
+  updateExplosions(dt);
+  updateItems(dt, now);
+  processRespawns(now);
+  for (const b of bots) updateBotAI(b, dt, now);
+
+  // Cámara + viewmodel
+  updateCameraFP(dt);
+  updateViewModel(dt);
+
+  // Retroceso de cámara (decae y lo aplica el pitch)
+  player.pitch = clamp(player.pitch - recoil.pitch, -1.35, 1.35);
+  recoil.pitch = lerp(recoil.pitch, 0, 1 - Math.pow(0.0001, dt));
+  player.yaw += recoil.yaw;
+  recoil.yaw = lerp(recoil.yaw, 0, 1 - Math.pow(0.0001, dt));
+
+  // Chispas
   const sp = sparkGeo.attributes.position.array;
   let anyAlive = false;
   for (let i = 0; i < sparks.length; i++) {
     const s = sparks[i];
     if (s.life > 0) {
       s.life -= dt;
-      s.vel.y -= 9.8 * dt;                             // gravedad de las chispas
+      s.vel.y -= 9.8 * dt;
       s.pos.addScaledVector(s.vel, dt);
       sp[i * 3] = s.pos.x; sp[i * 3 + 1] = s.pos.y; sp[i * 3 + 2] = s.pos.z;
       anyAlive = true;
-    } else { sp[i * 3 + 1] = -999; }                    // fuera de vista
+    } else sp[i * 3 + 1] = -999;
   }
   sparkGeo.attributes.position.needsUpdate = true;
   sparkPoints.visible = anyAlive;
+
+  // Tracers
   for (const t of tracers) {
     if (t.life > 0) {
       t.life -= dt;
@@ -1122,21 +2137,54 @@ function animate(now) {
     }
   }
 
-  // El sol sigue al jugador (frustum de sombras compacto y nítido)
+  // Hitmarker
+  if (hmT > 0) {
+    hmT -= dt;
+    if (hmT <= 0) $('hitmarker').classList.remove('show');
+  }
+  updateDamageNumbers(dt);
+
+  // Nubes a la deriva
+  for (const c of clouds) c.s.position.x += c.speed * dt;
+  if (clouds.length && clouds[0].s.position.x > 700) clouds[0].s.position.x = -700;
+
+  // Sol sigue al jugador (frustum de sombras nítido y compacto)
   sun.target.position.copy(player.pos);
   sun.position.copy(player.pos).addScaledVector(SUN_DIR, 160);
 
-  renderer.render(scene, camera);
+  // HUD cada frame barato
+  frames++; fpsTime += dt;
+  if (fpsTime >= 0.5) {
+    $('fps').textContent = Math.round(frames / fpsTime);
+    frames = 0; fpsTime = 0;
+  }
+  // Hierba: recolocar el anillo alrededor del jugador cada ~4 s
+  if (now > (animate._grassNext || 0)) {
+    animate._grassNext = now + 4000;
+    updateGrassRing();
+  }
+  $('posTxt').textContent = `${player.pos.x.toFixed(0)}, ${player.pos.z.toFixed(0)}`;
+  $('botsAlive').textContent = String(bots.filter(b => b.alive).length);
+  $('kills').textContent = player.kills;
+  $('deaths').textContent = player.deaths;
+  $('ammoMag').textContent = String(gunState.ammo[gunState.cur]).padStart(2, '0');
+  $('ammoRes').textContent = String(gunState.res[gunState.cur]);
+  $('nadesN').textContent = player.nades;
+  updateCompass();
+  $('crosshair').classList.toggle('hidden', gunState.adsT > 0.6);
+
+  renderTwoPass();
 }
 requestAnimationFrame(animate);
 
-/* Redimensionado correcto del viewport */
+/* Redimensionado del viewport (ambas cámaras) */
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
+  vmCamera.aspect = camera.aspect;
+  vmCamera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
-
 </script>
 </body>
 </html>
