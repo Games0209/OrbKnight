@@ -2,12 +2,14 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <title>PROTO-BR FPS — Battle Royale WebGL (Three.js)</title>
 <style>
   /* ================== BASE ================== */
-  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #0b1220; }
-  canvas { display: block; width: 100%; height: 100%; cursor: crosshair; }
+  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #0b1220;
+               touch-action: none; -webkit-user-select: none; user-select: none;
+               -webkit-touch-callout: none; }
+  canvas { display: block; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
   #ui { position: fixed; inset: 0; pointer-events: none; color: #eef3f8;
         font-family: "Segoe UI", system-ui, sans-serif; user-select: none; }
   .mono { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
@@ -33,7 +35,35 @@
   #hitmarker.show { opacity: 1; }
   #hitmarker.hs .hm-arm { background: #ff5a3c; }
 
-  /* ================== SALUD / ARMADURA (abajo izquierda) ================== */
+  /* ================== MINIMAPA (arriba izquierda) ================== */
+  #mapWrap { position: fixed; left: 16px; top: 14px; }
+  #minimap { display: block; width: 148px; height: 148px; border-radius: 12px;
+             border: 1px solid rgba(255,255,255,.22); background: rgba(8,14,22,.55);
+             box-shadow: 0 4px 14px rgba(0,0,0,.4); }
+  #mapLabel { text-align: center; font-size: 10px; letter-spacing: 2px; opacity: .6; margin-top: 3px; }
+
+  /* ================== BRÚJULA (arriba centro) ================== */
+  #compass { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); width: 260px; height: 26px;
+             overflow: hidden; background: rgba(10,16,24,.45); border: 1px solid rgba(255,255,255,.16);
+             border-radius: 8px; backdrop-filter: blur(4px); }
+  #compassStrip { position: absolute; top: 0; height: 100%; left: 0; will-change: transform; }
+  .ctick { position: absolute; top: 18px; width: 1px; height: 6px; background: rgba(255,255,255,.35); }
+  .clabel { position: absolute; top: 2px; font-size: 12px; font-weight: 700; letter-spacing: 1px;
+            transform: translateX(-50%); text-shadow: 0 1px 2px #000; }
+  .clabel.card { color: #ffd27a; }
+  #compassCenter { position: absolute; top: 3px; left: 50%; width: 2px; height: 20px;
+                   background: #ff5a3c; transform: translateX(-50%); border-radius: 1px; }
+
+  /* ================== ZONA (bajo la brújula) ================== */
+  #zone { position: fixed; top: 48px; left: 50%; transform: translateX(-50%); font-size: 12.5px;
+          letter-spacing: 1px; padding: 4px 14px; border-radius: 999px; background: rgba(10,16,24,.6);
+          border: 1px solid rgba(255,255,255,.18); opacity: .95; white-space: nowrap; }
+  #zone.warn  { color: #9fd0ff; border-color: rgba(120,180,255,.45); }
+  #zone.closing { color: #ffd27a; border-color: rgba(255,180,90,.5); }
+  #zone.out   { color: #ff8a70; border-color: rgba(255,90,60,.55); animation: zpulse 1s infinite; }
+  @keyframes zpulse { 50% { box-shadow: 0 0 14px rgba(255,60,40,.5); } }
+
+  /* ================== SALUD / ARMADURA / ENERGÍA ================== */
   #vitals { position: fixed; left: 18px; bottom: 18px; width: 250px; }
   .barrow { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
   .barrow .ic { font-size: 13px; width: 16px; text-align: center; opacity: .9; }
@@ -42,8 +72,11 @@
   .fill { height: 100%; width: 100%; border-radius: 6px; transition: width .18s ease-out; }
   #hpFill  { background: linear-gradient(90deg,#39d98a,#7ef0b6); }
   #apFill  { background: linear-gradient(90deg,#4da3e0,#9fd3ff); }
+  #boostFill { background: linear-gradient(90deg,#a05ae0,#d7a0ff); }
   .num { width: 34px; text-align: right; font-size: 15px; font-weight: 700; text-shadow: 0 1px 3px #000; }
   .barrow.lowhp #hpFill { background: linear-gradient(90deg,#e0533d,#ff8a70); }
+  #boostRow { display: none; }
+  #boostRow.on { display: flex; }
 
   /* ================== ARMAS (abajo derecha) ================== */
   #weapon { position: fixed; right: 18px; bottom: 18px; text-align: right; }
@@ -60,18 +93,6 @@
   #nades { margin-top: 8px; font-size: 12px; opacity: .85; }
   #nades .g { color: #ffd27a; font-weight: 700; }
 
-  /* ================== BRÚJULA (arriba centro) ================== */
-  #compass { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); width: 260px; height: 26px;
-             overflow: hidden; background: rgba(10,16,24,.45); border: 1px solid rgba(255,255,255,.16);
-             border-radius: 8px; backdrop-filter: blur(4px); }
-  #compassStrip { position: absolute; top: 0; height: 100%; left: 0; will-change: transform; }
-  .ctick { position: absolute; top: 18px; width: 1px; height: 6px; background: rgba(255,255,255,.35); }
-  .clabel { position: absolute; top: 2px; font-size: 12px; font-weight: 700; letter-spacing: 1px;
-            transform: translateX(-50%); text-shadow: 0 1px 2px #000; }
-  .clabel.card { color: #ffd27a; }
-  #compassCenter { position: absolute; top: 3px; left: 50%; width: 2px; height: 20px;
-                   background: #ff5a3c; transform: translateX(-50%); border-radius: 1px; }
-
   /* ================== ESTADO / KILLFEED (arriba derecha) ================== */
   #status { position: fixed; right: 16px; top: 14px; text-align: right; font-size: 12px;
             font-family: ui-monospace, monospace; }
@@ -79,14 +100,23 @@
   #status .sub { opacity: .7; margin-top: 1px; }
   #kd { margin-top: 4px; font-size: 13px; }
   #kd b { color: #ffd27a; }
-  #killfeed { position: fixed; right: 16px; top: 118px; text-align: right; font-size: 12.5px; }
+  #killfeed { position: fixed; right: 16px; top: 128px; text-align: right; font-size: 12.5px; }
   .kf { margin-top: 4px; padding: 3px 10px; background: rgba(10,16,24,.55); border-radius: 6px;
         border: 1px solid rgba(255,255,255,.12); display: inline-block; transition: opacity .5s; }
   .kf .k { color: #9fd0ff; font-weight: 600; }
   .kf .v { color: #ff8a70; font-weight: 600; }
   .kf.me .k { color: #ffd27a; }
 
-  /* ================== AVISOS / RECARGA / PICKUP ================== */
+  /* Botones flotantes (pausa / táctil) */
+  .floatbtn { position: fixed; right: 16px; width: 38px; height: 38px; border-radius: 10px;
+              background: rgba(10,16,24,.6); border: 1px solid rgba(255,255,255,.22); color: #cfe8ff;
+              font-size: 17px; text-align: center; line-height: 36px; pointer-events: auto;
+              cursor: pointer; z-index: 8; }
+  #btnPauseT { top: 128px; display: none; }
+  #btnTouchT { top: 172px; }
+  #btnPauseT.on { display: block; }
+
+  /* ================== AVISOS / RECARGA ================== */
   #hint { position: fixed; left: 50%; bottom: 15%; transform: translateX(-50%); font-size: 13.5px;
           letter-spacing: 1px; padding: 7px 16px; border-radius: 8px; background: rgba(10,16,24,.6);
           border: 1px solid rgba(255,255,255,.16); opacity: 0; transition: opacity .2s; }
@@ -105,6 +135,8 @@
             transition: opacity .35s; z-index: 4; }
   #lowVig { background: radial-gradient(ellipse at center, transparent 55%, rgba(140,10,5,.5) 100%);
             z-index: 3; transition: opacity .8s; }
+  #zoneVig { background: radial-gradient(ellipse at center, transparent 50%, rgba(40,120,255,.35) 100%);
+             z-index: 3; transition: opacity .6s; }
 
   /* ================== MARCADOR (Tab) ================== */
   #score { position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
@@ -127,27 +159,71 @@
   #deathBy { margin-top: 8px; font-size: 15px; opacity: .85; }
   #deathCount { margin-top: 22px; font-size: 22px; font-family: ui-monospace, monospace; color: #cfe8ff; }
 
-  /* ================== OVERLAY INICIO/PAUSA ================== */
+  /* ================== CONTROLES TÁCTILES ================== */
+  #touchUI { position: fixed; inset: 0; z-index: 20; display: none; }
+  #touchUI.on { display: block; }
+  #stickZone { position: absolute; left: 0; bottom: 0; width: 46vw; height: 60vh; pointer-events: auto; }
+  #lookZone  { position: absolute; right: 0; top: 0; width: 54vw; height: 100vh; pointer-events: auto; }
+  #stickBase { position: absolute; width: 118px; height: 118px; border-radius: 50%;
+               background: rgba(10,16,24,.35); border: 2px solid rgba(255,255,255,.25); display: none; }
+  #stickNub { position: absolute; width: 52px; height: 52px; border-radius: 50%;
+              background: rgba(220,235,255,.4); border: 2px solid rgba(255,255,255,.5); display: none; }
+  .tbtn { position: absolute; pointer-events: auto; border-radius: 50%;
+          background: rgba(12,20,30,.55); border: 2px solid rgba(255,255,255,.3); color: #eef3f8;
+          font: 700 11px/1 "Segoe UI", sans-serif; letter-spacing: 1px; display: flex;
+          align-items: center; justify-content: center; text-align: center;
+          -webkit-user-select: none; user-select: none; }
+  .tbtn:active, .tbtn.held { background: rgba(70,130,220,.55); border-color: rgba(190,220,255,.8); }
+  #btnFire   { right: calc(18px + env(safe-area-inset-right)); bottom: 96px; width: 92px; height: 92px;
+               font-size: 14px; border-color: rgba(255,120,90,.5); }
+  #btnAds    { right: 130px; bottom: 190px; width: 58px; height: 58px; }
+  #btnJump   { right: 130px; bottom: 96px; width: 58px; height: 58px; }
+  #btnCrouch { right: 205px; bottom: 60px; width: 52px; height: 52px; }
+  #btnReload { right: 205px; bottom: 128px; width: 52px; height: 52px; }
+  #btnSwap   { right: 205px; bottom: 200px; width: 52px; height: 52px; }
+  #btnNade   { right: 130px; bottom: 262px; width: 52px; height: 52px; }
+
+  /* ================== OVERLAY INICIO/PAUSA/AJUSTES ================== */
   #overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
              background: radial-gradient(ellipse at center, rgba(10,18,30,.75), rgba(4,8,14,.94));
-             z-index: 11; pointer-events: auto; cursor: pointer; transition: opacity .3s; }
+             z-index: 30; pointer-events: auto; cursor: pointer; transition: opacity .3s;
+             overflow-y: auto; }
   #overlay.hidden { opacity: 0; pointer-events: none; }
-  #overlay .card { text-align: center; max-width: 620px; padding: 34px 44px; border-radius: 16px;
+  #overlay .card { text-align: center; max-width: 640px; padding: 26px 34px; border-radius: 16px;
                    background: rgba(10,16,24,.6); border: 1px solid rgba(255,255,255,.15);
-                   backdrop-filter: blur(10px); box-shadow: 0 10px 40px rgba(0,0,0,.5); }
-  #overlay .gt { font-size: 42px; font-weight: 800; letter-spacing: 5px;
+                   backdrop-filter: blur(10px); box-shadow: 0 10px 40px rgba(0,0,0,.5);
+                   margin: 20px; }
+  #overlay .gt { font-size: 40px; font-weight: 800; letter-spacing: 5px;
                  background: linear-gradient(180deg, #fff, #7fb2e8); -webkit-background-clip: text;
                  background-clip: text; color: transparent; }
-  #overlay .gs { font-size: 12px; letter-spacing: 3px; opacity: .66; margin: 4px 0 20px; }
+  #overlay .gs { font-size: 12px; letter-spacing: 3px; opacity: .66; margin: 4px 0 14px; }
   #overlay .grid { display: grid; grid-template-columns: auto auto; gap: 5px 16px; justify-content: center;
-                   font-size: 12.5px; margin-bottom: 20px; opacity: .92; }
+                   font-size: 12.5px; margin-bottom: 14px; opacity: .92; text-align: left; }
   #overlay .grid .k { text-align: right; font-family: ui-monospace, monospace; color: #9fd0ff; }
+  #settings { margin: 10px 0 16px; padding: 12px 16px; border-radius: 12px;
+              background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.1); }
+  .setrow { display: flex; align-items: center; justify-content: space-between; gap: 18px;
+            padding: 6px 2px; font-size: 12.5px; }
+  .setrow label { text-align: left; opacity: .85; }
+  .setrow input[type="range"] { width: 170px; accent-color: #5aa3ff; }
+  .setrow .val { font-family: ui-monospace, monospace; color: #9fd0ff; width: 38px; text-align: right; }
+  .setrow input[type="checkbox"] { width: 18px; height: 18px; accent-color: #5aa3ff; }
   #overlay .cta { font-size: 16px; font-weight: 700; letter-spacing: 2px; padding: 11px 28px;
                   border-radius: 10px; display: inline-block; color: #fff;
                   background: linear-gradient(180deg, #3d8bdd, #1d5da8); border: 1px solid rgba(255,255,255,.25);
                   box-shadow: 0 6px 20px rgba(30,100,190,.45); animation: pulse 1.8s infinite; }
   @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.04); } }
-  #overlay .foot { margin-top: 14px; font-size: 11px; opacity: .45; }
+  #overlay .foot { margin-top: 12px; font-size: 11px; opacity: .45; }
+  @media (max-width: 640px) {
+    #overlay .card { padding: 18px 18px; margin: 10px; }
+    #overlay .gt { font-size: 30px; }
+    #overlay .grid { font-size: 11px; }
+    .setrow input[type="range"] { width: 120px; }
+    #minimap { width: 112px; height: 112px; }
+    #compass { width: 200px; }
+    #vitals { width: 190px; }
+    #ammo { font-size: 32px; }
+  }
 </style>
 </head>
 <body>
@@ -162,25 +238,39 @@
     <div class="hm-arm"></div><div class="hm-arm"></div><div class="hm-arm"></div><div class="hm-arm"></div>
   </div>
 
-  <!-- Brújula -->
+  <!-- Minimapa táctico -->
+  <div id="mapWrap">
+    <canvas id="minimap" width="296" height="296"></canvas>
+    <div id="mapLabel">SECTOR · N FIJO</div>
+  </div>
+
+  <!-- Brújula + zona -->
   <div id="compass"><div id="compassStrip"></div><div id="compassCenter"></div></div>
+  <div id="zone" class="warn">ZONA ESTABLE</div>
 
   <!-- Estado -->
   <div id="status">
     <div class="fps"><span id="fps">--</span> FPS</div>
-    <div class="sub">Puntero: <span id="lockState">LIBRE</span></div>
+    <div class="sub">Entrada: <span id="lockState">LIBRE</span></div>
     <div class="sub">Pos: <span id="posTxt">0, 0</span> · Bots: <span id="botsAlive">8</span></div>
     <div id="kd">K <b id="kills">0</b> · D <span id="deaths">0</span></div>
   </div>
   <div id="killfeed"></div>
 
-  <!-- Salud / armadura -->
+  <!-- Botones flotantes -->
+  <div class="floatbtn" id="btnPauseT" title="Pausa">⏸</div>
+  <div class="floatbtn" id="btnTouchT" title="Controles táctiles">✋</div>
+
+  <!-- Salud / armadura / energía -->
   <div id="vitals">
     <div class="barrow" id="hpRow">
       <span class="ic">✚</span><div class="bar"><div class="fill" id="hpFill"></div></div><span class="num mono" id="hpNum">100</span>
     </div>
     <div class="barrow">
       <span class="ic">◈</span><div class="bar"><div class="fill" id="apFill" style="width:0%"></div></div><span class="num mono" id="apNum">0</span>
+    </div>
+    <div class="barrow" id="boostRow">
+      <span class="ic">⚡</span><div class="bar"><div class="fill" id="boostFill" style="width:0%"></div></div><span class="num mono" id="boostNum">0</span>
     </div>
   </div>
 
@@ -207,6 +297,7 @@
   <!-- Viñetas -->
   <div class="vig" id="dmgVig"></div>
   <div class="vig" id="lowVig"></div>
+  <div class="vig" id="zoneVig"></div>
 
   <!-- Marcador (Tab) -->
   <div id="score"><table id="scoreTable"></table></div>
@@ -219,7 +310,22 @@
   </div>
 </div>
 
-<!-- Overlay -->
+<!-- Controles táctiles -->
+<div id="touchUI">
+  <div id="stickZone"></div>
+  <div id="lookZone"></div>
+  <div id="stickBase"></div>
+  <div id="stickNub"></div>
+  <div class="tbtn" id="btnFire">DISPARAR</div>
+  <div class="tbtn" id="btnAds">ADS</div>
+  <div class="tbtn" id="btnJump">SALTO</div>
+  <div class="tbtn" id="btnCrouch">🦵</div>
+  <div class="tbtn" id="btnReload">R</div>
+  <div class="tbtn" id="btnSwap">⇄</div>
+  <div class="tbtn" id="btnNade">💣</div>
+</div>
+
+<!-- Overlay: inicio / pausa / ajustes -->
 <div id="overlay">
   <div class="card">
     <div class="gt">PROTO&#8209;BR<span style="font-size:18px; letter-spacing:2px;"> · FPS</span></div>
@@ -227,14 +333,23 @@
     <div class="grid">
       <span class="k">W A S D</span><span>Moverse · Shift esprintar · C agacharse</span>
       <span class="k">ESPACIO</span><span>Saltar</span>
-      <span class="k">RATÓN</span><span>Apuntar · Clic der. = mira ADS</span>
+      <span class="k">RATÓN</span><span>Apuntar · Clic der. = mira ADS · rueda = arma</span>
       <span class="k">CLIC IZQ.</span><span>Disparar (auto en AR/SMG)</span>
       <span class="k">1 / 2 / 3</span><span>Cambiar arma</span>
       <span class="k">R / G</span><span>Recargar / Lanzar granada</span>
-      <span class="k">TAB</span><span>Marcador</span>
+      <span class="k">TAB</span><span>Marcador · Esc pausa</span>
+      <span class="k">TÁCTIL</span><span>Joystick izq. mueve · arrastra der. apunta</span>
     </div>
-    <div class="cta">HAZ CLIC PARA JUGAR</div>
-    <div class="foot">Prototipo técnico — Three.js r160 · Recomendado en escritorio con Chrome/Edge/Firefox</div>
+    <div id="settings">
+      <div class="setrow"><label>Sensibilidad de cámara</label>
+        <input type="range" id="setSens" min="0.3" max="3" step="0.1" value="1"><span class="val" id="setSensVal">1.0</span></div>
+      <div class="setrow"><label>Volumen maestro</label>
+        <input type="range" id="setVol" min="0" max="100" step="5" value="50"><span class="val" id="setVolVal">50</span></div>
+      <div class="setrow"><label>Controles táctiles en pantalla</label><input type="checkbox" id="setTouch"></div>
+      <div class="setrow"><label>Hierba detallada (rendimiento)</label><input type="checkbox" id="setGrass" checked></div>
+    </div>
+    <div class="cta" id="cta">HAZ CLIC PARA JUGAR</div>
+    <div class="foot">Prototipo técnico — Three.js r160 · Escritorio + iPad/táctil · Sin captura de ratón: arrastra para mirar</div>
   </div>
 </div>
 
@@ -247,19 +362,24 @@
 import * as THREE from 'three';
 
 /* =====================================================================
-   PROTO-BR FPS — Battle Royale en primera persona (Three.js r160)
-   Secciones del archivo:
+   PROTO-BR FPS v2 — Battle Royale en primera persona (Three.js r160)
+   Reescritura "senior": PBR procedural, entrada híbrida (Pointer Lock +
+   arrastre + táctil), zona BR con fases, minimapa, ajustes y correcciones.
+   Secciones:
      S0) Utilidades y altura analítica del terreno
-     S1) Audio procedural (WebAudio: disparos, pasos, explosiones…)
-     S2) Renderer (ACES/PCFSoft), escena + escena de viewmodel, cielo, nubes, luces
-     S3) Texturas procedurales en canvas
-     S4) Mundo: terreno, hierba instanciada, árboles, rocas, cajas, colisiones
-     S5) Ítems (botiquines, armadura, munición, granadas…) con respawn
-     S6) Bots: cuerpo articulado con arma + IA (patrulla/combate) + daños
-     S7) Jugador: controlador FP, salud/armadura, granadas, explosiones
-     S8) Armas FP: viewmodel con manos, ADS, retroceso, recarga, impactos
-     S9) HUD (brújula, killfeed, marcador, números de daño)
-     S10) Bucle principal con delta correcto + depuración
+     S1) Audio procedural WebAudio (armas, zona, latido, recarga 3 tiempos)
+     S2) Renderer ACES + doble escena (mundo / viewmodel), cielo atmosférico,
+         nubes estratificadas reciclables, luces
+     S3) Texturas PBR pintadas en canvas (suelo, roca, nieve, corteza, madera…)
+     S4) Mundo: terreno splat por shader, hierba cruzada con viento,
+         árboles con raíces/ramas, rocas estratificadas, cajas reforzadas
+     S5) Ítems unificados (recursos compartidos + respawn/one-shot)
+     S6) Bots: modelo táctico detallado + IA con zona + muerte animada
+     S7) Jugador FP + zona BR (fases, muro, daño) + granadas/explosiones ricas
+     S8) Armas FP detalladas con manos/guantes articulados
+     S9) HUD: brújula, killfeed, minimapa canvas, marcador, números de daño
+     S10) Entrada híbrida (lock/drag/táctil), ajustes, pausa
+     S11) Bucle principal (retroceso ANTES de cámara) + depuración
    ===================================================================== */
 
 /* --------------------------- S0) UTILIDADES ------------------------- */
@@ -279,9 +399,9 @@ function lerpAngle(a, b, t) {
   if (d < -Math.PI) d += Math.PI * 2;
   return a + d * t;
 }
+const IS_TOUCH = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 
-/** Altura del terreno en (x,z): ondulaciones + llanura central de spawn
- *  + anillo montañoso de borde. La malla y la física usan ESTA función. */
+/** Altura del terreno en (x,z). La malla Y la física usan ESTA función. */
 function terrainHeight(x, z) {
   const d = Math.hypot(x, z);
   let h = 0;
@@ -298,20 +418,19 @@ function terrainHeight(x, z) {
 const MAP = { size: 560, half: 232 };
 
 /* --------------------------- S1) AUDIO PROCEDURAL -------------------- */
-/* Todo el sonido se sintetiza con WebAudio (sin assets): ruido filtrado
-   con envolventes + osciladores. Se inicia con el primer clic (gesto). */
+/* Todo sintetizado con WebAudio: ruido filtrado + osciladores con
+   envolventes. Arranca con el primer gesto (clic/tap del overlay). */
 const Snd = (() => {
   let ctx = null, master = null, noiseBuf = null;
   function init() {
     if (ctx) { ctx.resume(); return; }
     ctx = new (window.AudioContext || window.webkitAudioContext)();
-    master = ctx.createGain(); master.gain.value = 0.5; master.connect(ctx.destination);
+    master = ctx.createGain(); master.gain.value = 0.32; master.connect(ctx.destination);
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    wind();                                         // viento ambiental en bucle
+    wind();
   }
-  /** Ruido filtrado con envolvente (disparos, pasos, explosiones). */
   function noise(vol, dur, freq, type = 'lowpass', when = 0) {
     if (!ctx) return;
     const t = ctx.currentTime + when;
@@ -325,7 +444,6 @@ const Snd = (() => {
     src.connect(f); f.connect(g); g.connect(master);
     src.start(t); src.stop(t + dur + 0.05);
   }
-  /** Tono con deslizamiento de frecuencia (dings, clicks, sub-bajos). */
   function tone(f0, f1, vol, dur, type = 'sine', when = 0) {
     if (!ctx) return;
     const t = ctx.currentTime + when;
@@ -339,59 +457,72 @@ const Snd = (() => {
     o.connect(g); g.connect(master);
     o.start(t); o.stop(t + dur + 0.05);
   }
-  function wind() {                                 // ambiente: viento suave
+  function wind() {                                  // viento ambiental
     const src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
     const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 240;
-    const g = ctx.createGain(); g.gain.value = 0.028;
+    const g = ctx.createGain(); g.gain.value = 0.03;
     const lfo = ctx.createOscillator(); lfo.frequency.value = 0.07;
-    const lg = ctx.createGain(); lg.gain.value = 0.012;
+    const lg = ctx.createGain(); lg.gain.value = 0.013;
     lfo.connect(lg); lg.connect(g.gain);
     src.connect(f); f.connect(g); g.connect(master);
     src.start(); lfo.start();
   }
-  const dist = (d) => clamp(1 - d / 95, 0.05, 1);   // atenuación por distancia
+  const dist = (d) => clamp(1 - d / 95, 0.05, 1);
   return {
     init,
     get on() { return !!ctx; },
-    shot(kind, d = 0) {                            // disparo del jugador o bot
+    setVolume(v) { if (master) master.gain.value = clamp(v, 0, 1) * 0.65; },
+    shot(kind, d = 0) {                             // disparo por arma
       const a = d > 0 ? dist(d) : 1;
-      if (kind === 'shotgun') { noise(0.7 * a, 0.3, 1600); noise(0.5 * a, 0.5, 500); tone(120, 45, 0.5 * a, 0.25, 'triangle'); }
-      else if (kind === 'smg')     { noise(0.4 * a, 0.07, 3400, 'highpass', 0); noise(0.22 * a, 0.14, 700); tone(190, 70, 0.2 * a, 0.08, 'square'); }
-      else                          { noise(0.5 * a, 0.09, 3000, 'highpass', 0); noise(0.3 * a, 0.22, 600); tone(170, 55, 0.3 * a, 0.12, 'triangle'); }
+      if (kind === 'shotgun') {
+        noise(0.7 * a, 0.3, 1600); noise(0.5 * a, 0.5, 500);
+        tone(120, 45, 0.5 * a, 0.25, 'triangle');
+        noise(0.2 * a, 0.05, 2600, 'highpass', 0.24);   // bombeo de la corredera
+      } else if (kind === 'smg') {
+        noise(0.4 * a, 0.07, 3400, 'highpass', 0); noise(0.22 * a, 0.14, 700);
+        tone(190, 70, 0.2 * a, 0.08, 'square');
+      } else {
+        noise(0.5 * a, 0.09, 3000, 'highpass', 0); noise(0.3 * a, 0.22, 600);
+        tone(170, 55, 0.3 * a, 0.12, 'triangle');
+      }
     },
     dry()     { tone(1500, 900, 0.18, 0.05, 'square'); },
-    click()   { noise(0.25, 0.04, 2600, 'highpass'); },
-    reloadA() { noise(0.3, 0.07, 1800, 'highpass'); tone(420, 260, 0.14, 0.08, 'square', 0.02); },
-    reloadB() { noise(0.32, 0.06, 1200, 'highpass'); tone(300, 500, 0.15, 0.06, 'square', 0.03); },
-    step(fast){ noise(0.12 + fast * 0.08, 0.08, 380 + fast * 120); },
+    reloadA() { noise(0.3, 0.07, 1800, 'highpass'); tone(420, 260, 0.14, 0.08, 'square', 0.02); }, // cargador fuera
+    reloadB() { noise(0.32, 0.06, 1200, 'highpass'); tone(300, 500, 0.15, 0.06, 'square', 0.03); }, // cargador dentro
+    reloadC() { noise(0.28, 0.05, 2100, 'highpass'); tone(700, 420, 0.12, 0.05, 'square', 0.02); }, // cierre/corredera
+    step(fast){ noise(0.12 + fast * 0.08, 0.08, 380 + fast * 120 + rand(-30, 30)); },
     land()    { noise(0.4, 0.16, 260); tone(120, 60, 0.25, 0.15, 'sine'); },
     jump()    { noise(0.14, 0.09, 500); },
     hit()     { tone(2400, 2000, 0.22, 0.06, 'square'); },
     headshot(){ tone(3000, 3600, 0.26, 0.09, 'square'); tone(5200, 5400, 0.18, 0.08, 'sine', 0.05); },
     kill()    { tone(620, 940, 0.3, 0.09, 'triangle'); tone(940, 1240, 0.26, 0.12, 'triangle', 0.09); },
     hurt()    { tone(150, 90, 0.4, 0.18, 'sawtooth'); noise(0.2, 0.12, 300); },
+    heart()   { tone(70, 40, 0.5, 0.16, 'sine'); tone(65, 38, 0.35, 0.14, 'sine', 0.22); },
     explode(d = 0) {
       const a = d > 0 ? dist(d) : 1;
       noise(0.85 * a, 1.1, 900); noise(0.6 * a, 1.6, 240);
       tone(90, 30, 0.8 * a, 1.0, 'sine');
     },
     pickup()  { tone(760, 1180, 0.26, 0.1, 'triangle'); tone(1180, 1560, 0.2, 0.1, 'triangle', 0.07); },
+    boostUp() { tone(300, 900, 0.22, 0.25, 'sawtooth'); tone(600, 1500, 0.16, 0.3, 'sine', 0.05); },
     nadePin() { tone(1900, 1500, 0.2, 0.05, 'square'); },
-    nadeBounce(d = 0) { noise(0.2 * dist(d), 0.05, 2100, 'highpass'); },
+    nadeBounce(d = 0, hard = 0.5) { noise(0.16 * dist(d) * (0.5 + hard * 0.5), 0.05, 2100, 'highpass'); },
     swap()    { noise(0.22, 0.07, 1500, 'highpass'); tone(500, 320, 0.14, 0.07, 'square', 0.02); },
     zoom()    { tone(900, 1300, 0.1, 0.06, 'sine'); },
+    zoneWarn(){ tone(880, 880, 0.3, 0.14, 'square'); tone(880, 880, 0.3, 0.14, 'square', 0.22); },
+    zoneAlarm(){ tone(1100, 700, 0.26, 0.16, 'sawtooth'); },
   };
 })();
 
 /* --------------------------- S2) RENDER Y ESCENA --------------------- */
 /* Dos escenas: `scene` (mundo) y `vmScene` (viewmodel de brazos/arma).
-   El viewmodel se renderiza encima sin clipping con la geometría cercana
-   (camera near propio) y con luz propia sincronizada con la del sol. */
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+   El viewmodel se renderiza encima sin clipping (camera near propio). */
+const IS_MOBILE = IS_TOUCH || /Android|iPhone|iPad|Mobi/i.test(navigator.userAgent);
+const renderer = new THREE.WebGLRenderer({ antialias: !IS_MOBILE, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, IS_MOBILE ? 1.5 : 2));   // GPU móvil acotada
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = IS_MOBILE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.12;
 renderer.autoClear = false;                          // dos pases: mundo + viewmodel
@@ -401,12 +532,13 @@ const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(0xa9c2d6, 0.0058);
 const vmScene = new THREE.Scene();                   // viewmodel (brazos + arma)
 
-const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.08, 1500);
+const BASE_FOV = 70;
+const camera = new THREE.PerspectiveCamera(BASE_FOV, window.innerWidth / window.innerHeight, 0.08, 1500);
 camera.rotation.order = 'YXZ';                       // yaw → pitch (estándar FPS)
 const vmCamera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.01, 8);
 vmCamera.rotation.order = 'YXZ';
 
-/* --- Cielo: cúpula con degradado + disco solar (shader propio, sin fog) --- */
+/* --- Cielo: cúpula con dispersión atmosférica (shader propio, sin fog) --- */
 const SUN_DIR = new THREE.Vector3(0.42, 0.58, 0.28).normalize();
 const skyMat = new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false, fog: false,
@@ -429,36 +561,59 @@ const skyMat = new THREE.ShaderMaterial({
     varying vec3 vWorld;
     void main() {
       vec3 d = normalize(vWorld);
-      vec3 col = d.y > 0.0
-        ? mix(horizonColor, topColor, pow(d.y, 0.45))
-        : mix(horizonColor, bottomColor, pow(-d.y, 0.7));
+      // Cielo con curva asimétrica: transición cálida junto al horizonte
+      float h = d.y;
+      vec3 sky = h > 0.0
+        ? mix(horizonColor, topColor, pow(h, 0.45))
+        : mix(horizonColor, bottomColor, pow(-h, 0.7));
+      // Calidez/atmósfera extra hacia el horizonte (armoniza con el fog)
+      float haze = pow(1.0 - abs(h), 6.0);
+      sky = mix(sky, horizonColor, haze * 0.35);
+      // Sol: disco nítido + halo suave
       float sunAmt = max(dot(d, normalize(sunDir)), 0.0);
-      col += sunColor * (pow(sunAmt, 600.0) * 3.0 + pow(sunAmt, 24.0) * 0.22);
-      gl_FragColor = vec4(col, 1.0);
+      sky += sunColor * (pow(sunAmt, 1500.0) * 3.4 + pow(sunAmt, 24.0) * 0.22);
+      // Ligera variación de brillo por dirección (rompe uniformidad)
+      sky *= 1.0 + 0.05 * sin(atan(d.x, d.z) * 3.0);
+      gl_FragColor = vec4(sky, 1.0);
     }`,
 });
 scene.add(new THREE.Mesh(new THREE.SphereGeometry(1000, 32, 16), skyMat));
 
-/* --- Nubes: billboards aditivos suaves en el cielo --- */
-const cloudTex = makeCloudTexture();
+/* --- Nubes: sprites estratificados con dos texturas y reciclado total --- */
+const cloudTexA = makeCloudTexture(0), cloudTexB = makeCloudTexture(1);
 const clouds = [];
-for (let i = 0; i < 26; i++) {
+for (let i = 0; i < (IS_MOBILE ? 16 : 26); i++) {
+  const layer = Math.random() < 0.5 ? 0 : 1;
   const m = new THREE.SpriteMaterial({
-    map: cloudTex, transparent: true, opacity: rand(0.28, 0.6),
+    map: layer ? cloudTexB : cloudTexA, transparent: true, opacity: rand(0.25, 0.55),
     depthWrite: false, fog: false, color: 0xffffff,
   });
   const s = new THREE.Sprite(m);
-  const a = rand(0, Math.PI * 2), r = rand(180, 700), h = rand(120, 260);
-  s.position.set(Math.cos(a) * r, h, Math.sin(a) * r);
+  s.position.set(rand(-700, 700), rand(120, 260), rand(-700, 700));
   s.scale.set(rand(160, 420), rand(50, 110), 1);
   clouds.push({ s, speed: rand(0.4, 1.2) });
   scene.add(s);
+}
+/** Recicla CADA nube que sale del rango: al lado opuesto, con nueva
+ *  altura/escala/velocidad (ninguna se pierde ni se acumula en el centro). */
+function updateClouds(dt) {
+  for (const c of clouds) {
+    c.s.position.x += c.speed * dt;
+    if (c.s.position.x > 760) {
+      c.s.position.x = -760;
+      c.s.position.y = rand(120, 260);
+      const w = rand(160, 420);
+      c.s.scale.set(w, w * rand(0.28, 0.4), 1);
+      c.speed = rand(0.4, 1.2);
+      c.s.material.opacity = rand(0.25, 0.55);
+    }
+  }
 }
 
 /* --- Luces: sol direccional con sombras + hemisférica + ambiente --- */
 const sun = new THREE.DirectionalLight(0xffe7c4, 2.6);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.mapSize.set(IS_MOBILE ? 1024 : 2048, IS_MOBILE ? 1024 : 2048);
 sun.shadow.camera.near = 10;
 sun.shadow.camera.far = 420;
 sun.shadow.camera.left = -95; sun.shadow.camera.right = 95;
@@ -475,9 +630,10 @@ vmSun.position.copy(SUN_DIR).multiplyScalar(10);
 const vmHemi = new THREE.HemisphereLight(0xbcd7f0, 0x59683f, 0.8);
 vmScene.add(vmSun, vmHemi);
 
-/* --------------------------- S3) TEXTURAS PROCEDURALES -------------- */
-/* Se pintan en <canvas> 2D y se usan como map/bump: hierba, relieve,
-   corteza, nubes, decals de impacto, fogonazo, skin de los bots… */
+/* --------------------------- S3) TEXTURAS PBR (canvas) --------------- */
+/* Se pintan en <canvas> 2D y se usan como map/bumpMap/roughnessMap:
+   suelos con tierra y raíces, roca con grietas, nieve granular, corteza,
+   madera desgastada… Todas tileables por repetición. */
 function makeTexture(size, painter, { repeat = 1, srgb = true } = {}) {
   const cv = document.createElement('canvas');
   cv.width = cv.height = size;
@@ -490,10 +646,11 @@ function makeTexture(size, painter, { repeat = 1, srgb = true } = {}) {
   return tex;
 }
 
+/* Suelo: base de hierba con tierra, raíces y piedritas. */
 const grassTex = makeTexture(512, (ctx, s) => {
   ctx.fillStyle = '#4e6a2e'; ctx.fillRect(0, 0, s, s);
   const patches = ['#5c7a37', '#46602a', '#6d8340', '#71603f', '#3f5c26'];
-  for (let i = 0; i < 30; i++) {                     // parches de tono/tierra
+  for (let i = 0; i < 30; i++) {
     ctx.globalAlpha = rand(0.12, 0.3);
     ctx.fillStyle = patches[randInt(0, patches.length - 1)];
     ctx.beginPath();
@@ -501,12 +658,20 @@ const grassTex = makeTexture(512, (ctx, s) => {
     ctx.fill();
   }
   ctx.globalAlpha = 1;
-  for (let i = 0; i < 2800; i++) {                   // briznas de hierba
+  for (let i = 0; i < 2800; i++) {                   // briznas
     const x = rand(0, s), y = rand(0, s), l = rand(2, 7), a = rand(-0.6, 0.6) + Math.PI / 2;
     ctx.strokeStyle = `hsl(${rand(78, 98)}, ${rand(32, 48)}%, ${rand(20, 38)}%)`;
     ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(x, y);
     ctx.lineTo(x + Math.cos(a) * l * 0.4, y - Math.sin(a) * l);
+    ctx.stroke();
+  }
+  for (let i = 0; i < 90; i++) {                     // raíces/tierra
+    ctx.strokeStyle = `rgba(${randInt(80, 105)},${randInt(60, 74)},${randInt(38, 50)},${rand(0.4, 0.7)})`;
+    ctx.lineWidth = rand(1, 2.6);
+    const x = rand(0, s), y = rand(0, s);
+    ctx.beginPath(); ctx.moveTo(x, y);
+    ctx.bezierCurveTo(x + rand(-14, 14), y + rand(-10, 10), x + rand(-16, 16), y + rand(-12, 12), x + rand(-20, 20), y + rand(-14, 14));
     ctx.stroke();
   }
   for (let i = 0; i < 130; i++) {                    // piedritas
@@ -515,7 +680,18 @@ const grassTex = makeTexture(512, (ctx, s) => {
   }
 }, { repeat: 30 });
 
-const bumpTex = makeTexture(256, (ctx, s) => {       // relieve en grises
+/* Rugosidad del suelo: la hierba es mate (alta), la tierra algo menos. */
+const groundRoughTex = makeTexture(256, (ctx, s) => {
+  const img = ctx.createImageData(s, s);
+  const d = img.data;
+  for (let i = 0; i < s * s; i++) {
+    const v = 235 - Math.random() * 35;               // 200-235: muy mate
+    d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v; d[i * 4 + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+}, { repeat: 30, srgb: false });
+
+const bumpTex = makeTexture(256, (ctx, s) => {        // relieve en grises
   const img = ctx.createImageData(s, s);
   const d = img.data;
   for (let i = 0; i < s * s; i++) {
@@ -532,7 +708,41 @@ const bumpTex = makeTexture(256, (ctx, s) => {       // relieve en grises
   }
 }, { repeat: 30, srgb: false });
 
-const barkTex = makeTexture(128, (ctx, s) => {       // corteza de árbol
+/* Roca con grietas y estratos (para pendientes y peñascos). */
+const rockDetailTex = makeTexture(256, (ctx, s) => {
+  ctx.fillStyle = '#8a8781'; ctx.fillRect(0, 0, s, s);
+  for (let i = 0; i < 26; i++) {                     // vetas de estratos
+    ctx.strokeStyle = `rgba(${randInt(60, 90)},${randInt(58, 88)},${randInt(55, 82)},${rand(0.25, 0.5)})`;
+    ctx.lineWidth = rand(2, 6);
+    const y = rand(0, s);
+    ctx.beginPath(); ctx.moveTo(0, y);
+    ctx.bezierCurveTo(s * 0.3, y + rand(-10, 10), s * 0.7, y + rand(-10, 10), s, y + rand(-6, 6));
+    ctx.stroke();
+  }
+  for (let i = 0; i < 22; i++) {                     // grietas
+    ctx.strokeStyle = `rgba(${randInt(30, 50)},${randInt(30, 48)},${randInt(28, 44)},${rand(0.5, 0.8)})`;
+    ctx.lineWidth = rand(0.6, 1.8);
+    let x = rand(0, s), y = rand(0, s);
+    ctx.beginPath(); ctx.moveTo(x, y);
+    for (let k = 0; k < 5; k++) { x += rand(-18, 18); y += rand(-14, 14); ctx.lineTo(x, y); }
+    ctx.stroke();
+  }
+  for (let i = 0; i < 500; i++) {                     // grano
+    ctx.fillStyle = `rgba(${randInt(140, 190)},${randInt(138, 186)},${randInt(130, 176)},${rand(0.2, 0.5)})`;
+    ctx.fillRect(rand(0, s), rand(0, s), rand(1, 2.4), rand(1, 2.4));
+  }
+}, { repeat: 60 });
+
+/* Nieve granular (altura). */
+const snowTex = makeTexture(256, (ctx, s) => {
+  ctx.fillStyle = '#e9edf3'; ctx.fillRect(0, 0, s, s);
+  for (let i = 0; i < 2600; i++) {
+    ctx.fillStyle = `rgba(${randInt(225, 255)},${randInt(228, 255)},${randInt(235, 255)},${rand(0.3, 0.8)})`;
+    ctx.fillRect(rand(0, s), rand(0, s), rand(1, 3), rand(1, 3));
+  }
+}, { repeat: 60 });
+
+const barkTex = makeTexture(128, (ctx, s) => {        // corteza de árbol
   ctx.fillStyle = '#5a462f'; ctx.fillRect(0, 0, s, s);
   for (let i = 0; i < 60; i++) {
     const x = rand(0, s), w = rand(1, 4);
@@ -550,13 +760,14 @@ const barkTex = makeTexture(128, (ctx, s) => {       // corteza de árbol
   }
 }, { repeat: 2 });
 
-function makeCloudTexture() {                        // nube suave con ruido
+function makeCloudTexture(kind) {                    // dos estilos de nube
   const cv = document.createElement('canvas');
   cv.width = cv.height = 128;
   const ctx = cv.getContext('2d');
   ctx.clearRect(0, 0, 128, 128);
-  for (let i = 0; i < 38; i++) {                     // blobs difusos superpuestos
-    const x = rand(18, 110), y = rand(45, 83), r = rand(12, 34);
+  const n = kind ? 30 : 44, ry = kind ? [38, 95] : [45, 85];
+  for (let i = 0; i < n; i++) {                      // blobs difusos superpuestos
+    const x = rand(16, 112), y = rand(ry[0], ry[1]), r = rand(10, kind ? 30 : 36);
     const g = ctx.createRadialGradient(x, y, 1, x, y, r);
     g.addColorStop(0, 'rgba(255,255,255,0.16)');
     g.addColorStop(1, 'rgba(255,255,255,0)');
@@ -568,15 +779,23 @@ function makeCloudTexture() {                        // nube suave con ruido
   return tex;
 }
 
-const decalTex = makeTexture(64, (ctx, s) => {       // marca de impacto
+const decalTex = makeTexture(64, (ctx, s) => {        // marca de impacto
   const g = ctx.createRadialGradient(s / 2, s / 2, 1, s / 2, s / 2, s / 2);
   g.addColorStop(0.0, 'rgba(16,14,12,0.95)');
   g.addColorStop(0.45, 'rgba(24,20,16,0.55)');
   g.addColorStop(1.0, 'rgba(0,0,0,0)');
   ctx.fillStyle = g; ctx.fillRect(0, 0, s, s);
+  ctx.strokeStyle = 'rgba(10,8,6,0.5)';              // fracturas del cráter
+  for (let i = 0; i < 5; i++) {
+    const a = rand(0, Math.PI * 2);
+    ctx.lineWidth = rand(0.8, 1.6);
+    ctx.beginPath(); ctx.moveTo(s / 2, s / 2);
+    ctx.lineTo(s / 2 + Math.cos(a) * s * 0.4, s / 2 + Math.sin(a) * s * 0.4);
+    ctx.stroke();
+  }
 }, { repeat: 1 });
 
-const flashTex = makeTexture(64, (ctx, s) => {       // fogonazo del cañón
+const flashTex = makeTexture(64, (ctx, s) => {        // fogonazo del cañón
   const g = ctx.createRadialGradient(s / 2, s / 2, 1, s / 2, s / 2, s / 2);
   g.addColorStop(0.0, 'rgba(255,255,240,1)');
   g.addColorStop(0.25, 'rgba(255,196,90,0.85)');
@@ -592,12 +811,58 @@ const flashTex = makeTexture(64, (ctx, s) => {       // fogonazo del cañón
   }
 }, { repeat: 1 });
 
+/* Madera desgastada para cajas (map + bump en gris). */
+const crateTex = makeTexture(128, (ctx, s) => {
+  ctx.fillStyle = '#7a5c3a'; ctx.fillRect(0, 0, s, s);
+  for (let i = 0; i < 60; i++) {                     // veta de la madera
+    ctx.strokeStyle = `rgba(${randInt(70, 110)},${randInt(50, 80)},${randInt(30, 50)},${rand(0.2, 0.45)})`;
+    ctx.lineWidth = rand(0.5, 2);
+    const y = rand(0, s);
+    ctx.beginPath(); ctx.moveTo(0, y);
+    ctx.bezierCurveTo(s * 0.3, y + rand(-4, 4), s * 0.7, y + rand(-4, 4), s, y);
+    ctx.stroke();
+  }
+  for (let i = 0; i < 10; i++) {                     // golpes/desgaste
+    ctx.fillStyle = `rgba(${randInt(40, 60)},${randInt(28, 42)},${randInt(16, 26)},0.4)`;
+    ctx.beginPath(); ctx.arc(rand(0, s), rand(0, s), rand(1.5, 4), 0, 7); ctx.fill();
+  }
+  ctx.strokeStyle = 'rgba(40,28,16,0.55)'; ctx.lineWidth = 3;   // marco
+  ctx.strokeRect(2, 2, s - 4, s - 4);
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(s, s); ctx.moveTo(s, 0); ctx.lineTo(0, s); ctx.stroke();
+}, { repeat: 1 });
+const crateBumpTex = makeTexture(128, (ctx, s) => {
+  ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, s, s);
+  for (let i = 0; i < 40; i++) {                     // tablones hundidos
+    const y = rand(0, s);
+    ctx.fillStyle = `rgba(0,0,0,${rand(0.12, 0.3)})`;
+    ctx.fillRect(0, y, s, rand(2, 5));
+    ctx.fillStyle = `rgba(255,255,255,${rand(0.06, 0.16)})`;
+    ctx.fillRect(0, y + 4, s, 2);
+  }
+  ctx.strokeStyle = 'rgba(30,30,30,0.8)'; ctx.lineWidth = 4;
+  ctx.strokeRect(2, 2, s - 4, s - 4);                // marco en relieve
+}, { repeat: 1, srgb: false });
+
+/* Brizna de hierba para el billboard (con degradado raíz→punta). */
+const bladeTex = makeTexture(64, (ctx, s) => {
+  ctx.clearRect(0, 0, s, s);
+  for (let i = 0; i < 12; i++) {
+    const x = rand(4, s - 4), w = rand(1.2, 2.8), h = rand(s * 0.5, s * 0.95);
+    const g = ctx.createLinearGradient(0, s, 0, s - h);
+    g.addColorStop(0, `hsl(${rand(85, 100)}, ${rand(30, 42)}%, ${rand(16, 24)}%)`);   // raíz oscura
+    g.addColorStop(1, `hsl(${rand(75, 95)}, ${rand(38, 52)}%, ${rand(26, 42)}%)`);    // punta clara
+    ctx.fillStyle = g;
+    ctx.fillRect(x, s - h, w, h);
+  }
+}, { repeat: 1 });
+
 /* --------------------------- S4) MUNDO ------------------------------- */
-/* Terreno desplazado + mezcla roca/nieve por vértice + hierba instanciada
-   (billboards de briznas) + árboles/rocas/arbustos/cajas con colisión. */
+/* Terreno con splat por shader: mezcla suelo/roca/nieve según altura y
+   pendiente (en vez de pintar colores por vértice), hierba instanciada
+   en cruces con balanceo por viento, y vegetación/rocas mejoradas. */
 const colliders = [];                                // círculos {x, z, r}
 const shootables = [];                                // meshes raycast del disparo
-const botTargets = [];                                // meshes de bots (con userData.bot)
+const botTargets = [];                                // meshes de bots (userData.bot)
 
 const terrainGeo = new THREE.PlaneGeometry(MAP.size, MAP.size, 150, 150);
 terrainGeo.rotateX(-Math.PI / 2);
@@ -605,69 +870,84 @@ terrainGeo.rotateX(-Math.PI / 2);
   const pos = terrainGeo.attributes.position;
   for (let i = 0; i < pos.count; i++) pos.setY(i, terrainHeight(pos.getX(i), pos.getZ(i)));
   terrainGeo.computeVertexNormals();
-  const nrm = terrainGeo.attributes.normal;
-  const colors = new Float32Array(pos.count * 3);
-  const rockC = new THREE.Color(0x9a968f), snowC = new THREE.Color(0xe8ecf2), base = new THREE.Color(1, 1, 1);
-  const tmp = new THREE.Color();
-  for (let i = 0; i < pos.count; i++) {
-    const h = pos.getY(i);
-    const slope = 1 - nrm.getY(i);
-    const rockMix = clamp(slope * 2.4 + smoothstep(16, 30, h) * 0.8, 0, 1);
-    const snowMix = smoothstep(36, 46, h);
-    tmp.copy(base).lerp(rockC, rockMix).lerp(snowC, snowMix);
-    colors[i * 3] = tmp.r; colors[i * 3 + 1] = tmp.g; colors[i * 3 + 2] = tmp.b;
-  }
-  terrainGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 }
-const terrain = new THREE.Mesh(
-  terrainGeo,
-  new THREE.MeshStandardMaterial({
-    map: grassTex, bumpMap: bumpTex, bumpScale: 0.4,
-    roughness: 1.0, metalness: 0.0, vertexColors: true,
-  })
-);
+/* Material del terreno: mescla 3 capas (hierba/roca/nieve) en el shader
+   a partir de altura y pendiente; mantiene mapas PBR por textura. */
+const terrainMat = new THREE.MeshStandardMaterial({
+  bumpMap: bumpTex, bumpScale: 0.4, roughness: 1.0, metalness: 0.0,
+});
+terrainMat.onBeforeCompile = (shader) => {
+  shader.uniforms.mapTex = { value: grassTex };
+  shader.uniforms.rockTex = { value: rockDetailTex };
+  shader.uniforms.snowTex = { value: snowTex };
+  shader.uniforms.rockRoughTex = { value: groundRoughTex };
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', `#include <common>
+      varying float vAlt; varying float vSlope; varying vec2 vUvW;`)
+    .replace('#include <uv_vertex>', `#include <uv_vertex>
+      vUvW = uv * 30.0;`);
+  shader.vertexShader = shader.vertexShader.replace(
+    '#include <beginnormal_vertex>',
+    `#include <beginnormal_vertex>
+     vAlt = position.y;
+     vSlope = 1.0 - normal.y;`);
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', `#include <common>
+      uniform sampler2D mapTex, rockTex, snowTex, rockRoughTex;
+      varying float vAlt; varying float vSlope; varying vec2 vUvW;
+      float splat(float e, float a, float b) { return smoothstep(e - b, e + b, a); }`)
+    .replace('#include <map_fragment>', `
+      float rockMix = clamp(vSlope * 2.6 + smoothstep(16.0, 30.0, vAlt) * 0.75, 0.0, 1.0);
+      float snowMix = smoothstep(36.0, 46.0, vAlt);
+      vec3 gCol = texture2D(mapTex, vUvW).rgb;
+      vec3 rCol = texture2D(rockTex, vUvW).rgb;
+      vec3 sCol = texture2D(snowTex, vUvW).rgb;
+      vec3 col = mix(gCol, rCol, rockMix);
+      col = mix(col, sCol, snowMix);
+      // algo de roca bajo la nieve en pendientes nevadas
+      col = mix(col, rCol, snowMix * clamp(vSlope * 3.0, 0.0, 0.7));
+      diffuseColor.rgb *= col;`);
+};
+const terrain = new THREE.Mesh(terrainGeo, terrainMat);
 terrain.receiveShadow = true;
 terrain.castShadow = true;                            // montañas auto-sombrean
 scene.add(terrain);
 shootables.push(terrain);
 
-/* --- Hierba instanciada: cruces de briznas junto al jugador --- */
-const bladeTex = makeTexture(64, (ctx, s) => {       // briznas verticales
-  ctx.clearRect(0, 0, s, s);
-  for (let i = 0; i < 10; i++) {
-    const x = rand(4, s - 4), w = rand(1.2, 2.6), h = rand(s * 0.5, s * 0.95);
-    ctx.fillStyle = `hsl(${rand(80, 100)}, ${rand(38, 52)}%, ${rand(22, 40)}%)`;
-    ctx.fillRect(x, s - h, w, h);
-  }
-}, { repeat: 1 });
-const GRASS = { area: 72, tile: 9000 };               // 9000 matas en 72 m alrededor
+/* --- Hierba instanciada: cruces de pares de planos con viento --- */
+const GRASS = { area: 72, tile: IS_MOBILE ? 5200 : 9000 };
 const grassGeo = new THREE.InstancedMesh(
   new THREE.PlaneGeometry(0.55, 0.75, 1, 1),
   new THREE.MeshBasicMaterial({ map: bladeTex, transparent: true, alphaTest: 0.28, side: THREE.DoubleSide, depthWrite: false }),
-  GRASS.tile
+  GRASS.tile * 2                                      // ×2: cada mata = 2 planos cruzados
 );
 grassGeo.frustumCulled = false;
 grassGeo.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
 scene.add(grassGeo);
-const GRASS_ROWS = 13;                                // sub-matriz recorrida en anillo
+/** Reconstruye el anillo de hierba alrededor del jugador. Cada mata son
+ *  DOS planos cruzados (X) → volumen visible desde cualquier ángulo. */
 function updateGrassRing() {
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), pos = new THREE.Vector3();
   let idx = 0;
   const px = player.pos.x, pz = player.pos.z;
-  for (let i = 0; i < GRASS.tile; i++) {
+  for (let i = 0; i < GRASS.tile && idx < GRASS.tile * 2; i++) {
     const a = rand(0, Math.PI * 2), r = rand(0.5, GRASS.area / 2);
     const x = px + Math.cos(a) * r, z = pz + Math.sin(a) * r;
     if (Math.hypot(x, z) > MAP.half) continue;
     const y = terrainHeight(x, z);
     if (y > 34) continue;                            // sin hierba en roca/nieve
-    const yaw = rand(0, Math.PI);
     pos.set(x, y + 0.32, z);
+    const yaw = rand(0, Math.PI);
+    const s = rand(0.6, 1.3);
     q.setFromAxisAngle(_v1.set(0, 1, 0), yaw);
-    sc.setScalar(rand(0.6, 1.3));
+    sc.setScalar(s);
+    m.compose(pos, q, sc);
+    grassGeo.setMatrixAt(idx++, m);
+    q.setFromAxisAngle(_v1.set(0, 1, 0), yaw + Math.PI / 2);   // plano cruzado
     m.compose(pos, q, sc);
     grassGeo.setMatrixAt(idx++, m);
   }
-  for (let i = idx; i < GRASS.tile; i++) {           // restantes fuera de vista
+  for (let i = idx; i < GRASS.tile * 2; i++) {       // restantes fuera de vista
     m.compose(_v1.set(0, -999, 0), q.identity(), sc.set(0, 0, 0));
     grassGeo.setMatrixAt(i, m);
   }
@@ -675,25 +955,33 @@ function updateGrassRing() {
 }
 
 /* --- Materiales compartidos de vegetación/rocas --- */
-const barkMat = new THREE.MeshStandardMaterial({ color: 0x8a7355, map: barkTex, roughness: 0.95 });
+const barkMat = new THREE.MeshStandardMaterial({ color: 0x8a7355, map: barkTex, bumpMap: barkTex, bumpScale: 0.5, roughness: 0.95 });
 const foliageMats = [
   new THREE.MeshStandardMaterial({ color: 0x3d6b28, flatShading: true, roughness: 0.9 }),
   new THREE.MeshStandardMaterial({ color: 0x4a7a30, flatShading: true, roughness: 0.9 }),
   new THREE.MeshStandardMaterial({ color: 0x35601f, flatShading: true, roughness: 0.9 }),
   new THREE.MeshStandardMaterial({ color: 0x55823a, flatShading: true, roughness: 0.9 }),
 ];
+const rockMat = new THREE.MeshStandardMaterial({
+  color: 0x8a8781, map: rockDetailTex, bumpMap: rockDetailTex, bumpScale: 0.55,
+  roughness: 0.92, metalness: 0.02, flatShading: true,
+});
 
-/** Árbol reutilizable: tronco cónico con corteza + copa multicapa. */
+/** Árbol: tronco con raíces y ramas + copa multicapa cromática. */
 function createTree() {
   const tree = new THREE.Group();
   const trunkH = rand(4.6, 7.8);
   const trunkR = rand(0.20, 0.36);
-  const trunkGeo = new THREE.CylinderGeometry(trunkR * 0.55, trunkR, trunkH, 7, 1);
+  const trunkGeo = new THREE.CylinderGeometry(trunkR * 0.55, trunkR, trunkH, 7, 4);
   {
     const p = trunkGeo.attributes.position;
     for (let i = 0; i < p.count; i++) {
       const k = 1 + Math.sin(p.getX(i) * 12.9 + p.getY(i) * 7.7) * 0.07;
       p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * (2 - k) * 0.98);
+      if (p.getY(i) < trunkH * 0.18) {                // ensancha la base
+        const b = 1 + (1 - p.getY(i) / (trunkH * 0.18)) * 0.35;
+        p.setX(i, p.getX(i) * b); p.setZ(i, p.getZ(i) * b);
+      }
     }
     trunkGeo.computeVertexNormals();
   }
@@ -702,6 +990,32 @@ function createTree() {
   trunk.castShadow = trunk.receiveShadow = true;
   tree.add(trunk);
   shootables.push(trunk);
+  // Raíces visibles: conos inclinados alrededor de la base
+  for (let i = 0; i < 4; i++) {
+    const root = new THREE.Mesh(new THREE.ConeGeometry(trunkR * 0.5, 0.9, 5), barkMat);
+    const ra = (i / 4) * Math.PI * 2 + rand(-0.3, 0.3);
+    root.position.set(Math.cos(ra) * trunkR * 1.3, 0.32, Math.sin(ra) * trunkR * 1.3);
+    root.rotation.set(Math.cos(ra) * 0.85, 0, -Math.sin(ra) * 0.85);
+    root.castShadow = true;
+    tree.add(root);
+  }
+  // Ramas secundarias saliendo del tercio superior
+  for (let i = 0; i < 3; i++) {
+    const bh = rand(trunkH * 0.55, trunkH * 0.9);
+    const br = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.07, rand(0.8, 1.5), 5), barkMat);
+    const ba = rand(0, Math.PI * 2);
+    br.position.set(Math.cos(ba) * 0.4, bh, Math.sin(ba) * 0.4);
+    br.rotation.set(Math.cos(ba) * 1.1, 0, -Math.sin(ba) * 1.1);
+    br.castShadow = true;
+    tree.add(br);
+    const tuft = new THREE.Mesh(                     // foliage en la punta de la rama
+      new THREE.IcosahedronGeometry(rand(0.5, 0.8), 1),
+      foliageMats[randInt(0, 3)]
+    );
+    tuft.position.set(Math.cos(ba) * 1.1, bh + 0.35, Math.sin(ba) * 1.1);
+    tuft.castShadow = true;
+    tree.add(tuft);
+  }
   const layers = randInt(3, 5);
   for (let i = 0; i < layers; i++) {                 // copa multicapa
     const t = i / Math.max(1, layers - 1);
@@ -720,7 +1034,7 @@ function createTree() {
   return tree;
 }
 
-function createBush() {                               // arbusto (decorativo)
+function createBush() {                              // arbusto (decorativo)
   const g = new THREE.Group();
   for (let i = 0, n = randInt(2, 3); i < n; i++) {
     const r = rand(0.35, 0.75);
@@ -736,8 +1050,7 @@ function createBush() {                               // arbusto (decorativo)
   return g;
 }
 
-const rockMat = new THREE.MeshStandardMaterial({ color: 0x8a8781, flatShading: true, roughness: 0.95, metalness: 0.02 });
-function createRock() {                               // roca facetada deformada
+function createRock() {                              // roca facetada con estratos
   const r = rand(0.7, 2.6);
   const geo = new THREE.IcosahedronGeometry(r, 1);
   const p = geo.attributes.position;
@@ -752,27 +1065,38 @@ function createRock() {                               // roca facetada deformada
   return rock;
 }
 
-/* --- Cajas de cobertura con madera procedural --- */
-const crateTex = makeTexture(128, (ctx, s) => {
-  ctx.fillStyle = '#7a5c3a'; ctx.fillRect(0, 0, s, s);
-  for (let i = 0; i < 60; i++) {                     // veta de la madera
-    ctx.strokeStyle = `rgba(${randInt(70, 110)},${randInt(50, 80)},${randInt(30, 50)},${rand(0.2, 0.45)})`;
-    ctx.lineWidth = rand(0.5, 2);
-    const y = rand(0, s);
-    ctx.beginPath(); ctx.moveTo(0, y);
-    ctx.bezierCurveTo(s * 0.3, y + rand(-4, 4), s * 0.7, y + rand(-4, 4), s, y);
-    ctx.stroke();
-  }
-  ctx.strokeStyle = 'rgba(40,28,16,0.55)'; ctx.lineWidth = 3;   // marco
-  ctx.strokeRect(2, 2, s - 4, s - 4);
-  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(s, s); ctx.moveTo(s, 0); ctx.lineTo(0, s); ctx.stroke();
-}, { repeat: 1 });
-const crateMat = new THREE.MeshStandardMaterial({ map: crateTex, roughness: 0.85 });
+/* --- Cajas de suministro con refuerzos metálicos y bisagras --- */
+const crateMat = new THREE.MeshStandardMaterial({
+  map: crateTex, bumpMap: crateBumpTex, bumpScale: 0.5, roughness: 0.85,
+});
+const metalMat = new THREE.MeshStandardMaterial({ color: 0x5a626e, roughness: 0.4, metalness: 0.75 });
 function createCrate() {
   const w = rand(1.0, 1.6);
-  const crate = new THREE.Mesh(new THREE.BoxGeometry(w, w, w), crateMat);
-  crate.castShadow = crate.receiveShadow = true;
-  return crate;
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(w, w, w), crateMat);
+  body.castShadow = body.receiveShadow = true;
+  g.add(body);
+  shootables.push(body);
+  const edge = (dx, dy, dz, len, axis) => {          // refuerzo en esquinas
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, len, 6), metalMat);
+    m.position.set(dx, dy, dz);
+    if (axis === 'y') m.rotation.z = 0;
+    else m.rotation.x = Math.PI / 2;
+    m.castShadow = true;
+    g.add(m);
+  };
+  const h = w / 2;
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    edge(sx * h, 0, sz * h, w, 'y');                 // 4 aristas verticales
+  }
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+    edge(sx * h, sy * h, 0, w, 'z');                 // aristas horizontales
+  }
+  const lid = new THREE.Mesh(new THREE.BoxGeometry(w * 0.96, 0.06, w * 0.2), metalMat); // bisagra lateral
+  lid.position.set(h + 0.01, h * 0.7, 0);
+  lid.castShadow = true;
+  g.add(lid);
+  return g;
 }
 
 function terrainSlope(x, z) {                         // pendiente por diferencias
@@ -802,7 +1126,7 @@ function scatterWorld() {
     }
     return null;
   };
-  for (let i = 0; i < 88; i++) {                     // árboles
+  for (let i = 0; i < (IS_MOBILE ? 60 : 88); i++) {  // árboles
     const tree = put(createTree, 4.5, 24, 218, null);
     if (!tree) continue;
     const s = rand(0.8, 1.35);
@@ -810,75 +1134,90 @@ function scatterWorld() {
     tree.rotation.y = rand(0, Math.PI * 2);
     colliders.push({ x: tree.position.x, z: tree.position.z, r: 0.3 * s + 0.35 });
   }
-  for (let i = 0; i < 58; i++) {                     // rocas
+  for (let i = 0; i < (IS_MOBILE ? 40 : 58); i++) {   // rocas
     const rock = put(createRock, 3, 20, 222, (r) => r.geometry.parameters.radius * 0.8);
     if (rock) shootables.push(rock);
   }
-  for (let i = 0; i < 46; i++) put(createBush, 1.6, 16, 210, null);
+  for (let i = 0; i < (IS_MOBILE ? 30 : 46); i++) put(createBush, 1.6, 16, 210, null);
   for (let i = 0; i < 24; i++) {                     // cajas de cobertura
-    const crate = put(createCrate, 2.4, 24, 200, (c) => c.geometry.parameters.width * 0.72);
-    if (crate) { crate.position.y += crate.geometry.parameters.height / 2 - 0.1; shootables.push(crate); }
+    const crate = put(createCrate, 2.4, 24, 200, (c) => c.children[0].geometry.parameters.width * 0.72);
+    if (crate) { crate.position.y += crate.children[0].geometry.parameters.height / 2 - 0.1; }
   }
 }
 scatterWorld();
 
 /* --------------------------- S5) ÍTEMS ------------------------------- */
-/* 6 tipos coleccionables con respawn temporal. Los bots sueltan ítems al
-   morir. Todos flotan, giran y emiten un halo suave (fácil de ver). */
+/* 6 tipos con recursos compartidos (geometrías/materiales reutilizables),
+   respawn de los fijos a los 30 s y drops de bot one-shot. Nada de
+   `it.taken` ni colas paralelas: una única lista `items` con `respawnAt`
+   (Infinity para drops) y `oneShot` para los de bots. */
 const ITEM_TYPES = {
   medkit:   { label: 'Botiquín',     color: 0xff5a5a, shape: 'box',   hp: 50 },
   bandage:  { label: 'Vendas',       color: 0xff9b9b, shape: 'small',  hp: 20 },
   armor:    { label: 'Chaleco',      color: 0x4da3e0, shape: 'box',   ap: 50 },
   ammo:     { label: 'Munición',     color: 0xffd27a, shape: 'box',  ammo: { ar: 90, smg: 120, sg: 12 } },
   grenadeItem: { label: 'Granada',   color: 0x6db34a, shape: 'ball',  nades: 2 },
-  boost:    { label: 'Energía',      color: 0xd07aff, shape: 'ball',  boost: 25 },
+  boost:    { label: 'Bebida',       color: 0xd07aff, shape: 'ball',  boost: 25 },
 };
 const items = [];
 const itemGroup = new THREE.Group();
 scene.add(itemGroup);
 
+/* Recursos compartidos: geometría y material POR TIPO (sin fugas). */
+const itemResources = {};
+function getItemResources(type) {
+  if (!itemResources[type]) {
+    const def = ITEM_TYPES[type];
+    const geo =
+      def.shape === 'box' ? new THREE.BoxGeometry(0.42, 0.42, 0.42) :
+      def.shape === 'small' ? new THREE.BoxGeometry(0.3, 0.18, 0.3) :
+      new THREE.SphereGeometry(0.2, 12, 10);
+    const mat = new THREE.MeshStandardMaterial({
+      color: def.color, roughness: 0.35, metalness: 0.25,
+      emissive: new THREE.Color(def.color).multiplyScalar(0.25),
+    });
+    itemResources[type] = { geo, mat };
+  }
+  return itemResources[type];
+}
 function createItemMesh(type) {
-  const def = ITEM_TYPES[type];
-  const mat = new THREE.MeshStandardMaterial({ color: def.color, roughness: 0.35, metalness: 0.25,
-    emissive: new THREE.Color(def.color).multiplyScalar(0.25) });
-  let mesh;
-  if (def.shape === 'box')   mesh = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.42), mat);
-  if (def.shape === 'small') mesh = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.18, 0.3), mat);
-  if (def.shape === 'ball')  mesh = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), mat);
+  const { geo, mat } = getItemResources(type);
+  const mesh = new THREE.Mesh(geo, mat);
   mesh.castShadow = true;
   const holder = new THREE.Group();
   holder.add(mesh);
   return holder;
 }
-
-function spawnItem(type, x, z, y) {
+function spawnItem(type, x, z, opts = {}) {
   const holder = createItemMesh(type);
-  holder.position.set(x, y ?? terrainHeight(x, z) + 0.55, z);
+  holder.position.set(x, opts.y ?? terrainHeight(x, z) + 0.55, z);
   itemGroup.add(holder);
-  items.push({ type, obj: holder, taken: 0, baseY: holder.position.y, spin: rand(0, 6) });
+  items.push({
+    type, obj: holder, baseY: holder.position.y, spin: rand(0, 6),
+    respawnAt: opts.respawnAt ?? Infinity,            // Infinity = drop de bot
+    oneShot: !!opts.oneShot,
+  });
+  return holder;
 }
-function removeItem(it) {
-  itemGroup.remove(it.obj);
-  it.obj.traverse(o => { if (o.geometry) o.geometry.dispose?.(); });
-}
+function removeItemVisual(it) { itemGroup.remove(it.obj); }
 
-/** Reparte ítems por el mapa y programa su reaparición (cada 30 s). */
+/** Reparte ítems fijos por el mapa (respawn 30 s al recogerlos). */
 function scatterItems() {
   const types = Object.keys(ITEM_TYPES);
   for (let i = 0; i < 34; i++) {
     const a = rand(0, Math.PI * 2), d = rand(26, 210);
     const x = Math.cos(a) * d, z = Math.sin(a) * d;
     if (terrainSlope(x, z) > 0.6) continue;
-    spawnItem(types[randInt(0, types.length - 1)], x, z);
+    spawnItem(types[randInt(0, types.length - 1)], x, z, { respawnAt: Infinity });
   }
 }
 scatterItems();
 
 /* --------------------------- S6) BOTS -------------------------------- */
-/* 8 bots con cuerpo articulado + rifle y un nameplate (vida) flotante.
-   IA de 3 estados: PATROL (deambula), CHASE (te vio → acercarse) y
-   COMBAT (a rango → strafe + ráfagas). Reciben daño por parte del cuerpo
-   (cabeza = ×2.5), mueren con ragdoll simple, sueltan ítems y reaparecen. */
+/* 8 bots tácticos: casco con visera, chaleco con placas/bolsillos,
+   hombreras y rodilleras, arma detallada y nameplate con vida que hace
+   oclusión real (depthTest). IA de 3 estados + conciencia de la zona BR
+   (se repliegan hacia dentro) + muerte con caída animada y ragdoll suave. */
 const BOT_NAMES = ['Vórtex', 'Kraken', 'Nébula', 'Sombra', 'Ciclón', 'Bruma', 'Aullido', 'Fénix', 'Roc', 'Titan'];
 const bots = [];
 
@@ -888,8 +1227,9 @@ for (let i = 0; i < 8; i++) {
 }
 const botClothMat = new THREE.MeshStandardMaterial({ color: 0x3a4a5e, roughness: 0.85 });
 const botVestMat = new THREE.MeshStandardMaterial({ color: 0x22262e, roughness: 0.6, metalness: 0.1 });
+const botHardMat = new THREE.MeshStandardMaterial({ color: 0x14171d, roughness: 0.45, metalness: 0.35 });
 
-/** Cuerpo del bot (misma estructura que el TPS anterior, sin brazos). */
+/** Cuerpo del bot con equipo táctico. */
 function createBotBody() {
   const root = new THREE.Group();
   const skinMat = botSkinMats[randInt(0, 7)];
@@ -903,15 +1243,23 @@ function createBotBody() {
   hips.add(box(0.34, 0.24, 0.24, botClothMat));
   const torso = new THREE.Group(); torso.position.y = 0.12; hips.add(torso);
   torso.add(box(0.42, 0.52, 0.26, botClothMat, 0, 0.26, 0));
-  torso.add(box(0.46, 0.34, 0.31, botVestMat, 0, 0.3, 0));
-  torso.add(box(0.3, 0.36, 0.16, botVestMat, 0, 0.3, -0.24));  // mochila
+  torso.add(box(0.46, 0.34, 0.31, botVestMat, 0, 0.3, 0));   // chaleco
+  for (let i = 0; i < 2; i++) {                       // bolsillos del chaleco
+    torso.add(box(0.09, 0.12, 0.03, botHardMat, -0.12 + i * 0.24, 0.22, 0.17));
+  }
+  torso.add(box(0.3, 0.36, 0.16, botVestMat, 0, 0.3, -0.24)); // mochila
+  torso.add(box(0.14, 0.06, 0.2, botHardMat, 0.26, 0.42, 0)); // placa hombrera der
+  torso.add(box(0.14, 0.06, 0.2, botHardMat, -0.26, 0.42, 0)); // placa hombrera izq
   const head = new THREE.Group(); head.position.y = 0.62; torso.add(head);
   const skull = new THREE.Mesh(new THREE.SphereGeometry(0.15, 20, 16), skinMat);
   skull.castShadow = true; skull.scale.set(0.88, 1, 0.92); head.add(skull);
-  head.add(box(0.24, 0.07, 0.05, botVestMat, 0, 0.05, 0.13)); // visera
+  head.add(box(0.24, 0.07, 0.05, botVestMat, 0, 0.05, 0.13)); // visera del casco
+  head.add(box(0.26, 0.24, 0.26, botVestMat, 0, 0.09, -0.02)); // casco
+  head.add(box(0.2, 0.06, 0.04, botHardMat, 0, -0.02, 0.14));  // gafas
   const makeLeg = (side) => {
     const hip = new THREE.Group(); hip.position.set(side * 0.12, -0.1, 0);
     hip.add(box(0.14, 0.44, 0.15, botClothMat, 0, -0.22, 0));
+    hip.add(box(0.17, 0.09, 0.18, botHardMat, 0, -0.06, 0.02));  // rodillera
     const knee = new THREE.Group(); knee.position.y = -0.44; hip.add(knee);
     knee.add(box(0.12, 0.42, 0.13, botVestMat, 0, -0.21, 0));
     knee.add(box(0.13, 0.1, 0.22, botVestMat, 0, -0.44, 0.04));
@@ -919,7 +1267,7 @@ function createBotBody() {
   };
   const legL = makeLeg(-1), legR = makeLeg(1);
   hips.add(legL.hip, legR.hip);
-  // Brazos que sujetan un rifle al frente (los dos, mira +Z)
+  // Brazos que sujetan el rifle al frente
   const makeArm = (side) => {
     const sh = new THREE.Group(); sh.position.set(side * 0.28, 0.46, 0);
     sh.add(box(0.11, 0.3, 0.12, botClothMat, 0, -0.15, 0));
@@ -935,38 +1283,37 @@ function createBotBody() {
   return { root, hips, torso, head, armL, armR, legL, legR, skull };
 }
 
-/** Rifle pequeño para el bot (misma factura que el viewmodel). */
+/** Rifle del bot con piezas compuestas. */
 function makeBotGun() {
-  const dark = new THREE.MeshStandardMaterial({ color: 0x1a1e24, roughness: 0.55, metalness: 0.35 });
-  const steel = new THREE.MeshStandardMaterial({ color: 0x3a4048, roughness: 0.45, metalness: 0.6 });
   const gun = new THREE.Group();
-  const cylinder = (r, len, mat, z) => {
+  const cyl = (r, len, mat, z) => {
     const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 8), mat);
     m.rotation.x = Math.PI / 2; m.position.set(0, 0.005, z); m.castShadow = true;
     return m;
   };
-  gun.add(cylinder(0.02, 0.44, steel, 0.32));
+  gun.add(cyl(0.02, 0.44, botHardMat, 0.32));         // cañón
+  gun.add(cyl(0.024, 0.1, botHardMat, 0.75));         // freno de boca
   const box = (w, h, d, mat, x = 0, y = 0, z = 0) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
     m.position.set(x, y, z); m.castShadow = true; return m;
   };
-  gun.add(box(0.05, 0.09, 0.34, dark, 0, 0, 0.1));
-  gun.add(box(0.04, 0.16, 0.09, dark, 0, -0.12, 0.05));
-  gun.add(box(0.03, 0.09, 0.11, dark, 0, -0.08, -0.12));
+  gun.add(box(0.05, 0.09, 0.34, botHardMat, 0, 0, 0.1));
+  gun.add(box(0.04, 0.16, 0.09, botHardMat, 0, -0.12, 0.05));  // cargador
+  gun.add(box(0.03, 0.09, 0.11, botHardMat, 0, -0.08, -0.12)); // empuñadura
+  gun.add(box(0.012, 0.05, 0.03, botHardMat, 0, 0.07, 0.3));   // punto de mira
   gun.rotation.x = Math.PI / 2;
   return gun;
 }
 
-/** Nameplate con el nombre y la barra de vida del bot. */
+/** Nameplate con vida (depthTest ACTIVO → ocluido por el terreno). */
 function createBotPlate(name) {
   const cv = document.createElement('canvas');
   cv.width = 256; cv.height = 72;
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: true }));
   sprite.scale.set(1.7, 0.48, 1);
   sprite.position.y = 2.35;
-  sprite.renderOrder = 2;
   return { sprite, cv, tex };
 }
 function drawBotPlate(plate, name, hpFrac) {
@@ -1003,10 +1350,9 @@ function createBot(i, name) {
     wanderTo: null, waitUntil: 0, nextShot: 0, burstLeft: 0,
     phase: rand(0, 6), stepAcc: 0, muzzleT: 0,
     lastSeen: 0, kills: 0, deaths: 0,
+    deathT: 0,                                         // animación de caída
     collider: { x, z, r: 0.45 },
   };
-  // Marca cada mesh del cuerpo con su dueño → el raycast del jugador
-  // puede golpear a los bots (los sprites de placa no cuentan).
   body.root.traverse(o => { if (o.isMesh) { o.userData.bot = bot; botTargets.push(o); } });
   drawBotPlate(plate, name, 1);
   bots.push(bot);
@@ -1015,9 +1361,8 @@ function createBot(i, name) {
 }
 for (let i = 0; i < 8; i++) createBot(i, BOT_NAMES[i]);
 
-/* --- Raycast de disparo de los bots (contra el jugador) --- */
+/* --- Raycast de visión de los bots (contra jugador) --- */
 const botRay = new THREE.Raycaster();
-/** Devuelve true si el bot "ve" al jugador (línea despejada). */
 function botHasLineOfSight(bot) {
   _v1.copy(player.pos); _v1.y += 1.5;
   _v2.copy(bot.pos); _v2.y += 1.4;
@@ -1030,9 +1375,18 @@ function botHasLineOfSight(bot) {
   return hits.length === 0;
 }
 
-/** IA de un bot: patrulla → detección → combate con ráfagas y strafe. */
+/** IA de un bot: patrulla → detección → combate con ráfagas y strafe,
+ *  con repliegue hacia el interior si está fuera de la zona. */
 function updateBotAI(bot, dt, now) {
   if (!bot.alive) {
+    // Animación de caída (0.8 s) y reposición del respawn
+    if (bot.deathT > 0) {
+      bot.deathT = Math.max(0, bot.deathT - dt);
+      const k = 1 - bot.deathT / 0.8;                 // 0→1
+      bot.body.root.rotation.x = lerp(0, -Math.PI / 2 + 0.3, smoothstep(0, 1, k));
+      bot.body.hips.position.y = lerp(1.02, 0.28, smoothstep(0, 1, k));
+      bot.plate.sprite.visible = false;
+    }
     if (now > bot.respawnAt) respawnBot(bot);
     return;
   }
@@ -1052,8 +1406,18 @@ function updateBotAI(bot, dt, now) {
   let moveX = 0, moveZ = 0, speed = 3.2;
   if (bot.state === 'patrol') {
     if (!bot.wanderTo || now > bot.waitUntil) {
-      const a = rand(0, Math.PI * 2), d = rand(8, 26);
-      bot.wanderTo = new THREE.Vector3(bot.pos.x + Math.cos(a) * d, 0, bot.pos.z + Math.sin(a) * d);
+      // Objetivo dentro de la zona si el círculo ya es pequeño
+      const dZone = Math.hypot(bot.pos.x - zone.cx, bot.pos.z - zone.cz);
+      const rr = Math.max(zone.r, 30);
+      let tx, tz;
+      if (dZone > rr * 0.8) {                        // repliegue hacia el centro
+        tx = zone.cx + (bot.pos.x - zone.cx) * 0.5;
+        tz = zone.cz + (bot.pos.z - zone.cz) * 0.5;
+      } else {
+        const a = rand(0, Math.PI * 2), d = rand(8, 26);
+        tx = bot.pos.x + Math.cos(a) * d; tz = bot.pos.z + Math.sin(a) * d;
+      }
+      bot.wanderTo = new THREE.Vector3(tx, 0, tz);
       bot.waitUntil = now + rand(4, 9);
     }
     _v1.set(bot.wanderTo.x - bot.pos.x, 0, bot.wanderTo.z - bot.pos.z);
@@ -1061,7 +1425,7 @@ function updateBotAI(bot, dt, now) {
   } else if (bot.state === 'chase') {
     _v1.set(player.pos.x - bot.pos.x, 0, player.pos.z - bot.pos.z).normalize();
     moveX = _v1.x; moveZ = _v1.z; speed = 4.6;
-  } else if (bot.state === 'combat') {                // strafe lateral
+  } else if (bot.state === 'combat') {                 // strafe lateral
     bot.phase += dt;
     const strafeDir = Math.sin(bot.phase * 0.7) > 0 ? 1 : -1;
     _v1.set(player.pos.x - bot.pos.x, 0, player.pos.z - bot.pos.z).normalize();
@@ -1080,15 +1444,20 @@ function updateBotAI(bot, dt, now) {
   }
   bot.body.root.rotation.y = bot.yaw;
   bot.body.torso.rotation.x = clamp(bot.pitch * 0.4, -0.3, 0.3);
+  // Retroceso visual del arma al disparar
+  if (bot.muzzleT > 0) {
+    bot.muzzleT -= dt;
+    bot.body.armR.elbow.position.z = -0.05 * (bot.muzzleT / 0.05);
+  } else bot.body.armR.elbow.position.z = 0;
 
   // Disparo: ráfagas de 4 a 6 balas con pausas y dispersión de IA
   if (bot.state === 'combat' && now > bot.nextShot) {
-    if (bot.burstLeft <= 0) { bot.burstLeft = randInt(4, 6); }
+    if (bot.burstLeft <= 0) bot.burstLeft = randInt(4, 6);
     if (bot.burstLeft > 0) {
       bot.burstLeft--;
       bot.nextShot = now + 0.11;
       botShoot(bot);
-      if (bot.burstLeft === 0) bot.nextShot = now + rand(0.6, 1.3); // pausa
+      if (bot.burstLeft === 0) bot.nextShot = now + rand(0.6, 1.3);
     }
   }
 
@@ -1105,6 +1474,7 @@ function updateBotAI(bot, dt, now) {
   if (dMap > MAP.half) { nx *= MAP.half / dMap; nz *= MAP.half / dMap; }
   bot.pos.x = nx; bot.pos.z = nz;
   bot.pos.y = terrainHeight(nx, nz);
+  bot.collider.x = nx; bot.collider.z = nz;
 
   // Animación de caminar + pasos con sonido (si está cerca)
   const spd = Math.hypot(moveX, moveZ) * speed;
@@ -1127,17 +1497,16 @@ function animateBot(bot, dt, spd) {
   bot.body.legR.knee.rotation.x = Math.max(0, sw) * legAmp * 1.1;
   bot.body.hips.position.y = 1.02 + sw2 * 0.035 * amp;
   bot.body.torso.rotation.y = sw * 0.07 * amp;
+  bot.body.head.rotation.y = sw * 0.1 * amp;           // cabeza sigue el paso
 }
 
 /** El bot dispara al jugador: daño si el rayo acierta (chequeo de oclusión). */
 function botShoot(bot) {
   Snd.shot('ar', bot.pos.distanceTo(player.pos));
-  bot.muzzleT = 0.05;                                // fogonazo del bot
+  bot.muzzleT = 0.05;
   if (!player.alive) return;
-  // Precisión del bot según distancia
   _v1.set(player.pos.x - bot.pos.x, (player.pos.y + 1.35) - (bot.pos.y + 1.4), player.pos.z - bot.pos.z);
   const dist = _v1.length();
-  // Precisión del bot según distancia (algo menor para ser justo)
   const hitChance = clamp(0.3 - dist * 0.003, 0.06, 0.3) * (player.crouch ? 0.7 : 1);
   if (Math.random() < hitChance) {
     damagePlayer(rand(6, 11), bot);
@@ -1148,10 +1517,13 @@ function respawnBot(bot) {
   bot.alive = true;
   bot.hp = 100;
   bot.state = 'patrol';
-  const a = rand(0, Math.PI * 2), d = rand(40, 190);
+  const a = rand(0, Math.PI * 2), d = rand(40, Math.min(190, zone.r + 20));
   bot.pos.set(Math.cos(a) * d, 0, Math.sin(a) * d);
   bot.pos.y = terrainHeight(bot.pos.x, bot.pos.z);
   bot.body.root.visible = true;
+  bot.body.root.rotation.x = 0;
+  bot.body.hips.position.y = 1.02;
+  bot.plate.sprite.visible = true;
   bot.collider.r = 0.45;
   drawBotPlate(bot.plate, bot.name, 1);
 }
@@ -1160,12 +1532,12 @@ function killBot(bot) {
   bot.alive = false;
   bot.deaths++;
   bot.respawnAt = performance.now() + 5000;
-  bot.body.root.visible = false;
-  bot.collider.r = 0;                                // muerto no bloquea
+  bot.deathT = 0.8;                                    // inicia caída animada
+  bot.collider.r = 0;                                  // muerto no bloquea
   Snd.kill();
-  // Drop aleatorio de ítem en el lugar
   const types = ['medkit', 'bandage', 'ammo', 'grenadeItem', 'armor'];
-  spawnItem(types[randInt(0, types.length - 1)], bot.pos.x, bot.pos.z, bot.pos.y + 0.55);
+  spawnItem(types[randInt(0, types.length - 1)], bot.pos.x, bot.pos.z,
+    { y: bot.pos.y + 0.55, oneShot: true });            // drop one-shot
 }
 
 /** Aplica daño al bot; devuelve 'kill' | 'headshot' | 'hit' | null. */
@@ -1173,6 +1545,8 @@ function damageBot(bot, dmg, isHead) {
   if (!bot.alive) return null;
   const final = isHead ? dmg * 2.5 : dmg;
   bot.hp -= final;
+  // Reacción al impacto: retroceso del torso
+  bot.body.torso.rotation.x = clamp(bot.body.torso.rotation.x - 0.12, -0.5, 0.4);
   drawBotPlate(bot.plate, bot.name, clamp(bot.hp / 100, 0, 1));
   if (bot.hp <= 0) {
     killBot(bot);
@@ -1180,32 +1554,31 @@ function damageBot(bot, dmg, isHead) {
     hudKill('TÚ', bot.name, true);
     return 'kill';
   }
-  // El bot reacciona al recibir daño aunque no te viera
   bot.lastSeen = performance.now();
   bot.state = bot.pos.distanceTo(player.pos) > 38 ? 'chase' : 'combat';
   return isHead ? 'headshot' : 'hit';
 }
 
-/* --------------------------- S7) JUGADOR FP --------------------------- */
+/* --------------------------- S7) JUGADOR FP + ZONA BR ---------------- */
 const P = {
-  radius: 0.42, eye: 1.62, crouchEye: 1.05, height: 1.8,
-  walkSpeed: 4.6, sprintSpeed: 8.2, crouchSpeed: 2.4, accel: 26,
-  jumpSpeed: 7.2, gravity: 22,
+  radius: 0.42, eye: 1.62, crouchEye: 1.05,
+  walkSpeed: 4.6, sprintSpeed: 8.2, crouchSpeed: 2.4, boostSpeed: 10.2,
+  accel: 26, jumpSpeed: 7.2, gravity: 22,
 };
 const player = {
   pos: new THREE.Vector3(0, 0, 0),                    // pies
   vel: new THREE.Vector3(),
   grounded: true, crouch: false,
   hp: 100, ap: 0, alive: true, respawnAt: 0,
-  kills: 0, deaths: 0,
-  nades: 3,
+  kills: 0, deaths: 0, nades: 3,
   yaw: 0, pitch: 0,
   bobPhase: 0, bobAmp: 0, stepAcc: 0, landT: 0,
+  boost: 0,                                           // energía (speed/regen)
+  regenT: 0,                                          // cadencia de regeneración
+  heartT: 0,                                          // latido con poca vida
+  eyeCur: 1.62,
 };
-window.__DBG = { player, bots, items, Snd };          // hook de pruebas (se amplía abajo)
-
-const input = { fwd: 0, side: 0, sprint: false, jump: false, crouch: false, fire: false, ads: false };
-const pressed = new Set();
+window.__DBG = { player, bots, items, Snd };          // hook de pruebas
 
 function damagePlayer(dmg, source) {
   if (!player.alive) return;
@@ -1218,15 +1591,14 @@ function damagePlayer(dmg, source) {
   player.hp = Math.max(0, player.hp - left);
   hudDamage();
   Snd.hurt();
-  if (player.hp <= 0) {
-    killPlayer(source);
-  }
+  shakeT = Math.min(shakeT + 0.12, 0.4);              // sacudida al recibir daño
+  if (player.hp <= 0) killPlayer(source);
 }
 function killPlayer(source) {
   player.alive = false;
   player.deaths++;
   player.respawnAt = performance.now() + 5000;
-  if (gunState.reloading) {                          // limpia la recarga a medias
+  if (gunState.reloading) {                           // limpia la recarga a medias
     gunState.reloading = false;
     gunState._clickA = false;
     document.getElementById('reload').style.display = 'none';
@@ -1242,12 +1614,86 @@ function respawnPlayer() {
   hudRespawn();
 }
 
+/* --- Zona BR: círculo con fases que se cierra y daña fuera --- */
+const zone = {
+  cx: 0, cz: 0, r: MAP.half,                          // círculo actual
+  nextCx: 0, nextCz: 0, nextR: MAP.half,              // objetivo de la fase
+  phase: 0, holdUntil: 0, shrinkUntil: 0, inShrink: false,
+  dmgT: 0,                                            // acumulador de daño de zona
+  /* Fases: espera (s) → radio final → daño/s fuera */
+  phases: [
+    { hold: 26, shrink: 22, r: 165, dps: 2 },
+    { hold: 22, shrink: 20, r: 110, dps: 4 },
+    { hold: 18, shrink: 18, r: 65,  dps: 7 },
+    { hold: 14, shrink: 15, r: 30,  dps: 11 },
+    { hold: 12, shrink: 12, r: 12,  dps: 15 },
+  ],
+};
+/* Muro visual de la zona: cilindro translúcido de dos caras. */
+const zoneWall = new THREE.Mesh(
+  new THREE.CylinderGeometry(1, 1, 90, 64, 1, true),
+  new THREE.MeshBasicMaterial({
+    color: 0x69b0ff, transparent: true, opacity: 0.16, side: THREE.DoubleSide,
+    depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
+  })
+);
+zoneWall.position.y = 30;
+scene.add(zoneWall);
+
+function updateZone(dt, now) {
+  const ph = zone.phases[Math.min(zone.phase, zone.phases.length - 1)];
+  if (!zone.inShrink) {                               // esperando cierre
+    if (zone.holdUntil === 0) {                       // programa el primer hold al entrar
+      zone.holdUntil = now + ph.hold * 1000;
+      hudZoneState('warn');
+    } else if (now > zone.holdUntil) {               // comienza el cierre
+      zone.inShrink = true;
+      zone.shrinkUntil = now + ph.shrink * 1000;
+      // Nuevo centro desplazado dentro del círculo actual
+      const a = rand(0, Math.PI * 2), m = (zone.r - ph.r) * 0.55;
+      zone.nextCx = zone.cx + Math.cos(a) * m;
+      zone.nextCz = zone.cz + Math.sin(a) * m;
+      zone.nextR = ph.r;
+      zone._startR = zone.r; zone._startCx = zone.cx; zone._startCz = zone.cz;
+      Snd.zoneAlarm();
+      hudZoneState('closing');
+    }
+  } else {                                            // cerrando
+    const t = clamp(1 - (zone.shrinkUntil - now) / (ph.shrink * 1000), 0, 1);
+    zone.r = lerp(zone._startR, zone.nextR, t);
+    zone.cx = lerp(zone._startCx, zone.nextCx, t);
+    zone.cz = lerp(zone._startCz, zone.nextCz, t);
+    if (t >= 1) {                                     // fin de fase
+      zone.inShrink = false;
+      zone.phase++;
+      const nph = zone.phases[Math.min(zone.phase, zone.phases.length - 1)];
+      zone.holdUntil = now + nph.hold * 1000;
+      hudZoneState('warn');
+    }
+  }
+  // Muro visual
+  zoneWall.scale.set(zone.r, 1, zone.r);
+  zoneWall.position.set(zone.cx, 30, zone.cz);
+  // ¿Está el jugador fuera? → daño por segundo + viñeta
+  const d = Math.hypot(player.pos.x - zone.cx, player.pos.z - zone.cz);
+  const outside = d > zone.r;
+  document.getElementById('zoneVig').style.opacity = outside ? '0.9' : '0';
+  if (outside && player.alive) {
+    zone.dmgT += dt * (ph?.dps ?? 2);
+    if (zone.dmgT >= 1) {
+      const n = Math.floor(zone.dmgT);
+      zone.dmgT -= n;
+      damagePlayer(n * 1.0, null);
+      Snd.zoneWarn();
+    }
+  }
+}
+
 /* --- Física del jugador (integración + colisiones + suelo) --- */
 function updatePlayer(dt) {
   if (!player.alive) return;
-  // Altura del ojo: transición suave agachado ↔ de pie
   const targetEye = player.crouch ? P.crouchEye : P.eye;
-  player.eyeCur = lerp(player.eyeCur ?? P.eye, targetEye, 1 - Math.pow(0.0001, dt));
+  player.eyeCur = lerp(player.eyeCur, targetEye, 1 - Math.pow(0.0001, dt));
 
   const yaw = player.yaw;
   const fwd = _v1.set(-Math.sin(yaw), 0, -Math.cos(yaw));
@@ -1256,8 +1702,9 @@ function updatePlayer(dt) {
     .addScaledVector(fwd, input.fwd)
     .addScaledVector(side, input.side);
   const canSprint = input.sprint && input.fwd > 0 && !player.crouch && !input.ads;
-  const speed = player.crouch ? P.crouchSpeed : (canSprint ? P.sprintSpeed : P.walkSpeed);
-  if (wish.lengthSq() > 0) wish.normalize().multiplyScalar(speed * (input.ads ? 0.55 : 1));
+  const baseSpeed = player.crouch ? P.crouchSpeed : (canSprint ? P.sprintSpeed : P.walkSpeed);
+  const speed = baseSpeed * (player.boost > 0 ? 1.25 : 1) * (input.ads ? 0.55 : 1);
+  if (wish.lengthSq() > 0) wish.normalize().multiplyScalar(speed);
 
   const hv = { x: player.vel.x, z: player.vel.z };
   const k = clamp(P.accel * dt, 0, 1);
@@ -1287,13 +1734,13 @@ function updatePlayer(dt) {
   const gy = terrainHeight(nx, nz);
   player.pos.y += player.vel.y * dt;
   if (player.pos.y <= gy) {
-    if (!player.grounded) { Snd.land(); player.landT = 0.18; }   // aterrizaje
+    if (!player.grounded) { Snd.land(); player.landT = 0.18; }
     player.pos.y = gy;
     player.vel.y = 0;
     player.grounded = true;
   } else player.grounded = false;
 
-  // Pasos con cadencia según velocidad + bob de cámara
+  // Pasos + bob de cámara
   const hSpeed = Math.hypot(player.vel.x, player.vel.z);
   player.bobAmp = lerp(player.bobAmp, player.grounded ? clamp(hSpeed / P.sprintSpeed, 0, 1) : 0, 1 - Math.pow(0.001, dt));
   player.bobPhase += dt * (6 + hSpeed * 1.35);
@@ -1302,17 +1749,45 @@ function updatePlayer(dt) {
     player.stepAcc = 0;
     Snd.step(clamp(hSpeed / P.sprintSpeed, 0, 1));
   }
+
+  // Energía (boost): dura 25 s, +25 % velocidad y regeneración leve
+  if (player.boost > 0) {
+    player.boost = Math.max(0, player.boost - dt);
+    player.regenT += dt;
+    if (player.regenT > 1) {                          // +1 hp/s con boost
+      player.regenT -= 1;
+      if (player.hp < 100) { player.hp = Math.min(100, player.hp + 1); hudDamage(); }
+    }
+    hudBoost();
+  }
+  // Latido con poca vida
+  if (player.hp < 30 && player.alive) {
+    player.heartT -= dt;
+    if (player.heartT <= 0) { player.heartT = 1.6; Snd.heart(); }
+    document.getElementById('lowVig').style.opacity = '0.55';
+  } else {
+    document.getElementById('lowVig').style.opacity = '0';
+  }
 }
 
-/** Posición de la cámara FP (con bob, agachado y land dip). */
+/* Sacudida de cámara (explosiones y daño) */
+let shakeT = 0, shakeAmp = 0;
+
+/** Posición de la cámara FP (bob, agachado, land dip + sacudida). */
 function updateCameraFP(dt) {
-  const eye = player.eyeCur ?? P.eye;
   player.landT = Math.max(0, player.landT - dt);
   const bobY = Math.sin(player.bobPhase * 2) * 0.028 * player.bobAmp;
   const bobX = Math.cos(player.bobPhase) * 0.021 * player.bobAmp;
+  let sx = 0, sy = 0;
+  if (shakeT > 0) {                                   // sacudida amortiguada
+    shakeT = Math.max(0, shakeT - dt);
+    const k = shakeT * 3;
+    sx = Math.sin(performance.now() * 0.06) * 0.02 * k;
+    sy = Math.cos(performance.now() * 0.05) * 0.016 * k;
+  }
   camera.position.set(
-    player.pos.x + Math.cos(player.yaw) * bobX,
-    player.pos.y + eye + bobY - player.landT * 0.6,
+    player.pos.x + Math.cos(player.yaw) * bobX + sx,
+    player.pos.y + player.eyeCur + bobY - player.landT * 0.6 + sy,
     player.pos.z + Math.sin(player.yaw) * bobX
   );
   camera.rotation.set(player.pitch + vmSway.x, player.yaw + vmSway.y * 0.4, vmSway.z * 0.4);
@@ -1330,26 +1805,27 @@ function throwNade() {
   Snd.nadePin();
   const m = new THREE.Mesh(nadeGeo, nadeMat);
   m.castShadow = true;
-  m.position.set(camera.position.x, camera.position.y, camera.position.z)
-    .addScaledVector(camera.getWorldDirection(_v1), 0.4);
+  m.position.copy(camera.position).addScaledVector(camera.getWorldDirection(_v1), 0.4);
   const vel = camera.getWorldDirection(_v2).clone().multiplyScalar(16).add(_v3.set(0, 3.5, 0));
   scene.add(m);
-  nades.push({ mesh: m, vel, t: 2.6, owner: 'player' });
+  nades.push({ mesh: m, vel, t: 2.6 });
 }
 function updateNades(dt) {
   for (let i = nades.length - 1; i >= 0; i--) {
     const n = nades[i];
     n.t -= dt;
-    n.vel.y -= 15 * dt;                               // gravedad de la granada
+    n.vel.y -= 15 * dt;
     const p = n.mesh.position;
     const nx = p.x + n.vel.x * dt, ny = p.y + n.vel.y * dt, nz = p.z + n.vel.z * dt;
     const gy = terrainHeight(nx, nz);
     if (ny <= gy + 0.09) {                            // rebote en el suelo
+      const impact = Math.abs(n.vel.y) / 8;
       p.set(nx, gy + 0.09, nz);
+      if (n.vel.length() > 1.4) Snd.nadeBounce(p.distanceTo(camera.position), impact);
       n.vel.y *= -0.42; n.vel.x *= 0.6; n.vel.z *= 0.6;
-      if (n.vel.length() > 1.4) Snd.nadeBounce(p.distanceTo(camera.position));
     } else {
       for (const c of colliders) {                     // rebote en obstáculos
+        if (c.r <= 0) continue;
         if (Math.hypot(nx - c.x, nz - c.z) < c.r + 0.09 && ny < terrainHeight(c.x, c.z) + 2.2) {
           n.vel.x *= -0.5; n.vel.z *= -0.5;
           break;
@@ -1358,53 +1834,91 @@ function updateNades(dt) {
       p.set(nx, ny, nz);
     }
     if (n.t <= 0) {                                   // explota
-      explode(p.x, p.y, p.z, n.owner === 'player');
+      explode(p.x, p.y, p.z);
       scene.remove(n.mesh);
       nades.splice(i, 1);
     }
   }
 }
 
-/* --- Explosiones: esfera expansiva + chispas + daño radial --- */
+/* --- Explosiones: esfera expansiva + anillo de onda + humo + daño --- */
 const explosions = [];
 const explGeo = new THREE.SphereGeometry(1, 16, 12);
 const explMat = new THREE.MeshBasicMaterial({ color: 0xffa040, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false });
-function explode(x, y, z, byPlayer) {
+const ringGeo = new THREE.RingGeometry(0.5, 0.9, 24);
+const smokeTex = makeTexture(64, (ctx, s) => {        // humo suave
+  const g = ctx.createRadialGradient(s / 2, s / 2, 2, s / 2, s / 2, s / 2);
+  g.addColorStop(0, 'rgba(70,64,58,0.5)');
+  g.addColorStop(0.6, 'rgba(80,74,68,0.28)');
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, s, s);
+}, { repeat: 1 });
+const smokes = [];
+function explode(x, y, z) {
   Snd.explode(camera.position.distanceTo(_v1.set(x, y, z)));
+  shakeT = Math.min(shakeT + 0.45, 0.7);              // sacudida de cámara
   const m = new THREE.Mesh(explGeo, explMat.clone());
   m.position.set(x, y, z);
   scene.add(m);
   explosions.push({ mesh: m, t: 0.5 });
+  // Anillo de onda expansiva en el suelo
+  const ring = new THREE.Mesh(
+    ringGeo,
+    new THREE.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.set(x, terrainHeight(x, z) + 0.12, z);
+  scene.add(ring);
+  explosions.push({ mesh: ring, t: 0.45, isRing: true });
+  // Humo: 4 sprites que suben y se disipan
+  for (let i = 0; i < 4; i++) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: smokeTex, transparent: true, opacity: 0.5, depthWrite: false, color: 0x6a6460,
+    }));
+    sp.position.set(x + rand(-0.6, 0.6), y + 0.3 + i * 0.4, z + rand(-0.6, 0.6));
+    sp.scale.setScalar(rand(1.2, 2));
+    scene.add(sp);
+    smokes.push({ sp, t: rand(1.2, 1.8), vy: rand(0.6, 1.1) });
+  }
   emitSparks(_v1.set(x, y + 0.3, z), _v2.set(0, 1, 0), 40, 5.5);
   // Daño radial al jugador
   const dP = Math.hypot(player.pos.x - x, player.pos.y + 1 - y, player.pos.z - z);
   if (dP < 9) damagePlayer(lerp(80, 8, dP / 9), null);
   // Daño radial a los bots
-  if (byPlayer) {
-    for (const b of bots) {
-      if (!b.alive) continue;
-      const dB = Math.hypot(b.pos.x - x, b.pos.y + 1 - y, b.pos.z - z);
-      if (dB < 9) {
-        const res = damageBot(b, lerp(100, 10, dB / 9), false);
-        if (res === 'kill') { /* killfeed ya notificado en damageBot */ }
-      }
-    }
+  for (const b of bots) {
+    if (!b.alive) continue;
+    const dB = Math.hypot(b.pos.x - x, b.pos.y + 1 - y, b.pos.z - z);
+    if (dB < 9) damageBot(b, lerp(100, 10, dB / 9), false);
   }
 }
 function updateExplosions(dt) {
   for (let i = explosions.length - 1; i >= 0; i--) {
     const e = explosions[i];
     e.t -= dt;
-    e.mesh.scale.setScalar(lerp(3.5, 0.6, e.t / 0.5) + Math.sin(e.t * 40) * 0.1);
-    e.mesh.material.opacity = e.t / 0.5 * 0.85;
+    if (e.isRing) {                                   // anillo de choque
+      const k = 1 - e.t / 0.45;
+      e.mesh.scale.setScalar(lerp(1, 14, k));
+      e.mesh.material.opacity = (1 - k) * 0.6;
+    } else {                                          // bola de fuego
+      e.mesh.scale.setScalar(lerp(3.5, 0.6, e.t / 0.5) + Math.sin(e.t * 40) * 0.1);
+      e.mesh.material.opacity = e.t / 0.5 * 0.85;
+    }
     if (e.t <= 0) { scene.remove(e.mesh); e.mesh.material.dispose(); explosions.splice(i, 1); }
+  }
+  for (let i = smokes.length - 1; i >= 0; i--) {      // humo ascendente
+    const s = smokes[i];
+    s.t -= dt;
+    s.sp.position.y += s.vy * dt;
+    s.sp.scale.multiplyScalar(1 + dt * 0.6);
+    s.sp.material.opacity = clamp(s.t / 1.5, 0, 1) * 0.5;
+    if (s.t <= 0) { scene.remove(s.sp); s.sp.material.dispose(); smokes.splice(i, 1); }
   }
 }
 
 /* --------------------------- S8) ARMAS FP ---------------------------- */
-/* Viewmodel: brazos con MANOS que sujetan el arma, renderizados en una
-   escena aparte (vmScene) sin clipping. ADS acerca el arma al centro,
-   el retroceso patea pitch/yaw, y la recarga anima bajar/levantar. */
+/* Viewmodel: brazos con MANOS/GUANTES articulados que sujetan cada arma,
+   renderizado en una escena aparte (vmScene) sin clipping. ADS acerca el
+   arma al centro, el retroceso patea pitch/yaw y la recarga anima. */
 const WEAPONS = {
   ar: {
     name: 'RIFLE AR-15 · 5.56', slot: 0, auto: true, rpm: 620, dmg: 26,
@@ -1424,25 +1938,29 @@ const WEAPONS = {
 };
 const gunState = {
   cur: 'ar', ammo: { ar: 30, smg: 35, sg: 6 }, res: { ar: 120, smg: 140, sg: 32 },
-  lastShot: 0, reloading: false, reloadStart: 0, trigger: false,
-  ads: false, adsT: 0, swapT: 0, swapUntil: 0,
+  lastShot: 0, reloading: false, reloadStart: 0,
+  adsT: 0, swapT: 0, swapUntil: 0,
 };
 const vmSway = { x: 0, y: 0, z: 0 };
 const recoil = { pitch: 0, yaw: 0, vmKick: 0 };
 
-/* --- Viewmodel raíz: HIJO de vmCamera → offsets relativos a la vista.
-   vmCamera se copia de la cámara del mundo cada frame (posición+rotación). */
+/* --- Viewmodel raíz: HIJO de vmCamera → offsets relativos a la vista. --- */
 const vmRoot = new THREE.Group();
 vmScene.add(vmCamera);
 vmCamera.add(vmRoot);
 
-const HAND_SKIN = new THREE.MeshStandardMaterial({ color: 0xd9a77e, roughness: 0.72 });
-const GLOVE_MAT = new THREE.MeshStandardMaterial({ color: 0x2b313a, roughness: 0.85 });
-const SLEEVE_MAT = new THREE.MeshStandardMaterial({ color: 0x43536b, roughness: 0.85 });
-const GUN_DARK = new THREE.MeshStandardMaterial({ color: 0x1a1e24, roughness: 0.55, metalness: 0.35 });
-const GUN_STEEL = new THREE.MeshStandardMaterial({ color: 0x3a4048, roughness: 0.45, metalness: 0.6 });
-const GUN_WOOD = new THREE.MeshStandardMaterial({ color: 0x6b4a2f, roughness: 0.8 });
-
+/* Materiales PBR diferenciados del arma: polímero, acero pavonado,
+   madera barnizada y goma de empuñadura. */
+const MAT = {
+  polymer: new THREE.MeshStandardMaterial({ color: 0x23272e, roughness: 0.62, metalness: 0.12 }),
+  steel:   new THREE.MeshStandardMaterial({ color: 0x3a4048, roughness: 0.42, metalness: 0.62 }),
+  darkSteel: new THREE.MeshStandardMaterial({ color: 0x191d22, roughness: 0.36, metalness: 0.72 }),
+  wood:    new THREE.MeshStandardMaterial({ color: 0x6b4a2f, roughness: 0.55, metalness: 0.05 }),
+  rubber:  new THREE.MeshStandardMaterial({ color: 0x14161a, roughness: 0.9,  metalness: 0.0 }),
+  glove:   new THREE.MeshStandardMaterial({ color: 0x2b313a, roughness: 0.85 }),
+  gloveHard: new THREE.MeshStandardMaterial({ color: 0x31394a, roughness: 0.5, metalness: 0.2 }),
+  sleeve:  new THREE.MeshStandardMaterial({ color: 0x43536b, roughness: 0.85 }),
+};
 const _box = (w, h, d, mat, x = 0, y = 0, z = 0) => {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
   m.position.set(x, y, z);
@@ -1455,125 +1973,122 @@ const _cyl = (r, len, mat, x = 0, y = 0, z = 0, seg = 10) => {
   return m;
 };
 
-/** Mano guanteada que agarra un punto: palma + dedos cerrados + pulgar. */
+/** Mano guanteada táctica: palma, nudillos reforzados, 4 dedos
+ *  articulados (2 falanges) y pulgar envolvente. */
 function makeHand() {
   const g = new THREE.Group();
-  g.add(_box(0.062, 0.05, 0.08, GLOVE_MAT, 0, 0, 0));           // palma
-  g.add(_box(0.05, 0.028, 0.03, GLOVE_MAT, 0, 0.02, 0.045));    // nudillos
-  for (let i = 0; i < 4; i++) {                                  // 4 dedos doblados
+  g.add(_box(0.062, 0.05, 0.08, MAT.glove, 0, 0, 0));            // palma
+  g.add(_box(0.05, 0.03, 0.034, MAT.gloveHard, 0, 0.024, 0.045)); // nudillos duros
+  for (let i = 0; i < 4; i++) {                                   // dedos con falanges
     const f = new THREE.Group();
     f.position.set(-0.021 + i * 0.014, 0.012, 0.028);
-    f.add(_box(0.011, 0.011, 0.03, GLOVE_MAT, 0, 0, 0.012));
-    f.add(_box(0.01, 0.01, 0.026, GLOVE_MAT, 0, -0.002, 0.036));
+    const ph1 = _box(0.011, 0.011, 0.03, MAT.glove, 0, 0, 0.012);
+    const j1 = new THREE.Group(); j1.position.set(0, 0, 0.022); j1.add(ph1);
+    const ph2 = _box(0.01, 0.01, 0.026, MAT.glove, 0, -0.002, 0.036);
+    const j2 = new THREE.Group(); j2.position.set(0, 0, 0.044); j2.add(ph2);
+    f.add(j1, j2);
     f.rotation.x = -0.9;
+    j1.rotation.x = -0.55; j2.rotation.x = -0.5;                 // agarre curvo
     g.add(f);
   }
-  const thumb = new THREE.Group();                                // pulgar envolvente
+  const thumb = new THREE.Group();                                 // pulgar envolvente
   thumb.position.set(0.03, 0.005, 0.02);
-  thumb.add(_box(0.013, 0.013, 0.032, GLOVE_MAT, 0, 0, 0.014));
-  thumb.add(_box(0.012, 0.012, 0.026, GLOVE_MAT, 0, 0.004, 0.038));
+  thumb.add(_box(0.013, 0.013, 0.032, MAT.glove, 0, 0, 0.014));
+  thumb.add(_box(0.012, 0.012, 0.026, MAT.glove, 0, 0.004, 0.038));
   thumb.rotation.set(0.35, -0.5, 0);
   g.add(thumb);
   return g;
 }
 
-/** Brazo (manga) desde la esquina inferior de la pantalla hasta la mano. */
+/** Manga (brazo) desde la esquina de pantalla hasta la muñeca:
+ *  tubo con pliegues transversales y puño reforzado. */
 function makeArm(len) {
   const g = new THREE.Group();
-  const arm = _box(0.075, 0.075, len, SLEEVE_MAT, 0, 0, -len / 2);
-  g.add(arm);
-  g.add(_box(0.082, 0.082, 0.022, GLOVE_MAT, 0, 0, -len + 0.012)); // puño de la manga
+  g.add(_box(0.075, 0.075, len, MAT.sleeve, 0, 0, -len / 2));
+  for (let i = 1; i < 4; i++) {                                   // pliegues/costuras
+    g.add(_box(0.08, 0.08, 0.012, MAT.glove, 0, 0, -len * i / 4));
+  }
+  g.add(_box(0.084, 0.084, 0.03, MAT.glove, 0, 0, -len + 0.014));  // puño de manga
   return g;
 }
 
-/** Rifle AR para el viewmodel (eje Z = adelante), con manos. */
+/** AR-15: cuerpo superior/inferior, guardamanos ventilado, cañón con
+ *  freno de boca, cargador curvo y alza + punto de mira. */
 function buildAR() {
   const g = new THREE.Group();
-  g.add(_box(0.05, 0.09, 0.5, GUN_DARK, 0, 0, 0.12));            // receiver
-  g.add(_cyl(0.016, 0.42, GUN_STEEL, 0, 0.005, 0.5));             // cañón
-  g.add(_cyl(0.024, 0.1, GUN_DARK, 0, 0.005, 0.75));              // bocacha
-  g.add(_box(0.044, 0.075, 0.26, GUN_WOOD, 0, -0.02, -0.28));     // culata
-  g.add(_box(0.04, 0.16, 0.09, GUN_DARK, 0, -0.12, 0.08));        // cargador curvo
-  g.add(_box(0.03, 0.09, 0.11, GUN_DARK, 0, -0.08, -0.14));       // empuñadura
-  g.add(_box(0.012, 0.05, 0.03, GUN_STEEL, 0, 0.07, 0.3));       // punto de mira
-  g.add(_box(0.024, 0.045, 0.06, GUN_STEEL, 0, 0.07, -0.05));     // mira trasera/rail
-  g.add(_box(0.03, 0.03, 0.34, GUN_DARK, 0.045, 0.01, 0.32));     // guardamanos
-  // Mano derecha en la empuñadura + mano izquierda en el guardamanos
-  const handR = makeHand();
-  handR.rotation.set(-0.25, 0.12, 0);
-  handR.position.set(0.02, -0.09, -0.12);
-  g.add(handR);
-  const handL = makeHand();
-  handL.rotation.set(-0.55, -1.15, 0.9);                          // agarra por debajo
-  handL.position.set(-0.045, -0.035, 0.3);
-  g.add(handL);
-  const armR = makeArm(0.34);                                      // manga derecha
-  armR.position.set(0.05, -0.15, -0.3);
-  armR.rotation.set(0.32, 0.1, -0.12);
-  g.add(armR);
-  const armL = makeArm(0.4);                                       // manga izquierda
-  armL.position.set(-0.06, -0.13, 0.16);
-  armL.rotation.set(0.45, -0.5, 0.42);
-  g.add(armL);
+  g.add(_box(0.05, 0.05, 0.34, MAT.polymer, 0, 0.032, 0.1));       // upper
+  g.add(_box(0.052, 0.05, 0.3, MAT.polymer, 0, -0.014, 0.08));     // lower
+  g.add(_cyl(0.016, 0.42, MAT.steel, 0, 0.022, 0.5, 12));          // cañón
+  g.add(_cyl(0.026, 0.07, MAT.darkSteel, 0, 0.022, 0.72, 12));     // freno de boca
+  for (let i = 0; i < 5; i++) {                                    // ranuras ventiladas
+    g.add(_box(0.056, 0.01, 0.028, MAT.darkSteel, 0, 0.03, 0.22 + i * 0.075));
+  }
+  g.add(_box(0.058, 0.058, 0.36, MAT.polymer, 0, 0.032, 0.32));    // guardamanos
+  g.add(_box(0.044, 0.075, 0.26, MAT.polymer, 0, -0.02, -0.28));   // culata
+  g.add(_box(0.04, 0.05, 0.075, MAT.polymer, 0, -0.055, -0.38));   // cantonera
+  const mag = new THREE.Group();                                    // cargador curvo
+  mag.position.set(0, -0.075, 0.075);
+  for (let i = 0; i < 3; i++) mag.add(_box(0.042, 0.05, 0.09, MAT.polymer, 0, -i * 0.04, -i * 0.012, 0));
+  mag.rotation.x = 0.12;
+  g.add(mag);
+  g.add(_box(0.032, 0.085, 0.1, MAT.rubber, 0, -0.075, -0.13));    // empuñadura goma
+  g.add(_box(0.012, 0.045, 0.026, MAT.steel, 0, 0.075, 0.42));     // punto de mira
+  g.add(_box(0.026, 0.04, 0.05, MAT.steel, 0, 0.07, -0.02));        // alza trasera
+  attachHands(g, { right: [0.02, -0.085, -0.13], left: [-0.046, -0.04, 0.3],
+                   leftRot: [-0.5, -1.15, 0.85] });
   return g;
 }
 
-/** SMG compacta con culata plegada y cargador largo. */
+/** SMG Vector: receptor inclinado, cargador largo en la empuñadura. */
 function buildSMG() {
   const g = new THREE.Group();
-  g.add(_box(0.052, 0.1, 0.34, GUN_DARK, 0, 0, 0.06));
-  g.add(_cyl(0.014, 0.2, GUN_STEEL, 0, 0.005, 0.32));
-  g.add(_box(0.038, 0.22, 0.07, GUN_DARK, 0, -0.16, 0.02));       // cargador largo
-  g.add(_box(0.03, 0.08, 0.1, GUN_DARK, 0, -0.07, -0.12));
-  g.add(_box(0.014, 0.045, 0.24, GUN_DARK, 0, 0.06, 0.1));        // rail corto
-  g.add(_box(0.04, 0.06, 0.16, GUN_DARK, 0, 0.01, -0.2));         // culata corta
-  g.add(_box(0.012, 0.04, 0.024, GUN_STEEL, 0, 0.06, 0.28));
-  const handR = makeHand();
-  handR.rotation.set(-0.25, 0.12, 0);
-  handR.position.set(0.02, -0.07, -0.1);
-  g.add(handR);
-  const handL = makeHand();
-  handL.rotation.set(-0.5, -1.2, 0.9);
-  handL.position.set(-0.04, -0.04, 0.24);
-  g.add(handL);
-  const armR = makeArm(0.32);
-  armR.position.set(0.05, -0.13, -0.26);
-  armR.rotation.set(0.3, 0.1, -0.12);
-  g.add(armR);
-  const armL = makeArm(0.36);
-  armL.position.set(-0.055, -0.12, 0.1);
-  armL.rotation.set(0.45, -0.5, 0.42);
-  g.add(armL);
+  g.add(_box(0.052, 0.09, 0.32, MAT.polymer, 0, 0.02, 0.06));      // receptor
+  g.add(_box(0.05, 0.03, 0.3, MAT.darkSteel, 0, 0.075, 0.06));     // riel superior
+  g.add(_cyl(0.014, 0.2, MAT.steel, 0, 0.02, 0.3, 10));             // cañón
+  g.add(_box(0.036, 0.24, 0.062, MAT.polymer, 0, -0.1, 0.02));      // cargador en empuñadura
+  g.add(_box(0.032, 0.08, 0.09, MAT.rubber, 0, -0.05, -0.1));      // empuñadura
+  g.add(_box(0.04, 0.05, 0.16, MAT.polymer, 0, 0.01, -0.18));      // culata corta
+  g.add(_box(0.012, 0.038, 0.022, MAT.steel, 0, 0.072, 0.28));     // mira
+  g.add(_box(0.03, 0.03, 0.12, MAT.polymer, 0, 0.032, 0.22));       // guardamanos
+  attachHands(g, { right: [0.02, -0.07, -0.1], left: [-0.04, -0.04, 0.22],
+                   leftRot: [-0.5, -1.2, 0.9] });
   return g;
 }
 
-/** Escopeta de corredera con cañón doble textura madera. */
+/** Escopeta M870: cañón + tubo de corredera, bomba de madera y culata. */
 function buildSG() {
   const g = new THREE.Group();
-  g.add(_box(0.052, 0.09, 0.4, GUN_DARK, 0, 0, 0.1));
-  g.add(_cyl(0.018, 0.46, GUN_STEEL, 0, 0.01, 0.48));
-  g.add(_cyl(0.02, 0.44, GUN_STEEL, -0.024, -0.012, 0.44));      // tubo corredera
-  g.add(_box(0.046, 0.08, 0.3, GUN_WOOD, 0, -0.02, -0.3));        // culata madera
-  g.add(_box(0.05, 0.07, 0.16, GUN_WOOD, 0, -0.045, 0.16));       // bomba/foren
-  g.add(_box(0.03, 0.08, 0.1, GUN_WOOD, 0, -0.075, -0.14));       // empuñadura
-  g.add(_box(0.012, 0.04, 0.03, GUN_STEEL, 0, 0.06, 0.55));
+  g.add(_box(0.052, 0.08, 0.4, MAT.steel, 0, 0.01, 0.1));          // receiver
+  g.add(_cyl(0.018, 0.46, MAT.darkSteel, 0, 0.026, 0.48, 12));      // cañón
+  g.add(_cyl(0.02, 0.44, MAT.steel, -0.024, -0.006, 0.44, 12));     // tubo corredera
+  g.add(_box(0.05, 0.065, 0.3, MAT.wood, 0, -0.02, -0.3));          // culata madera
+  g.add(_box(0.052, 0.075, 0.16, MAT.wood, 0, -0.045, 0.16));       // bomba/foren
+  g.add(_box(0.032, 0.08, 0.1, MAT.wood, 0, -0.07, -0.14));         // empuñadura
+  g.add(_box(0.012, 0.035, 0.026, MAT.steel, 0, 0.06, 0.55));      // mira
+  attachHands(g, { right: [0.02, -0.088, -0.11], left: [-0.03, -0.062, 0.17],
+                   leftRot: [-0.45, -1.15, 0.75] });
+  return g;
+}
+
+/** Coloca manos y brazos en el arma: derecha en la empuñadura,
+ *  izquierda en guardamanos/bomba. Posiciones por arma (sin flotar). */
+function attachHands(g, { right, left, leftRot = [-0.5, -1.15, 0.85] }) {
   const handR = makeHand();
   handR.rotation.set(-0.25, 0.12, 0);
-  handR.position.set(0.02, -0.085, -0.11);
+  handR.position.set(...right);
   g.add(handR);
-  const handL = makeHand();                                       // mano en la bomba
-  handL.rotation.set(-0.45, -1.15, 0.75);
-  handL.position.set(-0.03, -0.06, 0.17);
+  const handL = makeHand();
+  handL.rotation.set(...leftRot);
+  handL.position.set(...left);
   g.add(handL);
-  const armR = makeArm(0.34);
-  armR.position.set(0.05, -0.14, -0.26);
-  armR.rotation.set(0.32, 0.1, -0.12);
+  const armR = makeArm(0.34);                       // manga derecha
+  armR.position.set(right[0] + 0.03, right[1] - 0.05, right[2] - 0.17);
+  armR.rotation.set(0.3, 0.1, -0.12);
   g.add(armR);
-  const armL = makeArm(0.4);
-  armL.position.set(-0.06, -0.15, -0.02);
-  armL.rotation.set(0.4, -0.35, 0.38);
+  const armL = makeArm(0.4);                        // manga izquierda
+  armL.position.set(left[0] - 0.015, left[1] - 0.08, left[2] - 0.14);
+  armL.rotation.set(0.45, -0.5, 0.42);
   g.add(armL);
-  return g;
 }
 
 /* Construye los tres viewmodels y deja visible solo el actual */
@@ -1585,16 +2100,16 @@ for (const k in vmBuilds) {
 }
 vmBuilds.ar.visible = true;
 
-/* Fogonazo del viewmodel (en la punta del cañón de cada arma) */
+/* Fogonazo del viewmodel + LUZ puntual breve en el mundo */
 const flashMat = new THREE.SpriteMaterial({ map: flashTex, color: 0xffcf9e, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
 const flashSprite = new THREE.Sprite(flashMat);
 flashSprite.scale.set(0.4, 0.4, 1);
 vmRoot.add(flashSprite);
+const flashLight = new THREE.PointLight(0xffb46a, 0, 14, 2);
+scene.add(flashLight);
+const flashPos = { ar: 0.74, smg: 0.42, sg: 0.73 };
 
-/* Posición del fogonazo según el arma activa (punta del cañón en Z) */
-const flashPos = { ar: 0.72, smg: 0.42, sg: 0.71 };
-
-/* --- Chispas y decals de impacto (mundo) --- */
+/* --- Chispas físicas con gravedad y rebote en el suelo --- */
 const sparks = [];
 const sparkGeo = new THREE.BufferGeometry();
 sparkGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3 * 300), 3));
@@ -1616,6 +2131,7 @@ function emitSparks(pos, normal, count = 12, force = 3.4) {
   }
 }
 
+/* --- Decals de impacto --- */
 const decalPool = [];
 const decalMat = new THREE.MeshBasicMaterial({ map: decalTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, color: 0x1a1a1a });
 const MAX_DECALS = 40;
@@ -1669,14 +2185,17 @@ raycaster.far = 400;
 function shoot(now) {
   const W = WEAPONS[gunState.cur];
   if (gunState.reloading || gunState.ammo[gunState.cur] <= 0) {
-    if (gunState.ammo[gunState.cur] <= 0 && now - gunState.lastShot > 350) { Snd.dry(); gunState.lastShot = now; showHint('Sin munición — R para recargar'); }
+    if (gunState.ammo[gunState.cur] <= 0 && now - gunState.lastShot > 350) {
+      Snd.dry(); gunState.lastShot = now;
+      showHint('Sin munición — R para recargar');
+    }
     return;
   }
   if (now - gunState.lastShot < 60 / W.rpm * 1000) return;
   gunState.lastShot = now;
   gunState.ammo[gunState.cur]--;
 
-  const spread = gunState.ads ? W.spreadAds : W.spreadHip;
+  const spread = (input.ads ? W.spreadAds : W.spreadHip) * (player.crouch ? 0.75 : 1);
   const pellets = W.pellets ?? 1;
   const muzzleWorld = _v1.copy(camera.position)
     .addScaledVector(camera.getWorldDirection(_v2), 0.6);
@@ -1690,7 +2209,6 @@ function shoot(now) {
       const nrm = hit.face ? hit.face.normal.clone().transformDirection(hit.object.matrixWorld) : new THREE.Vector3(0, 1, 0);
       emitSparks(hit.point, nrm, 6);
       placeDecal(hit.point, nrm);
-      // ¿Golpeó a un bot? (el mesh lleva userData.bot)
       const bot = hit.object.userData.bot || botFromMesh(hit.object);
       if (bot) {
         const isHead = hit.object === bot.body.skull;
@@ -1701,12 +2219,14 @@ function shoot(now) {
       }
     }
   }
-  // Retroceso: cámara + viewmodel + fogonazo + audio
-  recoil.pitch += W.recoil * (gunState.ads ? 0.6 : 1);
+  // Retroceso: cámara + viewmodel + fogonazo + luz + audio
+  recoil.pitch += W.recoil * (input.ads ? 0.6 : 1);
   recoil.yaw += rand(-1, 1) * W.recoil * 0.35;
   recoil.vmKick = Math.min(recoil.vmKick + 0.5, 1);
   flashMat.opacity = 1;
   flashSprite.position.set(0, -0.01, flashPos[gunState.cur]);
+  flashLight.position.copy(camera.position).addScaledVector(camera.getWorldDirection(_v3), 1.2);
+  flashLight.intensity = 2.4;
   Snd.shot(gunState.cur === 'sg' ? 'shotgun' : gunState.cur === 'smg' ? 'smg' : 'ar');
 }
 
@@ -1735,10 +2255,11 @@ function switchWeapon(which) {
   const key = typeof which === 'string' ? which : ['ar', 'smg', 'sg'][which];
   if (key === gunState.cur || gunState.swapUntil > performance.now()) return;
   gunState.reloading = false;
+  gunState._clickA = false;
   document.getElementById('reload').style.display = 'none';
   gunState.cur = key;
   for (const k in vmBuilds) vmBuilds[k].visible = k === key;
-  gunState.swapUntil = performance.now() + 300;       // animación de sacar arma
+  gunState.swapUntil = performance.now() + 300;
   gunState.swapT = 0.3;
   Snd.swap();
   hudWeapon();
@@ -1747,18 +2268,13 @@ function switchWeapon(which) {
 /** Actualiza el viewmodel: ADS, sway por ratón, bob al andar, retroceso. */
 function updateViewModel(dt) {
   const W = WEAPONS[gunState.cur];
-  const vm = vmBuilds[gunState.cur];
-  // ADS: interpolación de posición y FOV
-  gunState.adsT = lerp(gunState.adsT, input.ads && !gunState.reloading ? 1 : 0, 1 - Math.pow(0.0001, dt));
   const adsK = smoothstep(0, 1, gunState.adsT);
-  const basePos = { x: 0.17, y: -0.21, z: -0.35 };
+  const basePos = { x: 0.17, y: -0.21, z: 0.35 };
   const bob = player.bobAmp * (1 - adsK * 0.85);
   const bobX = Math.cos(player.bobPhase) * 0.008 * bob;
   const bobY = Math.sin(player.bobPhase * 2) * 0.006 * bob;
-  // Recarga: arma baja y sube
   const rT = gunState.reloading ? clamp((performance.now() - gunState.reloadStart) / (W.reload * 1000), 0, 1) : 0;
   const reloadDip = gunState.reloading ? Math.sin(rT * Math.PI) * 0.16 : 0;
-  // Cambio de arma: entra desde abajo
   const swapDip = gunState.swapT > 0 ? (gunState.swapT / 0.3) * 0.3 : 0;
   vmRoot.position.set(
     lerp(basePos.x, W.adsPos.x + 0.02, adsK) + bobX,
@@ -1771,16 +2287,14 @@ function updateViewModel(dt) {
     vmSway.z * 0.5 + bobX * 2
   );
   recoil.vmKick *= Math.pow(0.0001, dt);
-  // FOV de la cámara al apuntar
-  camera.fov = lerp(70, W.adsFov, adsK);
+  camera.fov = lerp(BASE_FOV, W.adsFov, adsK);
   camera.updateProjectionMatrix();
-  // Sway del arma según movimiento del ratón (inercia)
   vmSway.x = lerp(vmSway.x, 0, 1 - Math.pow(0.001, dt));
   vmSway.y = lerp(vmSway.y, 0, 1 - Math.pow(0.001, dt));
   vmSway.z = lerp(vmSway.z, 0, 1 - Math.pow(0.001, dt));
   if (gunState.swapT > 0) gunState.swapT = Math.max(0, gunState.swapT - dt);
-  // Fogonazo decae
   flashMat.opacity *= Math.pow(0.00005, dt);
+  flashLight.intensity *= Math.pow(0.00001, dt);       // luz de disparo decae
 }
 
 /* --------------------------- S9) HUD --------------------------------- */
@@ -1802,16 +2316,15 @@ function toast(txt, ms = 1600) {
   toast._t = setTimeout(() => t.classList.remove('show'), ms);
 }
 
-/* Números de daño flotantes (divs HTML animados sobre el punto 3D). */
+/* Números de daño flotantes (proyección correcta con matrixWorld). */
 const dmgNums = [];
 function spawnDamageNumber(worldPos, amount, isHead) {
-  camera.matrixWorld;
-  _v1.copy(worldPos).project(camera);               // a espacio de pantalla
+  camera.updateMatrixWorld();                        // BUGFIX: matriz actualizada
+  _v1.copy(worldPos).project(camera);
   if (_v1.z > 1) return;
   const x = (_v1.x * 0.5 + 0.5) * window.innerWidth;
   const y = (-_v1.y * 0.5 + 0.5) * window.innerHeight;
   const el = document.createElement('div');
-  el.className = 'dmgnum' + (isHead ? ' hs' : '');
   el.textContent = isHead ? amount + '!' : String(amount);
   el.style.cssText = `position:fixed;left:${x}px;top:${y}px;color:${isHead ? '#ff5a3c' : '#fff'};` +
     `font:700 16px ui-monospace,monospace;text-shadow:0 1px 3px #000;z-index:7;pointer-events:none;`;
@@ -1875,18 +2388,31 @@ function hudDamage() {
   $('dmgVig').style.opacity = '1';
   setTimeout(() => { $('dmgVig').style.opacity = '0'; }, 120);
 }
+function hudBoost() {
+  const row = $('boostRow');
+  row.classList.toggle('on', player.boost > 0);
+  $('boostFill').style.width = clamp(player.boost * 4, 0, 100) + '%';   // 25 s
+  $('boostNum').textContent = Math.ceil(player.boost);
+}
 function hudDeath(by) {
   $('deathBy').textContent = `Eliminado por ${by}`;
   $('death').classList.add('show');
-  Snd.hurt();
 }
 function hudRespawn() {
   $('death').classList.remove('show');
   hudDamage();
 }
-function addScore() { /* proxy para futuras estadísticas */ }
+function hudZoneState(state) {
+  const z = $('zone');
+  z.className = state;
+  const ph = zone.phases[Math.min(zone.phase, zone.phases.length - 1)];
+  if (state === 'warn') z.textContent = `ZONA ESTABLE · SIGUIENTE CIERRE EN ${ph.hold}s`;
+  else if (state === 'closing') z.textContent = `⚠ LA ZONA SE CIERRA · ${ph.r} m`;
+  else if (state === 'out') z.textContent = `FUERA DE LA ZONA · ${ph?.dps ?? 2} DaÑO/S`;
+}
+hudZoneState('warn');
 
-/* Brújula: construir marcas una vez y deslizar según el yaw */
+/* Brújula: marcas deslizantes según el yaw. */
 function buildCompass() {
   const strip = $('compassStrip');
   const CARD = { 0: 'N', 45: 'NE', 90: 'E', 135: 'SE', 180: 'S', 225: 'SO', 270: 'O', 315: 'NO' };
@@ -1905,8 +2431,7 @@ function buildCompass() {
       strip.appendChild(lab);
     }
   }
-  // Copia envolvente para el scroll continuo
-  for (let deg = -360; deg < 0; deg += 15) {
+  for (let deg = -360; deg < 0; deg += 15) {          // copia envolvente
     const d360 = ((deg % 360) + 360) % 360;
     const tick = document.createElement('div');
     tick.className = 'ctick';
@@ -1926,39 +2451,172 @@ function updateCompass() {
   $('compassStrip').style.transform = `translateX(${130 - deg * pxPerDeg}px)`;
 }
 
-/* --------------------------- CONTROLES ------------------------------- */
-const overlay = $('overlay');
-overlay.addEventListener('click', () => { Snd.init(); renderer.domElement.requestPointerLock(); });
-renderer.domElement.addEventListener('click', () => { Snd.init(); renderer.domElement.requestPointerLock(); });
+/* --- Minimapa táctico (canvas 2D): terreno, zona, bots, ítems, jugador --- */
+const mm = $('minimap').getContext('2d');
+function drawMinimap() {
+  const W = 296, half = W / 2, scale = half / MAP.half;   // 296 px = mapa completo
+  mm.clearRect(0, 0, W, W);
+  // Fondo con degradado radial (alturas simuladas por anillos)
+  const g = mm.createRadialGradient(half, half, 10, half, half, half);
+  g.addColorStop(0, 'rgba(70,100,50,0.35)');
+  g.addColorStop(0.75, 'rgba(70,95,60,0.22)');
+  g.addColorStop(1, 'rgba(60,80,90,0.3)');
+  mm.fillStyle = g;
+  mm.fillRect(0, 0, W, W);
+  // Círculo de la zona actual y siguiente
+  mm.strokeStyle = 'rgba(120,180,255,0.95)';
+  mm.lineWidth = 2;
+  mm.beginPath(); mm.arc(half + zone.cx * scale, half + zone.cz * scale, zone.r * scale, 0, 7); mm.stroke();
+  if (zone.inShrink) {
+    mm.strokeStyle = 'rgba(255,210,120,0.85)';
+    mm.setLineDash([4, 3]);
+    mm.beginPath(); mm.arc(half + zone.nextCx * scale, half + zone.nextCz * scale, zone.nextR * scale, 0, 7); mm.stroke();
+    mm.setLineDash([]);
+  }
+  // Ítems (puntitos ámbar)
+  mm.fillStyle = 'rgba(255,205,120,0.8)';
+  for (const it of items) {
+    if (it.respawnAt !== Infinity && it.respawnAt < performance.now()) continue;
+    mm.fillRect(half + it.obj.position.x * scale - 1, half + it.obj.position.z * scale - 1, 2.4, 2.4);
+  }
+  // Bots vivos (rojo) — solo si están a < 120 m (realismo táctico)
+  mm.fillStyle = '#ff7a5c';
+  for (const b of bots) {
+    if (!b.alive) continue;
+    if (Math.hypot(b.pos.x - player.pos.x, b.pos.z - player.pos.z) > 120) continue;
+    mm.beginPath();
+    mm.arc(half + b.pos.x * scale, half + b.pos.z * scale, 3.4, 0, 7);
+    mm.fill();
+  }
+  // Jugador: triángulo orientado según yaw
+  const px = half + player.pos.x * scale, pz = half + player.pos.z * scale;
+  mm.save();
+  mm.translate(px, pz);
+  mm.rotate(player.yaw + Math.PI);
+  mm.fillStyle = '#eef6ff';
+  mm.beginPath();
+  mm.moveTo(0, -6.4); mm.lineTo(4.6, 5); mm.lineTo(0, 2.6); mm.lineTo(-4.6, 5);
+  mm.closePath();
+  mm.fill();
+  mm.restore();
+  // Marco y cruz central sutil
+  mm.strokeStyle = 'rgba(255,255,255,0.14)';
+  mm.lineWidth = 1;
+  mm.beginPath();
+  mm.moveTo(half, 0); mm.lineTo(half, W); mm.moveTo(0, half); mm.lineTo(W, half);
+  mm.stroke();
+}
 
+/* ------------------- S10) ENTRADA HÍBRIDA + AJUSTES ------------------ */
+const overlay = $('overlay');
+const input = { fwd: 0, side: 0, sprint: false, jump: false, crouch: false, fire: false, ads: false };
+const pressed = new Set();
+const settings = { sens: 1.0, vol: 0.5, touch: IS_TOUCH, grass: true };
+
+/* Estado de entrada: 'lock' (Pointer Lock) o 'drag' (arrastre/táctil). */
+let inputMode = 'none';                              // none → lock → drag
+function enterGame() {
+  Snd.init();
+  overlay.classList.add('hidden');
+  $('btnPauseT').classList.add('on');
+  // Modo por defecto: arrastre (funciona en cualquier entorno). Si el
+  // Pointer Lock llega a activarse, el evento pointerlockchange promociona
+  // el modo a 'lock'. Así un rechazo del lock NUNCA bloquea el juego.
+  if (inputMode === 'none') {
+    inputMode = 'drag';
+    $('lockState').textContent = 'ARRASTRE';
+    applyTouchVisibility();
+  }
+  // Intenta Pointer Lock de forma segura (iPad/iframes pueden rechazarlo)
+  try {
+    const lockPromise = renderer.domElement.requestPointerLock();
+    if (lockPromise && lockPromise.catch) lockPromise.catch(() => {});
+  } catch (e) { /* sin Pointer Lock disponible */ }
+}
+overlay.addEventListener('click', enterGame);
+renderer.domElement.addEventListener('click', () => {
+  if (inputMode === 'none') enterGame();
+  else if (inputMode === 'drag') Snd.init();
+});
 document.addEventListener('pointerlockchange', () => {
   const locked = document.pointerLockElement === renderer.domElement;
-  overlay.classList.toggle('hidden', locked);
-  $('lockState').textContent = locked ? 'BLOQUEADO' : 'LIBRE';
+  if (locked) { inputMode = 'lock'; $('lockState').textContent = 'RATÓN'; }
+  else if (inputMode === 'lock') {
+    // Perdió el lock (Esc) → pausa con overlay visible
+    inputMode = 'none';
+    $('lockState').textContent = 'LIBRE';
+    overlay.classList.remove('hidden');
+    resetInputState();
+  }
+  applyTouchVisibility();
 });
 
+/* Ratón: lock (movementX) o drag (posición absoluta, para escritorio sin lock). */
+let dragging = false, lastDragX = 0, lastDragY = 0;
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  if (inputMode === 'drag' && e.pointerType === 'mouse') {
+    dragging = true; lastDragX = e.clientX; lastDragY = e.clientY;
+  }
+});
+window.addEventListener('pointerup', () => { dragging = false; });
 document.addEventListener('mousemove', (e) => {
-  if (document.pointerLockElement !== renderer.domElement || !player.alive) return;
-  // Filtra picos gigantes de movementX/Y (glitches de transición del lock
-  // o eventos sintéticos): un usuario real nunca mueve 200 px por evento.
-  if (Math.abs(e.movementX) > 200 || Math.abs(e.movementY) > 200) return;
-  const s = 0.0023;
-  player.yaw -= e.movementX * s;
-  player.pitch = clamp(player.pitch - e.movementY * s, -1.35, 1.35);
-  vmSway.y = clamp(vmSway.y + e.movementX * 0.00016, -0.05, 0.05);
-  vmSway.x = clamp(vmSway.x + e.movementY * 0.00012, -0.05, 0.05);
-  vmSway.z = clamp(vmSway.z - e.movementX * 0.0001, -0.04, 0.04);
+  if (!player.alive) return;
+  const sens = settings.sens;
+  if (inputMode === 'lock') {
+    if (document.pointerLockElement !== renderer.domElement) return;
+    if (Math.abs(e.movementX) > 200 || Math.abs(e.movementY) > 200) return;  // glitch de transición
+    const s = 0.0023 * sens;
+    player.yaw -= e.movementX * s;
+    player.pitch = clamp(player.pitch - e.movementY * s, -1.35, 1.35);
+    vmSway.y = clamp(vmSway.y + e.movementX * 0.00016, -0.05, 0.05);
+    vmSway.x = clamp(vmSway.x + e.movementY * 0.00012, -0.05, 0.05);
+    vmSway.z = clamp(vmSway.z - e.movementX * 0.0001, -0.04, 0.04);
+  } else if (inputMode === 'drag' && dragging) {      // modo escritorio sin lock
+    const dx = e.clientX - lastDragX, dy = e.clientY - lastDragY;
+    lastDragX = e.clientX; lastDragY = e.clientY;
+    const s = 0.0032 * sens;
+    player.yaw -= dx * s;
+    player.pitch = clamp(player.pitch - dy * s, -1.35, 1.35);
+    vmSway.y = clamp(vmSway.y + dx * 0.00016, -0.05, 0.05);
+    vmSway.x = clamp(vmSway.x + dy * 0.00012, -0.05, 0.05);
+  }
 });
 
+/* Botones del ratón: dispara (izq.) y ADS (der.) en ambos modos. */
+document.addEventListener('mousedown', (e) => {
+  if (inputMode === 'none' || overlay && !overlay.classList.contains('hidden')) return;
+  if (inputMode === 'drag' && e.target !== renderer.domElement) return;
+  if (e.button === 0) input.fire = true;
+  if (e.button === 2) { input.ads = true; Snd.zoom(); }
+});
+document.addEventListener('mouseup', (e) => {
+  if (e.button === 0) input.fire = false;
+  if (e.button === 2) input.ads = false;
+});
+document.addEventListener('contextmenu', (e) => e.preventDefault());
+
+/** Limpieza total del estado de entrada (foco perdido / pausa). */
+function resetInputState() {
+  input.fire = false; input.ads = false; input.jump = false; input.sprint = false;
+  pressed.clear();
+  input.fwd = 0; input.side = 0;
+  touchMove.x = 0; touchMove.y = 0;
+  touchFwd = 0; touchSide = 0;
+  dragging = false;
+}
+window.addEventListener('blur', resetInputState);
+document.addEventListener('visibilitychange', () => { if (document.hidden) resetInputState(); });
+
+/* --- Teclado --- */
 function applyKey(code, down) {
   down ? pressed.add(code) : pressed.delete(code);
-  input.fwd = ((pressed.has('KeyW') || pressed.has('ArrowUp')) ? 1 : 0)
-            - ((pressed.has('KeyS') || pressed.has('ArrowDown')) ? 1 : 0);
-  input.side = ((pressed.has('KeyD') || pressed.has('ArrowRight')) ? 1 : 0)
-             - ((pressed.has('KeyA') || pressed.has('ArrowLeft')) ? 1 : 0);
-  input.sprint = pressed.has('ShiftLeft') || pressed.has('ShiftRight');
-  input.jump = pressed.has('Space');
-  input.crouch = pressed.has('KeyC');
+  input.fwd = ((pressed.has('KeyW') || pressed.has('ArrowUp') || touchFwd > 0.1 ? 1 : 0) - (pressed.has('KeyS') || pressed.has('ArrowDown') || touchFwd < -0.1 ? 1 : 0))
+       || touchFwd || 0;
+  input.side = ((pressed.has('KeyD') || pressed.has('ArrowRight') || touchSide > 0.1 ? 1 : 0) - (pressed.has('KeyA') || pressed.has('ArrowLeft') || touchSide < -0.1 ? 1 : 0))
+       || touchSide || 0;
+  input.sprint = pressed.has('ShiftLeft') || pressed.has('ShiftRight') || touchSprint;
+  input.jump = pressed.has('Space') || touchJump;
+  input.crouch = pressed.has('KeyC') || touchCrouch;
   player.crouch = input.crouch;
   if (!down) return;
   if (code === 'KeyR') startReload();
@@ -1967,6 +2625,7 @@ function applyKey(code, down) {
   if (code === 'Digit2') switchWeapon(1);
   if (code === 'Digit3') switchWeapon(2);
   if (code === 'Tab') { buildScoreTable(); $('score').classList.add('show'); }
+  if (code === 'Escape') { overlay.classList.remove('hidden'); resetInputState(); }
 }
 document.addEventListener('keydown', (e) => {
   if (e.repeat) return;
@@ -1978,38 +2637,156 @@ document.addEventListener('keyup', (e) => {
   if (e.code === 'Tab') $('score').classList.remove('show');
 });
 
-document.addEventListener('mousedown', (e) => {
-  if (document.pointerLockElement !== renderer.domElement) return;
-  if (e.button === 0) { input.fire = true; }
-  if (e.button === 2) { input.ads = true; Snd.zoom(); }
-});
-document.addEventListener('mouseup', (e) => {
-  if (e.button === 0) input.fire = false;
-  if (e.button === 2) input.ads = false;
-});
-document.addEventListener('contextmenu', (e) => e.preventDefault());
+/* Rueda del ratón: cambia de arma */
+window.addEventListener('wheel', (e) => {
+  if (inputMode === 'none') return;
+  const order = ['ar', 'smg', 'sg'];
+  const idx = (order.indexOf(gunState.cur) + (e.deltaY > 0 ? 1 : -1) + 3) % 3;
+  switchWeapon(order[idx]);
+}, { passive: true });
 
-/* --------------------------- S10) BUCLE PRINCIPAL -------------------- */
-/* El render es en DOS pases: mundo (con niebla) + viewmodel encima
-   (limpia el buffer de profundidad para no clipear con la geometría). */
-Object.assign(window.__DBG, { camera, gunState, WEAPONS,
+/* --- Controles táctiles virtuales --- */
+let touchFwd = 0, touchSide = 0, touchSprint = false, touchJump = false, touchCrouch = false;
+const touchMove = { x: 0, y: 0 };
+const touchUI = $('touchUI');
+function applyTouchVisibility() {
+  touchUI.classList.toggle('on', settings.touch && inputMode !== 'none');
+}
+/* Joystick izquierdo: movimiento con base/nub dibujados. */
+const stickZone = $('stickZone'), stickBase = $('stickBase'), stickNub = $('stickNub');
+let stickId = null, stickCenter = { x: 0, y: 0 };
+stickZone.addEventListener('pointerdown', (e) => {
+  stickId = e.pointerId;
+  stickCenter = { x: e.clientX, y: e.clientY };
+  stickBase.style.display = stickNub.style.display = 'block';
+  stickBase.style.left = (e.clientX - 59) + 'px';
+  stickBase.style.top = (e.clientY - 59) + 'px';
+  stickNub.style.left = (e.clientX - 26) + 'px';
+  stickNub.style.top = (e.clientY - 26) + 'px';
+  stickZone.setPointerCapture(e.pointerId);
+});
+stickZone.addEventListener('pointermove', (e) => {
+  if (e.pointerId !== stickId) return;
+  const dx = e.clientX - stickCenter.x, dy = e.clientY - stickCenter.y;
+  const len = Math.hypot(dx, dy), max = 52;
+  const k = len > max ? max / len : 1;
+  stickNub.style.left = (stickCenter.x + dx * k - 26) + 'px';
+  stickNub.style.top = (stickCenter.y + dy * k - 26) + 'px';
+  const nx = clamp(dx / max, -1, 1), ny = clamp(dy / max, -1, 1);
+  touchFwd = -ny; touchSide = nx;
+  touchSprint = Math.hypot(nx, ny) > 0.92;            // empuja al fondo = sprint
+});
+const stickEnd = (e) => {
+  if (e.pointerId !== stickId) return;
+  stickId = null;
+  stickBase.style.display = stickNub.style.display = 'none';
+  touchFwd = touchSide = 0; touchSprint = false;
+  input.fwd = 0; input.side = 0;
+};
+stickZone.addEventListener('pointerup', stickEnd);
+stickZone.addEventListener('pointercancel', stickEnd);
+
+/* Zona derecha: arrastre = mirar (táctil, equivalente al drag de ratón). */
+const lookZone = $('lookZone');
+let lookId = null, lookLast = { x: 0, y: 0 };
+lookZone.addEventListener('pointerdown', (e) => {
+  lookId = e.pointerId;
+  lookLast = { x: e.clientX, y: e.clientY };
+  lookZone.setPointerCapture(e.pointerId);
+});
+lookZone.addEventListener('pointermove', (e) => {
+  if (e.pointerId !== lookId || !player.alive) return;
+  const dx = e.clientX - lookLast.x, dy = e.clientY - lookLast.y;
+  lookLast = { x: e.clientX, y: e.clientY };
+  const s = 0.006 * settings.sens;
+  player.yaw -= dx * s;
+  player.pitch = clamp(player.pitch - dy * s, -1.35, 1.35);
+  vmSway.y = clamp(vmSway.y + dx * 0.00016, -0.05, 0.05);
+  vmSway.x = clamp(vmSway.x + dy * 0.00012, -0.05, 0.05);
+});
+const lookEnd = (e) => { if (e.pointerId === lookId) lookId = null; };
+lookZone.addEventListener('pointerup', lookEnd);
+lookZone.addEventListener('pointercancel', lookEnd);
+
+/* Botones táctiles: disparar mantiene, el resto alterna/una vez. */
+function bindTouchBtn(id, down, up) {
+  const el = $(id);
+  el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.classList.add('held'); down(); });
+  const end = (e) => { e.preventDefault(); el.classList.remove('held'); if (up) up(); };
+  el.addEventListener('pointerup', end);
+  el.addEventListener('pointercancel', end);
+}
+bindTouchBtn('btnFire', () => { input.fire = true; }, () => { input.fire = false; });
+bindTouchBtn('btnAds', () => { input.ads = !input.ads; Snd.zoom(); });
+bindTouchBtn('btnJump', () => { touchJump = true; setTimeout(() => touchJump = false, 120); });
+bindTouchBtn('btnCrouch', () => { touchCrouch = !touchCrouch; player.crouch = touchCrouch; });
+bindTouchBtn('btnReload', () => startReload());
+bindTouchBtn('btnSwap', () => {
+  const order = ['ar', 'smg', 'sg'];
+  switchWeapon(order[(order.indexOf(gunState.cur) + 1) % 3]);
+});
+bindTouchBtn('btnNade', () => throwNade());
+
+/* --- Ajustes (sensibilidad, volumen, táctil, hierba) + pausa --- */
+$('setSens').addEventListener('input', (e) => {
+  settings.sens = +e.target.value;
+  $('setSensVal').textContent = settings.sens.toFixed(1);
+});
+$('setVol').addEventListener('input', (e) => {
+  settings.vol = +e.target.value / 100;
+  $('setVolVal').textContent = e.target.value;
+  Snd.setVolume(settings.vol);
+});
+$('setTouch').addEventListener('change', (e) => {
+  settings.touch = e.target.checked;
+  applyTouchVisibility();
+});
+$('setGrass').addEventListener('change', (e) => {
+  settings.grass = e.target.checked;
+  grassGeo.visible = settings.grass;
+});
+$('btnTouchT').addEventListener('click', (e) => {
+  e.stopPropagation();
+  settings.touch = !settings.touch;
+  $('setTouch').checked = settings.touch;
+  applyTouchVisibility();
+});
+$('btnPauseT').addEventListener('click', (e) => {
+  e.stopPropagation();
+  overlay.classList.remove('hidden');
+  if (document.pointerLockElement) document.exitPointerLock();
+  resetInputState();
+});
+if (IS_TOUCH) { settings.touch = true; $('setTouch').checked = true; }
+
+/* --------------------------- S11) BUCLE PRINCIPAL -------------------- */
+Object.assign(window.__DBG, {
+  camera, gunState, WEAPONS, zone, settings, input,
   damagePlayer: (d) => damagePlayer(d, null),
   damageBot: (b, d, h) => damageBot(b, d, h),
-  terrainHeight, killBot: (b) => killBot(b) });     // hook ampliado (pruebas)
+  terrainHeight, killBot: (b) => killBot(b),
+  throwNade, startReload, switchWeapon, enterGame,
+  inputMode: { get: () => inputMode },
+});                                                   // hook ampliado (pruebas)
+
+/* El render es en DOS pases: mundo + viewmodel encima (limpia depth).
+   En modo test (window.__TEST__) se salta el render para poder avanzar
+   el juego a velocidad de CPU en entornos headless sin GPU real. */
 function renderTwoPass() {
+  if (window.__TEST__) return;
   renderer.clear();
   renderer.render(scene, camera);
   renderer.clearDepth();
   renderer.render(vmScene, vmCamera);
 }
 
-/* Pickup de ítems al pasar cerca (con aviso y efecto). */
+/** Pickup de ítems al pasar cerca + gestión unificada de respawn. */
 function updateItems(dt, now) {
   for (let i = items.length - 1; i >= 0; i--) {
     const it = items[i];
-    if (it.taken > 0) {                              // respawning
-      if (now > it.taken) {
-        it.taken = 0;
+    if (it.respawnAt !== Infinity) {                // recogido: espera respawn
+      if (now > it.respawnAt) {
+        it.respawnAt = Infinity;
         it.obj.visible = true;
       }
       continue;
@@ -2021,9 +2798,13 @@ function updateItems(dt, now) {
     const d = Math.hypot(player.pos.x - it.obj.position.x, player.pos.z - it.obj.position.z);
     if (d < 1.1 && Math.abs(player.pos.y - it.obj.position.y) < 2) {
       if (pickupItem(it)) {
-        removeItem(it);
-        items.splice(i, 1);
-        scheduleRespawn(it.type, it.obj.position.x, it.obj.position.z);
+        if (it.oneShot) {                            // drop de bot: desaparece
+          removeItemVisual(it);
+          items.splice(i, 1);
+        } else {                                     // fijo: reaparece a 30 s
+          it.obj.visible = false;
+          it.respawnAt = now + 30000;
+        }
       }
     }
   }
@@ -2040,46 +2821,56 @@ function pickupItem(it) {
     msg = 'Munición repuesta';
   }
   else if (def.nades) { player.nades += def.nades; msg = `+${def.nades} granadas`; }
-  else if (def.boost) { player.hp = Math.min(100, player.hp + def.boost); msg = `+${def.boost} energía`; }
-  if (msg) { toast(msg); Snd.pickup(); hudDamage(); hudWeapon(); return true; }
+  else if (def.boost) { player.boost = 25; msg = '⚡ Energía: +velocidad y regeneración'; Snd.boostUp(); }
+  if (msg) { toast(msg); Snd.pickup(); hudDamage(); hudWeapon(); if (def.boost) hudBoost(); return true; }
   return false;
 }
-const respawnQueue = [];
-function scheduleRespawn(type, x, z) {
-  respawnQueue.push({ type, x, z, at: performance.now() + 30000 });
+
+/* ----------------- HOOK DE PRUEBAS (paso manual del bucle) -------------
+   El cuerpo del frame vive en stepGame(now); animate() solo lo invoca con
+   el timestamp del rAF. En entornos sin rAF real (headless) se puede
+   avanzar el juego con window.__step(16) = un frame de 16 ms. */
+let last = performance.now();
+let _rafId = 0;
+function animate(now) {
+  _rafId = requestAnimationFrame(animate);
+  stepGame(now);
 }
-function processRespawns(now) {
-  for (let i = respawnQueue.length - 1; i >= 0; i--) {
-    if (now > respawnQueue[i].at) {
-      const r = respawnQueue[i];
-      spawnItem(r.type, r.x, r.z);
-      respawnQueue.splice(i, 1);
-    }
+/* En modo test se congela el bucle automático: el juego avanza SOLO con
+   window.__step(n, dt) (reloj virtual determinista, sin GPU ni rAF). */
+function setTestMode(on) {
+  window.__TEST__ = on;
+  if (on) {
+    if (_rafId) cancelAnimationFrame(_rafId);
+    _rafId = 0;
+  } else if (!_rafId) {
+    last = performance.now();
+    _rafId = requestAnimationFrame(animate);
   }
 }
-
-let last = performance.now();
-function animate(now) {
-  requestAnimationFrame(animate);
-  const dt = clamp((now - last) / 1000, 0, 0.05);    // delta en segundos
+window.__setTest = setTestMode;
+function stepGame(now) {
+  const dt = clamp((now - last) / 1000, 0, 0.05);    // delta con clamp anti-pausa
   last = now;
-  const locked = document.pointerLockElement === renderer.domElement;
+  const active = inputMode !== 'none';
+  const playing = active && player.alive;
 
-  if (player.alive) {
-    if (locked) updatePlayer(dt);
-    if (locked && input.fire) {
+  if (playing) {
+    updatePlayer(dt);
+    if (input.fire) {
       const W = WEAPONS[gunState.cur];
       shoot(now);
-      if (!W.auto) input.fire = false;              // semiauto: un disparo por clic
+      if (!W.auto) input.fire = false;               // semiauto: un disparo por clic
     }
-    if (gunState.reloading) {                        // progreso de recarga
+    if (gunState.reloading) {                        // progreso de recarga en 3 tiempos
       const W = WEAPONS[gunState.cur];
       const t = clamp((now - gunState.reloadStart) / (W.reload * 1000), 0, 1);
       $('reloadFill').style.width = (t * 100).toFixed(0) + '%';
-      if (t > 0.55 && !gunState._clickA) { gunState._clickA = true; Snd.reloadB(); }
+      if (t > 0.3 && !gunState._clickA) { gunState._clickA = true; Snd.reloadB(); }   // cargador dentro
+      if (t > 0.8 && !gunState._clickB) { gunState._clickB = true; Snd.reloadC(); }  // cierre/corredera
       if (t >= 1) {
         gunState.reloading = false;
-        gunState._clickA = false;
+        gunState._clickA = gunState._clickB = false;
         const need = W.mag - gunState.ammo[gunState.cur];
         const give = Math.min(need, gunState.res[gunState.cur]);
         gunState.ammo[gunState.cur] += give;
@@ -2092,27 +2883,31 @@ function animate(now) {
   } else {                                           // muerte → respawn
     const left = (player.respawnAt - now) / 1000;
     $('deathCount').textContent = Math.max(0, left).toFixed(1);
-    if (now > player.respawnAt) respawnPlayer();
+    if (!player.alive && now > player.respawnAt) respawnPlayer();
+    else if (!player.alive) { /* cuenta atrás visible */ }
   }
+
+  // Zona BR (siempre corre: también en pausa congelaría mejor, pero simple)
+  if (active) updateZone(dt, now);
 
   // Entidades
   updateNades(dt);
   updateExplosions(dt);
   updateItems(dt, now);
-  processRespawns(now);
   for (const b of bots) updateBotAI(b, dt, now);
 
-  // Cámara + viewmodel
+  // BUGFIX: retroceso aplicado y decaydo ANTES de actualizar la cámara y
+  // el viewmodel → sin retraso de un fotograma entre mira, arma y cámara.
+  player.pitch = clamp(player.pitch - recoil.pitch, -1.35, 1.35);
+  player.yaw += recoil.yaw;
+  recoil.pitch = lerp(recoil.pitch, 0, 1 - Math.pow(0.0001, dt));
+  recoil.yaw = lerp(recoil.yaw, 0, 1 - Math.pow(0.0001, dt));
+
+  // Cámara + viewmodel (ya con el retroceso aplicado)
   updateCameraFP(dt);
   updateViewModel(dt);
 
-  // Retroceso de cámara (decae y lo aplica el pitch)
-  player.pitch = clamp(player.pitch - recoil.pitch, -1.35, 1.35);
-  recoil.pitch = lerp(recoil.pitch, 0, 1 - Math.pow(0.0001, dt));
-  player.yaw += recoil.yaw;
-  recoil.yaw = lerp(recoil.yaw, 0, 1 - Math.pow(0.0001, dt));
-
-  // Chispas
+  // Chispas físicas: gravedad + rebote en el suelo
   const sp = sparkGeo.attributes.position.array;
   let anyAlive = false;
   for (let i = 0; i < sparks.length; i++) {
@@ -2121,6 +2916,12 @@ function animate(now) {
       s.life -= dt;
       s.vel.y -= 9.8 * dt;
       s.pos.addScaledVector(s.vel, dt);
+      const gy = terrainHeight(s.pos.x, s.pos.z) + 0.02;
+      if (s.pos.y < gy) {                            // rebote amortiguado
+        s.pos.y = gy;
+        s.vel.y *= -0.4;
+        s.vel.x *= 0.7; s.vel.z *= 0.7;
+      }
       sp[i * 3] = s.pos.x; sp[i * 3 + 1] = s.pos.y; sp[i * 3 + 2] = s.pos.z;
       anyAlive = true;
     } else sp[i * 3 + 1] = -999;
@@ -2143,12 +2944,9 @@ function animate(now) {
     if (hmT <= 0) $('hitmarker').classList.remove('show');
   }
   updateDamageNumbers(dt);
+  updateClouds(dt);                                  // TODAS las nubes se reciclan
 
-  // Nubes a la deriva
-  for (const c of clouds) c.s.position.x += c.speed * dt;
-  if (clouds.length && clouds[0].s.position.x > 700) clouds[0].s.position.x = -700;
-
-  // Sol sigue al jugador (frustum de sombras nítido y compacto)
+  // Sol sigue al jugador (frustum de sombras compacto)
   sun.target.position.copy(player.pos);
   sun.position.copy(player.pos).addScaledVector(SUN_DIR, 160);
 
@@ -2158,11 +2956,6 @@ function animate(now) {
     $('fps').textContent = Math.round(frames / fpsTime);
     frames = 0; fpsTime = 0;
   }
-  // Hierba: recolocar el anillo alrededor del jugador cada ~4 s
-  if (now > (animate._grassNext || 0)) {
-    animate._grassNext = now + 4000;
-    updateGrassRing();
-  }
   $('posTxt').textContent = `${player.pos.x.toFixed(0)}, ${player.pos.z.toFixed(0)}`;
   $('botsAlive').textContent = String(bots.filter(b => b.alive).length);
   $('kills').textContent = player.kills;
@@ -2171,7 +2964,24 @@ function animate(now) {
   $('ammoRes').textContent = String(gunState.res[gunState.cur]);
   $('nadesN').textContent = player.nades;
   updateCompass();
+  if (frames % 10 === 0) drawMinimap();               // minimapa a ~6 Hz
   $('crosshair').classList.toggle('hidden', gunState.adsT > 0.6);
+
+  // Hierba: recolocar el anillo alrededor del jugador cada ~4 s
+  if (settings.grass && now > (animate._grassNext || 0)) {
+    animate._grassNext = now + 4000;
+    updateGrassRing();
+  }
+
+  // Estado textual de la zona (transiciones)
+  const dZone = Math.hypot(player.pos.x - zone.cx, player.pos.z - zone.cz);
+  if (dZone > zone.r && player.alive) hudZoneState('out');
+  else if (zone.inShrink) hudZoneState('closing');
+  else if ($('zone').className === 'out') hudZoneState('warn');
+
+  // ADS: interpolación exponencial estándar (converge en ~0.2 s)
+  const adsTarget = input.ads && !gunState.reloading ? 1 : 0;
+  gunState.adsT += (adsTarget - gunState.adsT) * clamp(dt * 14, 0, 1);
 
   renderTwoPass();
 }
@@ -2185,6 +2995,11 @@ window.addEventListener('resize', () => {
   vmCamera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
+
+/* Pruebas: avanza N frames manualmente (headless sin rAF). */
+window.__step = (n = 1, dtMs = 16) => {
+  for (let i = 0; i < n; i++) stepGame(last + dtMs);
+};
 </script>
 </body>
 </html>
