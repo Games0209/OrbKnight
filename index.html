@@ -140,6 +140,18 @@
     padding:8px 18px;font-size:13px;cursor:pointer}
   #btnProvisional:hover{background:#2a3348}
 
+  #chipsActivos{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:520px}
+  .chip{display:inline-flex;align-items:center;gap:5px;background:#232a3a;border:1px solid #39435a;
+    border-radius:14px;padding:4px 11px;font-size:11px;color:#c3cede;white-space:nowrap}
+  .chip.ok{color:#69f0ae;border-color:#2e7d32}
+  .chip.malo{color:#ff8a80;border-color:#b71c1c;cursor:pointer}
+  .chip.malo:hover{background:#3a2530}
+  #btnJugar{display:none;background:#69f0ae;color:#0b2213;font-weight:800;font-size:16px;
+    padding:12px 44px;border-radius:24px;border:none;cursor:pointer;letter-spacing:.1em}
+  #btnJugar:hover{filter:brightness(1.1)}
+  #btnJugar.ver{display:inline-block}
+  .filaCarga{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap}
+
   #fin{position:fixed;inset:0;z-index:15;display:flex;align-items:center;justify-content:center;
     background:rgba(4,6,10,.72);padding:20px}
   #fin.oculto{display:none}
@@ -205,6 +217,7 @@
     <div class="soloTeclado">Ratón — apuntar · <kbd>Clic izq.</kbd> — disparar energía</div>
     <div class="soloTeclado"><kbd>Clic der.</kbd> / <kbd>Q</kbd> — lanzar Orbe de Captura</div>
     <div class="soloTeclado"><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> — criatura activa · <kbd>P</kbd> pausa · <kbd>M</kbd> sonido</div>
+    <div><kbd>T</kbd> — índices del tileset (depuración)</div>
     <div class="triangulo">
       <span class="ic" data-icono="fuego" style="color:#ff7043"></span><span class="flecha">×2 ▸</span>
       <span class="ic" data-icono="planta" style="color:#66bb6a"></span><span class="flecha">×2 ▸</span>
@@ -254,16 +267,21 @@
   <div class="caja">
     <h1>SOUL<span>CAPTURE</span></h1>
     <p class="sub">Prototipo de RPG de acción con captura de criaturas</p>
-    <p id="estadoCarga">Buscando el sprite sheet…</p>
-    <label class="botonArchivo">Elegir sprite sheet (PNG / JPG)
-      <input type="file" id="entradaArchivo" accept="image/png,image/jpeg,image/webp">
-    </label>
-    <p class="pista">En GitHub Pages (o cualquier servidor web) la imagen <code>explorer_2k.png</code>
-      se carga sola junto a este archivo.<br>
-      También puedes arrastrarla a esta ventana o elegirla con el botón; si abres el HTML
-      como archivo local (file://) el navegador puede bloquear la lectura por ruta:
-      usa entonces el botón o un servidor local.</p>
-    <button id="btnProvisional">Probar con sprite provisional</button>
+    <p id="estadoCarga">Buscando las imágenes junto al HTML…</p>
+    <div id="chipsActivos"></div>
+    <button id="btnJugar">JUGAR</button>
+    <div class="filaCarga">
+      <label class="botonArchivo">Elegir imagen (PNG / JPG)
+        <input type="file" id="entradaArchivo" accept="image/png,image/jpeg,image/webp">
+      </label>
+      <button id="btnProvisional">Sprites provisionales</button>
+    </div>
+    <p class="pista">Desde GitHub Pages o un servidor se cargan solas: <code>explorer_2k.png</code>,
+      <code>criatura_fuego.jpg</code>, <code>criatura_agua.jpg</code>, <code>criatura_planta.jpg</code>,
+      <code>criatura_sombra.jpg</code> y <code>tileset_mazmorra.jpg</code>.<br>
+      ¿Falta alguna o quieres probar una imagen nueva al instante? Elígela con el botón (se detecta
+      sola; también puedes pulsar su chip rojo) o arrástrala aquí. Si abres el HTML en local
+      (file://) el navegador puede bloquear la lectura por ruta: usa el botón.</p>
   </div>
 </div>
 
@@ -291,17 +309,19 @@ const angleTo = (x1, y1, x2, y2) => Math.atan2(y2 - y1, x2 - x1);
 /* =====================================================================
    1. Configuración
 ===================================================================== */
-const COLS = 4, ROWS = 4;                 // cuadrícula del sprite sheet
+const COLS = 4, ROWS = 4;                 // cuadrícula del explorador (se usa en ACTIVOS)
 const DUR_ATAQUE = 0.34, DUR_DANO = 0.5;  // duración de las animaciones (s)
 const UMBRAL_DURO = 185;   // d euclídea al magenta (255,0,255) para borrar sin condiciones
 const UMBRAL_HALO = 235;  // rango extra si el pixel sigue siendo rosa intenso
 
-const SALA = { w: 1920, h: 1280, muro: 50 };
+const SALA = { w: 1920, h: 1280, muro: 92, tile: 80 };   // sala de 24 × 16 casillas
 const ANCLAS = [
   { x: 280, y: 220 }, { x: 960, y: 170 }, { x: 1640, y: 220 }, { x: 180, y: 640 },
   { x: 1740, y: 640 }, { x: 280, y: 1060 }, { x: 960, y: 1110 }, { x: 1640, y: 1060 }
 ];
-const obstaculos = [
+/* Colisiones reales de obstáculos: si hay tileset, DungeonRoom sustituye esta
+   lista por cajas y cristales con sprite y orden de profundidad. */
+let obstaculos = [
   { x: 430, y: 340, r: 54 }, { x: 960, y: 300, r: 50 }, { x: 1490, y: 340, r: 54 },
   { x: 430, y: 940, r: 54 }, { x: 960, y: 980, r: 50 }, { x: 1490, y: 940, r: 54 }
 ];
@@ -310,9 +330,10 @@ const ELEMENTOS = {
   neutral: { nombre: 'Neutral', color: '#90a4ae', oscuro: '#546e7a', proy: '#4dd0e1' },
   fuego:   { nombre: 'Fuego',   color: '#ff7043', oscuro: '#bf360c', proy: '#ff8a50' },
   agua:    { nombre: 'Agua',    color: '#42a5f5', oscuro: '#1565c0', proy: '#64b5f6' },
-  planta:  { nombre: 'Planta',  color: '#66bb6a', oscuro: '#2e7d32', proy: '#81c784' }
+  planta:  { nombre: 'Planta',  color: '#66bb6a', oscuro: '#2e7d32', proy: '#81c784' },
+  sombra:  { nombre: 'Sombra',  color: '#b03a48', oscuro: '#5c1622', proy: '#d25f6d' }
 };
-/* Fuego > Planta > Agua > Fuego */
+/* Fuego > Planta > Agua > Fuego · neutral y sombra hacen y reciben daño ×1 */
 const VENTAJA = { fuego: 'planta', planta: 'agua', agua: 'fuego' };
 function mult(atk, def) {
   if (atk === def) return 0.75;
@@ -327,13 +348,23 @@ const ANIM = {
   attack: { fila: 2, fps: 12 },
   hurt:   { fila: 3, fps: 8 }
 };
-const NOMBRES = { fuego: 'Ascua', agua: 'Gota', planta: 'Brote' };
+/* Animaciones de las criaturas (hojas de 6 columnas × 4 filas):
+   fila 0 = idle · 1 = caminar/correr · 2 = ataque elemental · 3 = daño/aturdimiento */
+const ANIM_CRIATURA = {
+  idle:   { fila: 0, fps: 6 },
+  run:    { fila: 1, fps: 10 },
+  attack: { fila: 2, fps: 13 },
+  hurt:   { fila: 3, fps: 11 }
+};
+const DUR_CRIATURA = { attack: 0.4, hurt: 0.42 };
+const NOMBRES = { fuego: 'Ascua', agua: 'Gota', planta: 'Brote', sombra: 'Sombra' };
 
 const ICONOS_SVG = {
   fuego: '<svg viewBox="0 0 24 24"><path d="M12 2C10 6 6 8.5 6 13a6 6 0 0 0 12 0c0-2.2-.9-3.8-2-5.4-.8 1.9-1.7 2.6-2.8 2.7C14 7.6 13.6 4.6 12 2Z" fill="currentColor"/></svg>',
   agua: '<svg viewBox="0 0 24 24"><path d="M12 2C12 2 5.5 10 5.5 14.5a6.5 6.5 0 0 0 13 0C18.5 10 12 2 12 2Z" fill="currentColor"/></svg>',
   planta: '<svg viewBox="0 0 24 24"><path d="M20 4C10 4 4 10 4 20c10 0 16-6 16-16Z" fill="currentColor"/><path d="M5 19C8.5 13.5 12 10 18 6" stroke="rgba(0,0,0,.35)" stroke-width="1.6" fill="none"/></svg>',
-  neutral: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="currentColor"/></svg>'
+  neutral: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="currentColor"/></svg>',
+  sombra: '<svg viewBox="0 0 24 24"><path d="M12 3C7 8 4 10.5 4 14.5a8 8 0 0 0 16 0C20 10.5 17 8 12 3Zm0 15.5a3.6 3.6 0 0 1-3.6-3.6c0-1.9 1.7-3.2 3.6-5.3 1.9 2.1 3.6 3.4 3.6 5.3a3.6 3.6 0 0 1-3.6 3.6Z" fill="currentColor"/></svg>'
 };
 
 /* =====================================================================
@@ -356,6 +387,10 @@ redimensionar();
 ===================================================================== */
 const sprite = { hoja: null, fw: 0, fh: 0 };
 let spriteListo = false;
+let activos = {};           // id → { canvas, fw, fh } de cada imagen cargada y limpia
+let salaObj = null;         // DungeonRoom cuando hay tileset; si no, sala procedural
+let verTiles = false;       // depuración: rejilla e índices del tileset (tecla T)
+let activoPendiente = null;  // id fijado al pulsar un chip rojo
 
 const jugador = {
   x: SALA.w / 2, y: SALA.h / 2, r: 19, vel: 272,
@@ -443,9 +478,167 @@ habitacion.width = SALA.w; habitacion.height = SALA.h;
 })();
 
 /* =====================================================================
-   5. Sprite sheet: carga, limpieza de fondo magenta y sprite provisional
+   4b. DungeonRoom: sala de mazmorra construida con el tileset
+   (si el tileset no se carga, la sala procedural de arriba hace de respaldo)
 ===================================================================== */
-function limpiarSprite(img) {
+/* Recortes del tileset, rejilla de 10 columnas × 6 filas. Cada entrada es
+   [fila, col]. ¿Un recorte queda corrido o quieres otro bloque? Pulsa T en
+   partida: se dibuja el tileset con su rejilla e índices "fila,col", y cambias
+   aquí la pareja que corresponda. */
+const RECORTE = {
+  suelo:        [[0,0],[0,1],[0,2],[0,3],[0,5],[1,0],[5,0],[5,1],[5,2]],
+  sueloGrieta:  [[1,1],[1,2],[1,3],[1,4],[1,5],[1,9],[2,2],[2,3],[2,4]],
+  sueloDetalle: [[2,0],[2,1],[2,9],[3,0],[3,4],[3,8],[3,9]],
+  muroFrente:   [[0,4],[0,6],[0,7],[0,8],[3,1],[3,2],[3,3],[3,6],[3,7]],
+  muroTop:      [[2,5],[2,6],[2,7],[2,8],[3,5],[0,9],[1,6]],
+  antorcha:     [[2,3],[2,5]],
+  caja:         [[4,0],[4,1],[4,2],[4,3],[4,4],[4,5],[4,6],[4,7],[4,8],[4,9]],
+  cristal:      [[5,3],[5,4],[5,5],[5,6],[5,7],[5,8],[5,9]]
+};
+
+class DungeonRoom {
+  constructor(canvasTileset) {
+    this.hoja = canvasTileset;
+    this.cols = 10; this.filas = 6;                  // rejilla del tileset
+    this.NC = Math.round(SALA.w / SALA.tile);        // 24 casillas de ancho
+    this.NF = Math.round(SALA.h / SALA.tile);        // 16 casillas de alto
+    this.obstaculos = [];
+    this.construir();
+    obstaculos = this.obstaculos;   // colisión real para jugador, criaturas y proyectiles
+  }
+  // recorte (sx, sy, sw, sh) de una celda del tileset — fácil de ajustar
+  tile(f, c) {
+    const cw = this.hoja.width / this.cols, ch = this.hoja.height / this.filas;
+    const sx = Math.round(c * cw), sy = Math.round(f * ch);
+    return { sx, sy, sw: Math.round((c + 1) * cw) - sx, sh: Math.round((f + 1) * ch) - sy };
+  }
+  // dibuja un bloque del pool en la casilla indicada; variedad determinista por posición
+  casilla(g, pool, px, py, tam, oscurecer) {
+    const h = ((px * 73856093) ^ (py * 19349663)) >>> 0;
+    const [f, c] = pool[h % pool.length];
+    const r = this.tile(f, c);
+    g.save();
+    g.translate(px + tam / 2, py + tam / 2);
+    if (h & 1) g.scale(-1, 1);   // volteo sutil para que no se repita igual
+    g.imageSmoothingEnabled = false;
+    g.drawImage(this.hoja, r.sx, r.sy, r.sw, r.sh, -tam / 2, -tam / 2, tam, tam);
+    if (oscurecer) {
+      g.fillStyle = 'rgba(6,8,14,' + oscurecer + ')';
+      g.fillRect(-tam / 2, -tam / 2, tam, tam);
+    }
+    g.restore();
+  }
+  construir() {
+    const T = SALA.tile;
+    this.lienzo = document.createElement('canvas');
+    this.lienzo.width = SALA.w; this.lienzo.height = SALA.h;
+    const g = this.lienzo.getContext('2d');
+    // base oscura: juntas entre los bloques
+    g.fillStyle = '#14171f'; g.fillRect(0, 0, SALA.w, SALA.h);
+    // suelo interior de piedra, con variantes (plano / grietas / detalles)
+    for (let fy = 2; fy < this.NF; fy++)
+      for (let fx = 1; fx < this.NC - 1; fx++) {
+        const h = ((fx * 2654435761) ^ (fy * 40503)) >>> 0;
+        const pool = h % 100 < 60 ? RECORTE.suelo
+                   : h % 100 < 85 ? RECORTE.sueloGrieta : RECORTE.sueloDetalle;
+        this.casilla(g, pool, fx * T, fy * T, T, 0);
+      }
+    // muro norte: banda superior (vista desde arriba) + cara frontal de ladrillo
+    for (let fx = 0; fx < this.NC; fx++) {
+      this.casilla(g, RECORTE.muroTop, fx * T, 0, T, 0.28);
+      const conAntorcha = (fx === 3 || fx === 12 || fx === 21);
+      this.casilla(g, conAntorcha ? RECORTE.antorcha : RECORTE.muroFrente, fx * T, T, T, 0);
+    }
+    // muros laterales (cara superior) y esquinas
+    for (let fy = 2; fy < this.NF; fy++) {
+      this.casilla(g, RECORTE.muroTop, 0, fy * T, T, 0.22);
+      this.casilla(g, RECORTE.muroTop, (this.NC - 1) * T, fy * T, T, 0.22);
+    }
+    this.casilla(g, RECORTE.muroTop, 0, T, T, 0.15);
+    this.casilla(g, RECORTE.muroTop, (this.NC - 1) * T, T, T, 0.15);
+    // franja del muro sur: se dibuja POR ENCIMA de las entidades (profundidad)
+    this.muroSur = document.createElement('canvas');
+    this.muroSur.width = SALA.w; this.muroSur.height = T;
+    const gs = this.muroSur.getContext('2d');
+    for (let fx = 0; fx < this.NC; fx++) this.casilla(gs, RECORTE.muroFrente, fx * T, 0, T, 0);
+    gs.fillStyle = 'rgba(0,0,0,0.45)'; gs.fillRect(0, 0, SALA.w, 10);
+    // runa central decorativa
+    g.strokeStyle = 'rgba(77,208,225,0.12)'; g.lineWidth = 6;
+    g.beginPath(); g.arc(SALA.w / 2, SALA.h / 2, 170, 0, TAU); g.stroke();
+    g.beginPath(); g.arc(SALA.w / 2, SALA.h / 2, 120, 0, TAU); g.stroke();
+    // resplandor cálido de las antorchas del muro norte
+    for (const fx of [3, 12, 21]) {
+      const gx = fx * T + T / 2, gy = T + T / 2;
+      const rg = g.createRadialGradient(gx, gy, 10, gx, gy, 170);
+      rg.addColorStop(0, 'rgba(255,170,80,0.16)');
+      rg.addColorStop(1, 'rgba(255,170,80,0)');
+      g.fillStyle = rg;
+      g.fillRect(gx - 170, gy - 170, 340, 340);
+    }
+    // motas de desgaste sobre el suelo
+    for (let i = 0; i < 500; i++) {
+      g.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,0.02)' : 'rgba(0,0,0,0.08)';
+      g.fillRect(rand(2 * T, SALA.w - 2 * T), rand(2 * T, SALA.h - 2 * T), rand(2, 5), rand(2, 5));
+    }
+    // obstáculos interiores (cajas y cristales) con colisión y profundidad
+    const plan = [
+      { t: 4, c: 4, tipo: 'caja' },     { t: 19, c: 11, tipo: 'caja' },
+      { t: 11, c: 3, tipo: 'caja' },    { t: 15, c: 4, tipo: 'cristal' },
+      { t: 4, c: 12, tipo: 'cristal' }, { t: 11, c: 12, tipo: 'cristal' },
+      { t: 17, c: 8, tipo: 'cristal' }
+    ];
+    for (const p of plan) {
+      const pool = p.tipo === 'caja' ? RECORTE.caja : RECORTE.cristal;
+      const [f, c] = pool[Math.floor(Math.random() * pool.length)];
+      this.obstaculos.push({
+        x: p.t * T + T / 2, y: p.c * T + T / 2,
+        r: p.tipo === 'caja' ? 30 : 33,
+        rec: this.tile(f, c), tipo: p.tipo
+      });
+    }
+  }
+  dibujar(ctx) { ctx.drawImage(this.lienzo, 0, 0); }
+  dibujarMuroSur(ctx) { ctx.drawImage(this.muroSur, 0, SALA.h - SALA.tile); }
+}
+
+/* Obstáculo con sprite (solo con tileset): se ordena por Y con las entidades */
+function dibujarObstaculo(ob) {
+  const sp = activos.mazmorra;
+  if (!sp) return;
+  const ancho = ob.tipo === 'caja' ? 74 : 84;
+  ctx.fillStyle = 'rgba(0,0,0,0.30)';
+  ctx.beginPath();
+  ctx.ellipse(ob.x, ob.y + 15, ancho * 0.34, ancho * 0.12, 0, 0, TAU);
+  ctx.fill();
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(sp.canvas, ob.rec.sx, ob.rec.sy, ob.rec.sw, ob.rec.sh,
+    ob.x - ancho / 2, ob.y + 15 - ancho * 0.92, ancho, ancho);
+}
+
+/* =====================================================================
+   5. Carga de imágenes: limpieza del magenta, multi-asset y respaldo
+===================================================================== */
+/* Imágenes del juego: rutas candidatas (relativas al HTML) y cuadrícula
+   real de cada una. El explorador es imprescindible (si no está, se usa el
+   sprite provisional); criaturas y mazmorra tienen respaldo dibujado a mano. */
+const ACTIVOS = [
+  { id: 'explorador', etiqueta: 'Explorador', cols: 4, filas: 4,
+    rutas: ['explorer_2k.png', '390254771_1797127596413128.jpeg', 'explorer_2k.jpg', 'explorer.png'] },
+  { id: 'fuego', etiqueta: 'Criatura Fuego', cols: 6, filas: 4,
+    rutas: ['criatura_fuego.jpg', 'criatura_fuego.png', '5905438_1797135081233245.jpeg'] },
+  { id: 'agua', etiqueta: 'Criatura Agua', cols: 6, filas: 4,
+    rutas: ['criatura_agua.jpg', 'criatura_agua.png', '497804071_1797135084428739.jpeg'] },
+  { id: 'planta', etiqueta: 'Criatura Planta', cols: 6, filas: 4,
+    rutas: ['criatura_planta.jpg', 'criatura_planta.png', '395932949_1797135085703700.jpeg'] },
+  { id: 'sombra', etiqueta: 'Élite Sombra', cols: 6, filas: 4,
+    rutas: ['criatura_sombra.jpg', 'criatura_sombra.png', '29487896_1797135087191905.jpeg'] },
+  { id: 'mazmorra', etiqueta: 'Mazmorra', cols: 10, filas: 6,
+    rutas: ['tileset_mazmorra.jpg', 'tileset_mazmorra.png', '1017728429_1797135083097315.jpeg', 'tileset.png'] }
+];
+
+/* Vuelve transparentes los píxeles cercanos al magenta #FF00FF en un canvas
+   temporal (con margen anti-halo para JPEG) */
+function limpiarMagenta(img) {
   const an = img.width, al = img.height;
   if (an < 4 || al < 4) throw new Error('imagen demasiado pequeña');
   const c = document.createElement('canvas');
@@ -463,52 +656,156 @@ function limpiarSprite(img) {
     if (d2 < t1 || (d2 < t2 && p[i] > 165 && p[i + 2] > 140 && p[i + 1] < 95)) p[i + 3] = 0;
   }
   g.putImageData(datos, 0, 0);
-  sprite.hoja = c;
-  sprite.fw = Math.floor(an / COLS);
-  sprite.fh = Math.floor(al / ROWS);
+  return c;
 }
 
-function usarSprite(img, nombre) {
-  limpiarSprite(img);
-  estadoCarga(`Sprite listo: ${nombre} (${img.width}×${img.height}, fotogramas de ${sprite.fw}×${sprite.fh})`);
-  iniciarPartida();
+function usarActivo(A, canvasLimpio) {
+  activos[A.id] = {
+    canvas: canvasLimpio,
+    fw: Math.floor(canvasLimpio.width / A.cols),
+    fh: Math.floor(canvasLimpio.height / A.filas)
+  };
+  if (A.id === 'explorador') {
+    sprite.hoja = canvasLimpio;
+    sprite.fw = activos[A.id].fw; sprite.fh = activos[A.id].fh;
+  }
+  if (A.id === 'mazmorra') salaObj = new DungeonRoom(canvasLimpio);
 }
 
+/* Adivina a qué activo pertenece una imagen elegida a mano: por su nombre de
+   archivo y, si no casa, por su forma y color dominante */
+function clasificarImagen(img, nombre) {
+  const n = (nombre || '').toLowerCase();
+  if (/fuego|fire|ascua|fox|zorro/.test(n)) return 'fuego';
+  if (/agua|water|tort|turtle|gota/.test(n)) return 'agua';
+  if (/planta|plant|brote|sprout|hoja|leaf/.test(n)) return 'planta';
+  if (/sombra|shadow|elite|jefe|boss|demon/.test(n)) return 'sombra';
+  if (/tile|mazmo|dungeon|suelo|piso|pared|wall/.test(n)) return 'mazmorra';
+  if (/explor|adventur|heroe|knight/.test(n)) return 'explorador';
+  if (img.width === img.height && img.width >= 1000) return 'explorador';   // hoja 4×4 cuadrada
+  try {
+    // color medio de los píxeles no magenta
+    const c = document.createElement('canvas'); c.width = 64; c.height = 36;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(img, 0, 0, 64, 36);
+    const d = g.getImageData(0, 0, 64, 36).data;
+    let r = 0, gr = 0, b = 0, npx = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i] > 180 && d[i + 2] > 180 && d[i + 1] < 110) continue;
+      r += d[i]; gr += d[i + 1]; b += d[i + 2]; npx++;
+    }
+    if (!npx) return 'mazmorra';
+    r /= npx; gr /= npx; b /= npx;
+    const mx = Math.max(r, gr, b), mn = Math.min(r, gr, b);
+    if (mx - mn < 45) return 'mazmorra';                    // gris piedra → tileset
+    if (mx === r) return r > 165 ? 'fuego' : 'sombra';      // rojizo: claro = fuego, oscuro = sombra
+    if (mx === b) return 'agua';
+    return 'planta';
+  } catch (err) { return 'explorador'; }
+}
+
+function crearChips() {
+  const cont = $('chipsActivos');
+  cont.innerHTML = '';
+  for (const A of ACTIVOS) {
+    const el = document.createElement('span');
+    el.className = 'chip';
+    el.id = 'chip-' + A.id;
+    el.textContent = A.etiqueta + ' …';
+    cont.appendChild(el);
+  }
+}
+function actualizarChip(A, ok, textoExtra) {
+  const el = $('chip-' + A.id);
+  if (!el) return;
+  el.className = 'chip ' + (ok ? 'ok' : 'malo');
+  el.textContent = A.etiqueta + (ok ? ' ✓' : ' ✗') + (textoExtra || '');
+  el.onclick = ok ? null : () => {   // pulsa el chip rojo para elegir esa imagen
+    activoPendiente = A.id;
+    $('entradaArchivo').click();
+  };
+}
+
+function activosCompletos() {
+  return ACTIVOS.every(A => activos[A.id]);
+}
+/* Comienza la partida si el explorador está listo; con 'forzar' arranca aunque
+   falten criaturas o tileset (usan los respaldos dibujados a mano) */
+function quizasEmpezar(forzar) {
+  if (spriteListo || !activos.explorador) return;
+  if (activosCompletos() || forzar) iniciarPartida();
+  else $('btnJugar').classList.add('ver');
+}
+
+/* Carga todas las imágenes probando sus rutas en orden */
+function cargarTodos() {
+  let pendientes = ACTIVOS.length;
+  for (const A of ACTIVOS) {
+    let i = 0;
+    (function siguiente() {
+      if (i >= A.rutas.length) {
+        actualizarChip(A, false);
+        if (--pendientes === 0) asentado();
+        return;
+      }
+      const ruta = A.rutas[i++];
+      const img = new Image();
+      img.onload = () => {
+        try {
+          usarActivo(A, limpiarMagenta(img));
+          actualizarChip(A, true);
+        } catch (err) {
+          actualizarChip(A, false);   // file:// bloquea getImageData
+        }
+        if (--pendientes === 0) asentado();
+      };
+      img.onerror = siguiente;
+      img.src = ruta;
+    })();
+  }
+}
+
+/* Rutas agotadas: arranca solo si está todo, o deja elegir lo que falte */
+function asentado() {
+  if (!activos.explorador) {
+    estadoCarga('Falta el explorador: elige su imagen con el botón (o su chip rojo) o usa sprites provisionales.', true);
+    return;
+  }
+  if (activosCompletos()) {
+    estadoCarga('¡Todo listo! Empezando…');
+    quizasEmpezar(false);
+  } else {
+    const faltan = ACTIVOS.filter(A => !activos[A.id]).map(A => A.etiqueta.toLowerCase());
+    estadoCarga('Listo para jugar. Sin imagen propia quedarán dibujadas a mano: ' +
+      faltan.join(', ') + '. Pulsa JUGAR o cárgalas.', true);
+    $('btnJugar').classList.add('ver');
+  }
+}
+
+/* Imagen elegida con el botón o arrastrada: se detecta a qué activo
+   pertenece (o el del chip pulsado) y se aplica al instante */
 function cargarArchivo(f) {
   if (!/^image\//.test(f.type)) { estadoCarga('Ese archivo no es una imagen.', true); return; }
   estadoCarga('Procesando ' + f.name + ' …');
   const url = URL.createObjectURL(f);
   const img = new Image();
   img.onload = () => {
-    try { usarSprite(img, f.name); }
-    catch (err) { estadoCarga('No se pudo procesar: ' + err.message, true); }
+    const id = activoPendiente || clasificarImagen(img, f.name);
+    activoPendiente = null;
+    const A = ACTIVOS.find(x => x.id === id) || ACTIVOS[0];
+    try {
+      usarActivo(A, limpiarMagenta(img));
+      actualizarChip(A, true);
+      estadoCarga(A.etiqueta + ' listo (' + img.width + '×' + img.height +
+        ', celdas de ' + activos[A.id].fw + '×' + activos[A.id].fh + ')');
+      quizasEmpezar(false);
+    } catch (err) {
+      estadoCarga('No se pudo procesar: ' + err.message, true);
+    }
     URL.revokeObjectURL(url);
   };
   img.onerror = () => { estadoCarga('No se pudo leer la imagen.', true); URL.revokeObjectURL(url); };
   img.src = url;
-}
-
-const RUTAS = ['explorer_2k.png', './explorer_2k.png', 'explorer_2k.jpg',
-  'explorer_2k.jpeg', 'sprite.png', '390254771_1797127596413128.jpeg'];
-function intentarRutas() {
-  estadoCarga('Buscando el sprite sheet (explorer_2k.png) …');
-  let i = 0;
-  (function siguiente() {
-    if (i >= RUTAS.length) {
-      estadoCarga('No se encontró la imagen junto al HTML. Elígela con el botón o arrástrala aquí.', true);
-      return;
-    }
-    const ruta = RUTAS[i++];
-    const img = new Image();
-    img.onload = () => {
-      try { usarSprite(img, ruta); }
-      catch (err) {
-        estadoCarga('El navegador bloqueó la lectura de la imagen local (file://). Usa el botón o arrastra la imagen.', true);
-      }
-    };
-    img.onerror = siguiente;
-    img.src = ruta;
-  })();
 }
 
 /* Sprite de respaldo por si no hay imagen a mano (mismas 4 filas × 4 columnas) */
@@ -767,9 +1064,20 @@ function nuevaOleada(n) {
       destino: null, tDestino: 0, t: rand(0, 9), fase: rand(0, TAU),
       strafe: Math.random() < 0.5 ? -1 : 1,
       kx: 0, ky: 0, flashT: 0, nacerT: 0.7, escala: 1,
+      estado: 'idle', frameT: 0, attackT: 0, hurtT: 0, mirandoIzq: false,
       capturado: false, muerto: false, avisoCapturable: false
     });
     anilloFX(a.x, a.y, ELEMENTOS[tipo].color, 70);
+  }
+  // desde la oleada 4, una criatura al azar entra como élite Sombra (capturable)
+  if (n >= 4) {
+    const e = enemigos[Math.floor(Math.random() * enemigos.length)];
+    e.tipo = 'sombra';
+    e.maxHp = Math.round(e.maxHp * 2.2); e.hp = e.maxHp;
+    e.r = 34; e.dano = Math.round(e.dano * 1.4); e.vel = Math.round(e.vel * 0.9);
+    e.nacerT = 1.0;
+    anilloFX(e.x, e.y, ELEMENTOS.sombra.color, 110);
+    showToast('¡Un élite Sombra entra en la sala!');
   }
   banner('OLEADA ' + n);
   sfx('oleada');
@@ -803,6 +1111,7 @@ function actualizarEnemigos(dt) {
       else { const aP = aE + Math.PI / 2 * e.strafe; tx = e.x + Math.cos(aP) * 60; ty = e.y + Math.sin(aP) * 60; }
       if (e.disparoCd <= 0) {
         e.disparoCd = rand(1.9, 2.9) * e.cadencia;
+        e.attackT = DUR_CRIATURA.attack; e.frameT = 0;   // animación de ataque
         const an = aE + rand(-0.07, 0.07);
         balas.push({
           x: e.x + Math.cos(an) * e.r, y: e.y - e.r * 0.2 + Math.sin(an) * e.r,
@@ -820,6 +1129,12 @@ function actualizarEnemigos(dt) {
     }
     const dd = dist(e.x, e.y, tx, ty);
     if (dd > 6) { const v = e.vel * velMul; e.x += (tx - e.x) / dd * v * dt; e.y += (ty - e.y) / dd * v * dt; }
+    // animación: daño > ataque > caminar / idle · volteo según hacia dónde mira
+    e.attackT = Math.max(0, e.attackT - dt);
+    e.hurtT = Math.max(0, e.hurtT - dt);
+    e.mirandoIzq = jugador.x < e.x;
+    e.estado = e.hurtT > 0 ? 'hurt' : e.attackT > 0 ? 'attack' : (dd > 6) ? 'run' : 'idle';
+    e.frameT += dt * (ANIM_CRIATURA[e.estado].fps || 8);
     e.x += e.kx * dt; e.y += e.ky * dt;
     const kdec = Math.pow(0.01, dt); e.kx *= kdec; e.ky *= kdec;
     empujarLimites(e);
@@ -840,6 +1155,7 @@ function danarEnemigo(e, elem, dano, dx, dy) {
   const m = mult(elem, e.tipo);
   const total = Math.max(1, Math.round(dano * m));
   e.hp -= total; e.flashT = 0.12;
+  e.hurtT = DUR_CRIATURA.hurt; e.frameT = 0;   // animación de daño/aturdimiento
   const n = Math.hypot(dx, dy) || 1;
   e.kx += dx / n * 110; e.ky += dy / n * 110;
   const col = m > 1 ? ELEMENTOS[elem].color : (m < 1 ? '#9aa5b1' : '#ffffff');
@@ -924,7 +1240,8 @@ function capturar(e) {
   const comp = {
     tipo: e.tipo, nombre: base + ' ' + (['I', 'II', 'III'][num - 1] || num),
     maxHp: e.maxHp, hp: Math.max(e.hp, Math.round(e.maxHp * 0.6)),
-    x: e.x, y: e.y, r: 20, cd: 0.8, t: rand(0, 9), pulso: 0
+    x: e.x, y: e.y, r: 20, cd: 0.8, t: rand(0, 9), pulso: 0,
+    estado: 'idle', frameT: 0, attackT: 0, mirandoIzq: false
   };
   equipo.push(comp);
   if (activoIdx < 0) activoIdx = equipo.length - 1;   // primera captura: sale al campo
@@ -941,6 +1258,7 @@ function companieroActivo() {
 }
 function actualizarCompaniero(c, dt) {
   c.t += dt; c.cd -= dt; c.pulso = Math.max(0, c.pulso - dt);
+  c.attackT = Math.max(0, c.attackT - dt);
   // sigue al jugador por detrás de la dirección de apuntado
   const a = jugador.mira + Math.PI + Math.sin(c.t * 1.6) * 0.6;
   const dx = jugador.x + Math.cos(a) * 78, dy = jugador.y + Math.sin(a) * 78;
@@ -950,11 +1268,17 @@ function actualizarCompaniero(c, dt) {
     c.x += (dx - c.x) / d * v * dt; c.y += (dy - c.y) / d * v * dt;
   }
   empujarLimites(c);
+  // animación: ataque > caminar / idle
+  c.estado = c.attackT > 0 ? 'attack' : (d > 5 ? 'run' : 'idle');
+  c.frameT += dt * (ANIM_CRIATURA[c.estado].fps || 8);
+  if (c.estado !== 'attack') c.mirandoIzq = dx < c.x;
   // disparo automático al enemigo más cercano
   if (c.cd <= 0) {
     const obj = enemigoMasCercano(c.x, c.y, 540);
     if (obj) {
       c.cd = 1.15; c.pulso = 0.18;
+      c.attackT = DUR_CRIATURA.attack; c.frameT = 0;
+      c.mirandoIzq = obj.x < c.x;
       const an = angleTo(c.x, c.y - 8, obj.x, obj.y);
       balas.push({
         x: c.x + Math.cos(an) * 16, y: c.y - 8 + Math.sin(an) * 16,
@@ -1144,17 +1468,80 @@ function dibujarCriatura(tipo, x, y, r, t, opcs) {
   ctx.restore();
 }
 function dibujarEnemigo(e) {
-  const nacer = e.nacerT > 0 ? 1 - e.nacerT / 0.7 : undefined;
-  dibujarCriatura(e.tipo, e.x, e.y, e.r, e.t, {
-    nacer, flash: e.flashT > 0,
-    mira: angleTo(e.x, e.y, jugador.x, jugador.y),
-    escala: e.escala
-  });
+  const sp = activos[e.tipo];
+  if (!sp) {   // sin sprite cargado: criatura vectorial de respaldo
+    const nacer = e.nacerT > 0 ? 1 - e.nacerT / 0.7 : undefined;
+    dibujarCriatura(e.tipo, e.x, e.y, e.r, e.t, {
+      nacer, flash: e.flashT > 0,
+      mira: angleTo(e.x, e.y, jugador.x, jugador.y),
+      escala: e.escala
+    });
+    return;
+  }
+  // fila del sprite según la animación; ataque y daño se reproducen completos
+  let fila, fot;
+  if (e.estado === 'attack' || e.estado === 'hurt') {
+    const dur = e.estado === 'attack' ? DUR_CRIATURA.attack : DUR_CRIATURA.hurt;
+    const restante = e.estado === 'attack' ? e.attackT : e.hurtT;
+    fila = ANIM_CRIATURA[e.estado].fila;
+    fot = Math.min(5, Math.floor((1 - restante / dur) * 6));
+  } else {
+    fila = ANIM_CRIATURA[e.estado].fila;
+    fot = Math.floor(e.frameT) % 6;
+  }
+  const ancho = e.tipo === 'sombra' ? 116 : 96;
+  const alto = ancho * sp.fh / sp.fw;
+  const nacer = e.nacerT > 0 ? clamp(1 - e.nacerT / 0.7, 0, 1) : undefined;
+  const k = e.escala * (nacer === undefined ? 1 : 0.4 + 0.6 * nacer);
+  ctx.save();
+  ctx.translate(e.x, e.y);
+  if (nacer !== undefined) ctx.globalAlpha = nacer;
+  ctx.fillStyle = 'rgba(0,0,0,0.28)';
+  ctx.beginPath();
+  ctx.ellipse(0, e.r * 0.8, ancho * 0.28 * k, ancho * 0.09 * k, 0, 0, TAU);
+  ctx.fill();
+  if (e.capturado) ctx.rotate(Math.sin(e.t * 13) * 0.45);   // tambaleo durante la captura
+  ctx.scale(k, k);
+  if (e.mirandoIzq) ctx.scale(-1, 1);   // apunta o se mueve hacia la izquierda
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(sp.canvas, fot * sp.fw, fila * sp.fh, sp.fw, sp.fh,
+    -ancho / 2, -alto * 0.85, ancho, alto);
+  ctx.restore();
 }
 function dibujarCompaniero(c) {
-  const obj = enemigoMasCercano(c.x, c.y, 540);
-  const mira = obj ? angleTo(c.x, c.y, obj.x, obj.y) : jugador.mira;
-  dibujarCriatura(c.tipo, c.x, c.y, 20, c.t, { anillo: true, mira, pulso: c.pulso > 0 });
+  const sp = activos[c.tipo];
+  if (!sp) {   // sin sprite cargado: criatura vectorial de respaldo
+    const obj = enemigoMasCercano(c.x, c.y, 540);
+    const mira = obj ? angleTo(c.x, c.y, obj.x, obj.y) : jugador.mira;
+    dibujarCriatura(c.tipo, c.x, c.y, 20, c.t, { anillo: true, mira, pulso: c.pulso > 0 });
+    return;
+  }
+  let fila, fot;
+  if (c.estado === 'attack') {
+    fila = ANIM_CRIATURA.attack.fila;
+    fot = Math.min(5, Math.floor((1 - c.attackT / DUR_CRIATURA.attack) * 6));
+  } else {
+    fila = (ANIM_CRIATURA[c.estado] || ANIM_CRIATURA.idle).fila;
+    fot = Math.floor(c.frameT) % 6;
+  }
+  const ancho = c.tipo === 'sombra' ? 92 : 84;
+  const alto = ancho * sp.fh / sp.fw;
+  // aro de "compañero" en el suelo
+  ctx.strokeStyle = 'rgba(77,208,225,0.85)'; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.ellipse(c.x, c.y + 16, 27, 9, 0, 0, TAU); ctx.stroke();
+  ctx.fillStyle = 'rgba(0,0,0,0.28)';
+  ctx.beginPath(); ctx.ellipse(c.x, c.y + 14, ancho * 0.26, ancho * 0.08, 0, 0, TAU); ctx.fill();
+  ctx.save();
+  ctx.translate(c.x, c.y);
+  if (c.mirandoIzq) ctx.scale(-1, 1);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(sp.canvas, fot * sp.fw, fila * sp.fh, sp.fw, sp.fh,
+    -ancho / 2, -alto * 0.85, ancho, alto);
+  if (c.pulso > 0) {   // aro al disparar
+    ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(0, -alto * 0.35, ancho * 0.5, alto * 0.42, 0, 0, TAU); ctx.stroke();
+  }
+  ctx.restore();
 }
 function dibujarBalas() {
   for (const b of balas) {
@@ -1255,6 +1642,37 @@ function dibujarReticula() {
   ctx.fillStyle = '#4dd0e1';
   ctx.beginPath(); ctx.arc(m.x, m.y, 1.8, 0, TAU); ctx.fill();
 }
+/* Depuración del tileset (tecla T): dibuja el tileset con su rejilla e
+   índices "fila,col" para ajustar la tabla RECORTE si un recorte queda corrido */
+function dibujarDebugTiles() {
+  const sp = activos.mazmorra;
+  if (!sp) return;
+  const esc = Math.min((VW - 40) / sp.canvas.width, (VH - 170) / sp.canvas.height);
+  const w = sp.canvas.width * esc, h = sp.canvas.height * esc;
+  const x = (VW - w) / 2, y = 84;
+  ctx.fillStyle = 'rgba(0,0,0,0.68)';
+  ctx.fillRect(x - 8, y - 26, w + 16, h + 42);
+  ctx.fillStyle = '#9fb0c8';
+  ctx.font = '12px system-ui,sans-serif';
+  ctx.fillText('TILESET · índices fila,col — ajusta RECORTE en el código · T para cerrar', x, y - 9);
+  ctx.drawImage(sp.canvas, x, y, w, h);
+  ctx.strokeStyle = 'rgba(0,255,255,0.45)'; ctx.lineWidth = 1;
+  for (let f = 0; f <= 6; f++) {
+    const yy = y + f * sp.canvas.height / 6 * esc;
+    ctx.beginPath(); ctx.moveTo(x, yy); ctx.lineTo(x + w, yy); ctx.stroke();
+  }
+  for (let c = 0; c <= 10; c++) {
+    const xx = x + c * sp.canvas.width / 10 * esc;
+    ctx.beginPath(); ctx.moveTo(xx, y); ctx.lineTo(xx, y + h); ctx.stroke();
+  }
+  ctx.fillStyle = '#ffd54f';
+  ctx.font = '11px monospace';
+  for (let f = 0; f < 6; f++)
+    for (let c = 0; c < 10; c++)
+      ctx.fillText(f + ',' + c, x + c * sp.canvas.width / 10 * esc + 3,
+        y + f * sp.canvas.height / 6 * esc + 13);
+}
+
 function render() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.fillStyle = '#05060b';
@@ -1263,9 +1681,13 @@ function render() {
   const shx = (Math.random() * 2 - 1) * cam.shake, shy = (Math.random() * 2 - 1) * cam.shake;
   ctx.save();
   ctx.translate(Math.round(VW / 2 - cam.x + shx), Math.round(VH / 2 - cam.y + shy));
-  ctx.drawImage(habitacion, 0, 0);
-  // entidades ordenadas por profundidad (pies)
+  // suelo y muros: sala de mazmorra con tileset (o sala procedural de respaldo)
+  if (salaObj) salaObj.dibujar(ctx);
+  else ctx.drawImage(habitacion, 0, 0);
+  // entidades y obstáculos ordenados por profundidad (pies)
   const dibujables = [];
+  if (salaObj) for (const ob of salaObj.obstaculos)
+    dibujables.push({ y: ob.y + 15, fn: dibujarObstaculo, arg: ob });
   for (const e of enemigos) {
     if (e.muerto || (e.capturado && e.escala <= 0.02)) continue;
     dibujables.push({ y: e.y + e.r * 0.9, fn: dibujarEnemigo, arg: e });
@@ -1282,6 +1704,7 @@ function render() {
   dibujarParticulas();
   dibujarBarras();
   dibujarTextos();
+  if (salaObj) salaObj.dibujarMuroSur(ctx);   // el muro frontal del sur tapa lo de detrás
   dibujarMarcaObjetivo();
   if (!pausa && !gameOver && modoApuntado === 'raton') dibujarReticula();
   ctx.restore();
@@ -1294,6 +1717,7 @@ function render() {
     ctx.fillStyle = 'rgba(255,45,60,' + (flashDano * 0.55).toFixed(3) + ')';
     ctx.fillRect(0, 0, VW, VH);
   }
+  if (verTiles) dibujarDebugTiles();
 }
 
 /* =====================================================================
@@ -1428,6 +1852,7 @@ window.addEventListener('keydown', e => {
   if (e.code === 'KeyQ') lanzarOrbe();
   else if (e.code === 'KeyH') alternarAyuda();
   else if (e.code === 'KeyP') alternarPausa();
+  else if (e.code === 'KeyT') { verTiles = !verTiles; showToast(verTiles ? 'Depuración de tiles activada' : 'Depuración de tiles desactivada'); }
   else if (e.code === 'KeyM') { silencio = !silencio; showToast(silencio ? 'Sonido desactivado' : 'Sonido activado'); }
   else if (e.code === 'KeyR' && gameOver) reiniciar();
   else if (e.code === 'Digit1') seleccionar(0);
@@ -1470,7 +1895,13 @@ $('entradaArchivo').addEventListener('change', e => {
   if (f) cargarArchivo(f);
   e.target.value = '';
 });
-$('btnProvisional').addEventListener('click', () => { usarSprite(crearSpriteProvisional(), 'sprite provisional'); });
+$('btnProvisional').addEventListener('click', () => {
+  usarActivo(ACTIVOS[0], crearSpriteProvisional());
+  actualizarChip(ACTIVOS[0], true, ' (provisional)');
+  estadoCarga('Sprite provisional listo. Criaturas y mazmorra se dibujarán a mano.');
+  quizasEmpezar(true);
+});
+$('btnJugar').addEventListener('click', () => quizasEmpezar(true));
 $('btnReintentar').addEventListener('click', reiniciar);
 
 // iconos SVG del panel de ayuda
@@ -1582,6 +2013,8 @@ window.__estado = () => ({
   balas: balas.length, orbes: orbes.length,
   fotograma: sprite.fw + 'x' + sprite.fh,
   fondoBorrado: sprite.hoja ? __muestrearAlfa() : 'sin sprite',
+  activos: ACTIVOS.map(A => A.id + (activos[A.id] ? ':ok' : ':--')).join(' '),
+  sala: salaObj ? 'tileset' : 'procedural',
   modo: modoApuntado, tactil: document.body.classList.contains('tactil'),
   joy: { x: +joy.x.toFixed(2), y: +joy.y.toFixed(2), activo: joy.activo },
   fuegoTactil, objetivo: objetivoAuto ? objetivoAuto.tipo : null
@@ -1601,8 +2034,9 @@ function bucle(ahora) {
 }
 requestAnimationFrame(bucle);
 
-/* Arranque: intenta cargar el sprite por ruta; si no, botón / arrastrar */
-intentarRutas();
+/* Arranque: carga todas las imágenes; si falta algo, botón / arrastrar */
+crearChips();
+cargarTodos();
 </script>
 </body>
 </html>
