@@ -217,7 +217,7 @@
     <div class="soloTeclado">Ratón — apuntar · <kbd>Clic izq.</kbd> — disparar energía</div>
     <div class="soloTeclado"><kbd>Clic der.</kbd> / <kbd>Q</kbd> — lanzar Orbe de Captura</div>
     <div class="soloTeclado"><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> — criatura activa · <kbd>P</kbd> pausa · <kbd>M</kbd> sonido</div>
-    <div><kbd>T</kbd> — índices del tileset (depuración)</div>
+    <div><kbd>T</kbd> — números del tileset (ajustar <code>TILE_MAP</code>)</div>
     <div class="triangulo">
       <span class="ic" data-icono="fuego" style="color:#ff7043"></span><span class="flecha">×2 ▸</span>
       <span class="ic" data-icono="planta" style="color:#66bb6a"></span><span class="flecha">×2 ▸</span>
@@ -348,11 +348,12 @@ const ANIM = {
   attack: { fila: 2, fps: 12 },
   hurt:   { fila: 3, fps: 8 }
 };
-/* Animaciones de las criaturas (hojas de 6 columnas × 4 filas):
-   fila 0 = idle · 1 = caminar/correr · 2 = ataque elemental · 3 = daño/aturdimiento */
+/* Animaciones de las criaturas (hojas de 6 columnas × 4 filas, se usan los
+   6 fotogramas de cada fila): fila 0 = caminar/correr · 1 = idle ·
+   2 = ataque elemental · 3 = daño/aturdimiento */
 const ANIM_CRIATURA = {
-  idle:   { fila: 0, fps: 6 },
-  run:    { fila: 1, fps: 10 },
+  idle:   { fila: 1, fps: 5 },
+  run:    { fila: 0, fps: 12 },
   attack: { fila: 2, fps: 13 },
   hurt:   { fila: 3, fps: 11 }
 };
@@ -481,20 +482,21 @@ habitacion.width = SALA.w; habitacion.height = SALA.h;
    4b. DungeonRoom: sala de mazmorra construida con el tileset
    (si el tileset no se carga, la sala procedural de arriba hace de respaldo)
 ===================================================================== */
-/* Recortes del tileset, rejilla de 10 columnas × 6 filas. Cada entrada es
-   [fila, col]. ¿Un recorte queda corrido o quieres otro bloque? Pulsa T en
-   partida: se dibuja el tileset con su rejilla e índices "fila,col", y cambias
-   aquí la pareja que corresponda. */
-const RECORTE = {
-  suelo:        [[0,0],[0,1],[0,2],[0,3],[0,5],[1,0],[5,0],[5,1],[5,2]],
-  sueloGrieta:  [[1,1],[1,2],[1,3],[1,4],[1,5],[1,9],[2,2],[2,3],[2,4]],
-  sueloDetalle: [[2,0],[2,1],[2,9],[3,0],[3,4],[3,8],[3,9]],
-  muroFrente:   [[0,4],[0,6],[0,7],[0,8],[3,1],[3,2],[3,3],[3,6],[3,7]],
-  muroTop:      [[2,5],[2,6],[2,7],[2,8],[3,5],[0,9],[1,6]],
-  antorcha:     [[2,3],[2,5]],
-  caja:         [[4,0],[4,1],[4,2],[4,3],[4,4],[4,5],[4,6],[4,7],[4,8],[4,9]],
-  cristal:      [[5,3],[5,4],[5,5],[5,6],[5,7],[5,8],[5,9]]
+/* Qué bloque del tileset (rejilla de 10 columnas × 6 filas) corresponde a cada
+   rol, por NÚMERO de índice: índice = fila × 10 + columna. ¿No sabes cuál es
+   cuál? Pulsa T en partida: se ve el tileset completo con su número encima de
+   cada casilla (en rojo los que usa el juego). Cambia aquí el número y listo. */
+const TILE_MAP = {
+  floor: 10,      // (1,0) piedra lisa — el suelo base de toda la sala (90%)
+  floorAlt: 13,   // (1,3) piedra con grieta — variación ocasional (10%)
+  wallTop: 20,    // (2,0) bloque oscuro — cara superior del perímetro
+  wallFront: 3,   // (0,3) ladrillo claro — cara frontal del muro norte y sur
+  pillar: 44,     // (4,4) caja de madera — obstáculo táctico para cubrirse
+  crystal: 56,    // (5,6) cristal azul — decoración de esquina (con colisión)
+  portal: 33      // (3,3) marco con vano — portal del muro superior
 };
+const PAD_TILE = 3;   // margen interior (px) al extraer cada celda del tileset
+const SOLAPE = 1;     // solape (px) al dibujar casillas contiguas: sin juntas
 
 class DungeonRoom {
   constructor(canvasTileset) {
@@ -506,25 +508,36 @@ class DungeonRoom {
     this.construir();
     obstaculos = this.obstaculos;   // colisión real para jugador, criaturas y proyectiles
   }
-  // recorte (sx, sy, sw, sh) de una celda del tileset — fácil de ajustar
-  tile(f, c) {
+  // recorte (sx, sy, sw, sh) de una celda por índice, con margen interior
+  tile(idx, pad) {
+    const p = pad === undefined ? PAD_TILE : pad;
+    const c = idx % this.cols, f = Math.floor(idx / this.cols);
     const cw = this.hoja.width / this.cols, ch = this.hoja.height / this.filas;
-    const sx = Math.round(c * cw), sy = Math.round(f * ch);
-    return { sx, sy, sw: Math.round((c + 1) * cw) - sx, sh: Math.round((f + 1) * ch) - sy };
+    const x0 = Math.round(c * cw), y0 = Math.round(f * ch);
+    return {
+      sx: x0 + p, sy: y0 + p,
+      sw: Math.max(1, Math.round((c + 1) * cw) - p - (x0 + p)),
+      sh: Math.max(1, Math.round((f + 1) * ch) - p - (y0 + p))
+    };
   }
-  // dibuja un bloque del pool en la casilla indicada; variedad determinista por posición
-  casilla(g, pool, px, py, tam, oscurecer) {
-    const h = ((px * 73856093) ^ (py * 19349663)) >>> 0;
-    const [f, c] = pool[h % pool.length];
-    const r = this.tile(f, c);
+  // parche central de una celda (sin contornos ni márgenes): para un suelo liso
+  parche(idx) {
+    const r = this.tile(idx, 0);
+    const rx = Math.round(r.sw * 0.19), ry = Math.round(r.sh * 0.19);
+    return { sx: r.sx + rx, sy: r.sy + ry, sw: r.sw - 2 * rx, sh: r.sh - 2 * ry };
+  }
+  // dibuja un bloque del tileset en la casilla (px, py) de la sala
+  casilla(g, idx, px, py, tam, oscurecer, voltear) {
+    const r = this.tile(idx);
     g.save();
     g.translate(px + tam / 2, py + tam / 2);
-    if (h & 1) g.scale(-1, 1);   // volteo sutil para que no se repita igual
+    if (voltear) g.scale(-1, 1);
     g.imageSmoothingEnabled = false;
-    g.drawImage(this.hoja, r.sx, r.sy, r.sw, r.sh, -tam / 2, -tam / 2, tam, tam);
+    // +SOLAPE px de solape: las casillas contiguas no dejan línea oscura
+    g.drawImage(this.hoja, r.sx, r.sy, r.sw, r.sh, -tam / 2, -tam / 2, tam + SOLAPE, tam + SOLAPE);
     if (oscurecer) {
       g.fillStyle = 'rgba(6,8,14,' + oscurecer + ')';
-      g.fillRect(-tam / 2, -tam / 2, tam, tam);
+      g.fillRect(-tam / 2 - 1, -tam / 2 - 1, tam + SOLAPE + 2, tam + SOLAPE + 2);
     }
     g.restore();
   }
@@ -533,79 +546,121 @@ class DungeonRoom {
     this.lienzo = document.createElement('canvas');
     this.lienzo.width = SALA.w; this.lienzo.height = SALA.h;
     const g = this.lienzo.getContext('2d');
-    // base oscura: juntas entre los bloques
+    // base oscura: juntas entre los bloques de los muros
     g.fillStyle = '#14171f'; g.fillRect(0, 0, SALA.w, SALA.h);
-    // suelo interior de piedra, con variantes (plano / grietas / detalles)
-    for (let fy = 2; fy < this.NF; fy++)
-      for (let fx = 1; fx < this.NC - 1; fx++) {
+
+    /* --- SUELO: interior de 22 × 13 casillas. Un único parche central de
+       piedra lisa estirado a toda la casilla (sin contornos del bloque ni
+       márgenes transparentes) + 1 px de solape = superficie continua, sin
+       cuadrícula. Solo un 10% de casillas usan la variante con grieta. --- */
+    const pSuelo = this.parche(TILE_MAP.floor);
+    const pAlt = this.parche(TILE_MAP.floorAlt);
+    const tono = ['#5f6a7d', '#626d80', '#5c6779'];   // relleno de seguridad
+    for (let fy = 2; fy < this.NF - 1; fy++)          // filas 2..14
+      for (let fx = 1; fx < this.NC - 1; fx++) {      // columnas 1..22
         const h = ((fx * 2654435761) ^ (fy * 40503)) >>> 0;
-        const pool = h % 100 < 60 ? RECORTE.suelo
-                   : h % 100 < 85 ? RECORTE.sueloGrieta : RECORTE.sueloDetalle;
-        this.casilla(g, pool, fx * T, fy * T, T, 0);
+        const p = h % 100 < 10 ? pAlt : pSuelo;
+        g.fillStyle = tono[h % tono.length];
+        g.fillRect(fx * T, fy * T, T, T);
+        g.save();
+        g.translate(fx * T + T / 2, fy * T + T / 2);
+        if (h & 1) g.scale(-1, 1);                    // volteo sutil
+        g.imageSmoothingEnabled = false;
+        g.drawImage(this.hoja, p.sx, p.sy, p.sw, p.sh, -T / 2, -T / 2, T + SOLAPE, T + SOLAPE);
+        g.restore();
       }
-    // muro norte: banda superior (vista desde arriba) + cara frontal de ladrillo
+
+    /* --- PERÍMETRO CERRADO: muro norte (cara superior oscura + cara frontal
+       de ladrillo), muros laterales y esquinas --- */
     for (let fx = 0; fx < this.NC; fx++) {
-      this.casilla(g, RECORTE.muroTop, fx * T, 0, T, 0.28);
-      const conAntorcha = (fx === 3 || fx === 12 || fx === 21);
-      this.casilla(g, conAntorcha ? RECORTE.antorcha : RECORTE.muroFrente, fx * T, T, T, 0);
+      this.casilla(g, TILE_MAP.wallTop, fx * T, 0, T, 0.30, false);
+      this.casilla(g, TILE_MAP.wallFront, fx * T, T, T, 0, (fx & 1) === 1);
     }
-    // muros laterales (cara superior) y esquinas
     for (let fy = 2; fy < this.NF; fy++) {
-      this.casilla(g, RECORTE.muroTop, 0, fy * T, T, 0.22);
-      this.casilla(g, RECORTE.muroTop, (this.NC - 1) * T, fy * T, T, 0.22);
+      this.casilla(g, TILE_MAP.wallTop, 0, fy * T, T, 0.24, (fy & 1) === 0);
+      this.casilla(g, TILE_MAP.wallTop, (this.NC - 1) * T, fy * T, T, 0.24, (fy & 1) === 0);
     }
-    this.casilla(g, RECORTE.muroTop, 0, T, T, 0.15);
-    this.casilla(g, RECORTE.muroTop, (this.NC - 1) * T, T, T, 0.15);
-    // franja del muro sur: se dibuja POR ENCIMA de las entidades (profundidad)
+    this.casilla(g, TILE_MAP.wallTop, 0, T, T, 0.15, false);
+    this.casilla(g, TILE_MAP.wallTop, (this.NC - 1) * T, T, T, 0.15, false);
+
+    /* --- franja del muro sur: se dibuja POR ENCIMA de las entidades
+       (quedan detrás del muro → profundidad) --- */
     this.muroSur = document.createElement('canvas');
     this.muroSur.width = SALA.w; this.muroSur.height = T;
     const gs = this.muroSur.getContext('2d');
-    for (let fx = 0; fx < this.NC; fx++) this.casilla(gs, RECORTE.muroFrente, fx * T, 0, T, 0);
+    gs.fillStyle = '#14171f'; gs.fillRect(0, 0, SALA.w, T);
+    for (let fx = 0; fx < this.NC; fx++)
+      this.casilla(gs, TILE_MAP.wallFront, fx * T, 0, T, 0, (fx & 1) === 1);
     gs.fillStyle = 'rgba(0,0,0,0.45)'; gs.fillRect(0, 0, SALA.w, 10);
-    // runa central decorativa
-    g.strokeStyle = 'rgba(77,208,225,0.12)'; g.lineWidth = 6;
-    g.beginPath(); g.arc(SALA.w / 2, SALA.h / 2, 170, 0, TAU); g.stroke();
-    g.beginPath(); g.arc(SALA.w / 2, SALA.h / 2, 120, 0, TAU); g.stroke();
-    // resplandor cálido de las antorchas del muro norte
-    for (const fx of [3, 12, 21]) {
-      const gx = fx * T + T / 2, gy = T + T / 2;
-      const rg = g.createRadialGradient(gx, gy, 10, gx, gy, 170);
-      rg.addColorStop(0, 'rgba(255,170,80,0.16)');
-      rg.addColorStop(1, 'rgba(255,170,80,0)');
-      g.fillStyle = rg;
-      g.fillRect(gx - 170, gy - 170, 340, 340);
-    }
-    // motas de desgaste sobre el suelo
-    for (let i = 0; i < 500; i++) {
-      g.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,0.02)' : 'rgba(0,0,0,0.08)';
-      g.fillRect(rand(2 * T, SALA.w - 2 * T), rand(2 * T, SALA.h - 2 * T), rand(2, 5), rand(2, 5));
-    }
-    // obstáculos interiores (cajas y cristales) con colisión y profundidad
-    const plan = [
-      { t: 4, c: 4, tipo: 'caja' },     { t: 19, c: 11, tipo: 'caja' },
-      { t: 11, c: 3, tipo: 'caja' },    { t: 15, c: 4, tipo: 'cristal' },
-      { t: 4, c: 12, tipo: 'cristal' }, { t: 11, c: 12, tipo: 'cristal' },
-      { t: 17, c: 8, tipo: 'cristal' }
-    ];
-    for (const p of plan) {
-      const pool = p.tipo === 'caja' ? RECORTE.caja : RECORTE.cristal;
-      const [f, c] = pool[Math.floor(Math.random() * pool.length)];
+
+    /* --- PORTAL centrado en el muro superior: vano oscuro + marco del
+       tileset (la energía animada se dibuja en dibujarPortal) --- */
+    const anchoPortal = 112;
+    const px = SALA.w / 2 - anchoPortal / 2, py = T - 6;
+    this.portal = { x: SALA.w / 2, y: py, ancho: anchoPortal };
+    const rP = this.tile(TILE_MAP.portal, 1);
+    g.fillStyle = '#080b12';                           // vano de la puerta
+    g.fillRect(SALA.w / 2 - 20, py + 40, 40, 62);
+    g.imageSmoothingEnabled = false;
+    g.drawImage(this.hoja, rP.sx, rP.sy, rP.sw, rP.sh, px, py, anchoPortal, anchoPortal);
+
+    /* --- OBSTÁCULOS tácticos: 4 cajas simétricas con pasillos amplios
+       + 1 cristal brillante en una esquina (todos con colisión) --- */
+    const cajas = [{ fx: 7, fy: 4 }, { fx: 16, fy: 4 }, { fx: 7, fy: 11 }, { fx: 16, fy: 11 }];
+    for (const c of cajas)
       this.obstaculos.push({
-        x: p.t * T + T / 2, y: p.c * T + T / 2,
-        r: p.tipo === 'caja' ? 30 : 33,
-        rec: this.tile(f, c), tipo: p.tipo
+        x: c.fx * T + T / 2, y: c.fy * T + T / 2, r: 30,
+        rec: this.tile(TILE_MAP.pillar, 1), tipo: 'caja'
       });
-    }
+    this.obstaculos.push({
+      x: 2 * T + T / 2, y: 2 * T + T / 2, r: 26,
+      rec: this.tile(TILE_MAP.crystal, 1), tipo: 'cristal'
+    });
   }
   dibujar(ctx) { ctx.drawImage(this.lienzo, 0, 0); }
   dibujarMuroSur(ctx) { ctx.drawImage(this.muroSur, 0, SALA.h - SALA.tile); }
+  /* Energía del portal, animada (se llama cada fotograma) */
+  dibujarPortal(ctx) {
+    const p = this.portal, t = tiempoGlobal;
+    const cx = p.x, cy = p.y + 70;
+    const pul = 0.78 + Math.sin(t * 2.2) * 0.22;
+    const lg = ctx.createLinearGradient(cx, cy - 30, cx, cy + 30);
+    lg.addColorStop(0, 'rgba(77,208,225,' + (0.5 * pul).toFixed(3) + ')');
+    lg.addColorStop(0.5, 'rgba(179,229,252,' + (0.7 * pul).toFixed(3) + ')');
+    lg.addColorStop(1, 'rgba(30,100,150,' + (0.45 * pul).toFixed(3) + ')');
+    ctx.fillStyle = lg;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 15 * pul + 3, 29 * pul + 3, 0, 0, TAU);
+    ctx.fill();
+    // halo sobre el muro
+    const rg = ctx.createRadialGradient(cx, cy, 6, cx, cy, 120);
+    rg.addColorStop(0, 'rgba(77,208,225,0.18)');
+    rg.addColorStop(1, 'rgba(77,208,225,0)');
+    ctx.fillStyle = rg;
+    ctx.fillRect(cx - 120, cy - 120, 240, 240);
+    // chispas que suben
+    for (let i = 0; i < 3; i++) {
+      const fase = (t * 0.45 + i / 3) % 1;
+      ctx.globalAlpha = (1 - fase) * 0.8;
+      ctx.fillStyle = '#b3e5fc';
+      ctx.fillRect(cx + Math.sin(t * 1.6 + i * 2.2) * 13 - 1.5, cy + 24 - fase * 52, 3, 3);
+    }
+    ctx.globalAlpha = 1;
+  }
 }
 
-/* Obstáculo con sprite (solo con tileset): se ordena por Y con las entidades */
+/* Obstáculo con sprite (solo con tileset): se ordena por profundidad */
 function dibujarObstaculo(ob) {
   const sp = activos.mazmorra;
-  if (!sp) return;
-  const ancho = ob.tipo === 'caja' ? 74 : 84;
+  if (!sp || !ob.rec) return;
+  const ancho = ob.tipo === 'caja' ? 72 : 80;
+  if (ob.tipo === 'cristal') {   // brillo suave alrededor del cristal
+    const rg = ctx.createRadialGradient(ob.x, ob.y - 6, 4, ob.x, ob.y - 6, 58);
+    rg.addColorStop(0, 'rgba(102,183,255,0.22)');
+    rg.addColorStop(1, 'rgba(102,183,255,0)');
+    ctx.fillStyle = rg;
+    ctx.fillRect(ob.x - 58, ob.y - 64, 116, 116);
+  }
   ctx.fillStyle = 'rgba(0,0,0,0.30)';
   ctx.beginPath();
   ctx.ellipse(ob.x, ob.y + 15, ancho * 0.34, ancho * 0.12, 0, 0, TAU);
@@ -1642,35 +1697,51 @@ function dibujarReticula() {
   ctx.fillStyle = '#4dd0e1';
   ctx.beginPath(); ctx.arc(m.x, m.y, 1.8, 0, TAU); ctx.fill();
 }
-/* Depuración del tileset (tecla T): dibuja el tileset con su rejilla e
-   índices "fila,col" para ajustar la tabla RECORTE si un recorte queda corrido */
+/* Depuración del tileset (tecla T): la imagen completa con el NÚMERO de índice
+   encima de cada casilla (en rojo los que usa TILE_MAP) para ajustar en segundos */
 function dibujarDebugTiles() {
   const sp = activos.mazmorra;
   if (!sp) return;
-  const esc = Math.min((VW - 40) / sp.canvas.width, (VH - 170) / sp.canvas.height);
+  const esc = Math.min((VW - 40) / sp.canvas.width, (VH - 150) / sp.canvas.height);
   const w = sp.canvas.width * esc, h = sp.canvas.height * esc;
-  const x = (VW - w) / 2, y = 84;
-  ctx.fillStyle = 'rgba(0,0,0,0.68)';
-  ctx.fillRect(x - 8, y - 26, w + 16, h + 42);
-  ctx.fillStyle = '#9fb0c8';
-  ctx.font = '12px system-ui,sans-serif';
-  ctx.fillText('TILESET · índices fila,col — ajusta RECORTE en el código · T para cerrar', x, y - 9);
+  const x = (VW - w) / 2, y = 76;
+  const cw = w / 10, ch = h / 6;
+  ctx.fillStyle = 'rgba(0,0,0,0.74)';
+  ctx.fillRect(x - 10, y - 32, w + 20, h + 52);
+  ctx.imageSmoothingEnabled = false;
   ctx.drawImage(sp.canvas, x, y, w, h);
-  ctx.strokeStyle = 'rgba(0,255,255,0.45)'; ctx.lineWidth = 1;
+  // rejilla
+  ctx.strokeStyle = 'rgba(0,255,255,0.35)'; ctx.lineWidth = 1;
   for (let f = 0; f <= 6; f++) {
-    const yy = y + f * sp.canvas.height / 6 * esc;
-    ctx.beginPath(); ctx.moveTo(x, yy); ctx.lineTo(x + w, yy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x, y + f * ch); ctx.lineTo(x + w, y + f * ch); ctx.stroke();
   }
   for (let c = 0; c <= 10; c++) {
-    const xx = x + c * sp.canvas.width / 10 * esc;
-    ctx.beginPath(); ctx.moveTo(xx, y); ctx.lineTo(xx, y + h); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x + c * cw, y); ctx.lineTo(x + c * cw, y + h); ctx.stroke();
   }
-  ctx.fillStyle = '#ffd54f';
-  ctx.font = '11px monospace';
+  // número de índice centrado en cada casilla (rojo si lo usa TILE_MAP)
+  const enUso = {};
+  for (const k in TILE_MAP) enUso[TILE_MAP[k]] = k;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = 'bold 15px system-ui,sans-serif';
   for (let f = 0; f < 6; f++)
-    for (let c = 0; c < 10; c++)
-      ctx.fillText(f + ',' + c, x + c * sp.canvas.width / 10 * esc + 3,
-        y + f * sp.canvas.height / 6 * esc + 13);
+    for (let c = 0; c < 10; c++) {
+      const idx = f * 10 + c;
+      const cx = x + (c + 0.5) * cw, cy = y + (f + 0.5) * ch;
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+      ctx.strokeText(String(idx), cx, cy);
+      ctx.fillStyle = enUso[idx] ? '#ff5252' : '#ffffff';
+      ctx.fillText(String(idx), cx, cy);
+    }
+  // leyenda con los índices en uso
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.font = '12px system-ui,sans-serif';
+  ctx.fillStyle = '#ffd54f';
+  ctx.fillText('TILE_MAP → suelo:' + TILE_MAP.floor + ' · sueloAlt:' + TILE_MAP.floorAlt +
+    ' · muroSup:' + TILE_MAP.wallTop + ' · muroFrente:' + TILE_MAP.wallFront +
+    ' · pilar:' + TILE_MAP.pillar + ' · cristal:' + TILE_MAP.crystal +
+    ' · portal:' + TILE_MAP.portal, x, y - 12);
+  ctx.fillStyle = '#9fb0c8';
+  ctx.fillText('Cambia cualquier índice en el objeto TILE_MAP del código · T para cerrar', x, y + h + 18);
 }
 
 function render() {
@@ -1682,7 +1753,7 @@ function render() {
   ctx.save();
   ctx.translate(Math.round(VW / 2 - cam.x + shx), Math.round(VH / 2 - cam.y + shy));
   // suelo y muros: sala de mazmorra con tileset (o sala procedural de respaldo)
-  if (salaObj) salaObj.dibujar(ctx);
+  if (salaObj) { salaObj.dibujar(ctx); salaObj.dibujarPortal(ctx); }
   else ctx.drawImage(habitacion, 0, 0);
   // entidades y obstáculos ordenados por profundidad (pies)
   const dibujables = [];
