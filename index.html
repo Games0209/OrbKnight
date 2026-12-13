@@ -1,2113 +1,1142 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="color-scheme" content="dark">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10' fill='%23eceff1'/%3E%3Cpath d='M2 12a10 10 0 0 1 20 0Z' fill='%2326c6da'/%3E%3C/svg%3E">
-<title>SoulCapture — RPG de acción con captura</title>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>PROTO-BR — Battle Royale WebGL (Three.js)</title>
 <style>
-  :root{
-    --panel:rgba(13,16,26,.80);
-    --borde:rgba(255,255,255,.09);
-    --cian:#4dd0e1;
-    --texto:#e8ecf3;
-    --sat:env(safe-area-inset-top,0px);
-    --sab:env(safe-area-inset-bottom,0px);
-    --sal:env(safe-area-inset-left,0px);
-    --sar:env(safe-area-inset-right,0px);
-  }
-  *{box-sizing:border-box;margin:0;padding:0}
-  html,body{height:100%;overflow:hidden;background:#05060b;color:var(--texto);
-    font-family:system-ui,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;
-    -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;
-    -webkit-touch-callout:none;overscroll-behavior:none}
-  #game{position:fixed;inset:0;display:block;cursor:crosshair;touch-action:none}
+  /* ============ RESET / Lienzo ============ */
+  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #0b1220; }
+  canvas { display: block; width: 100%; height: 100%; cursor: crosshair; }
+  #ui { position: fixed; inset: 0; pointer-events: none; font-family: "Segoe UI", system-ui, sans-serif; color: #eef3f8; user-select: none; }
 
-  /* ================= HUD ================= */
-  #hud{position:fixed;inset:0;pointer-events:none;z-index:5;opacity:0;transition:opacity .5s}
-  #hud.visible{opacity:1}
-  #hud>div{position:absolute}
+  /* ============ Mira central (+) ============ */
+  #crosshair { position: fixed; left: 50%; top: 50%; width: 0; height: 0; --gap: 5px; z-index: 5; }
+  .ch-arm { position: absolute; background: rgba(255,255,255,.95); box-shadow: 0 0 3px rgba(0,0,0,.85); }
+  .ch-arm.up    { width: 2px; height: 9px; left: -1px; top: calc(-9px - var(--gap)); }
+  .ch-arm.down  { width: 2px; height: 9px; left: -1px; top: var(--gap); }
+  .ch-arm.left  { width: 9px; height: 2px; top: -1px; left: calc(-9px - var(--gap)); }
+  .ch-arm.right { width: 9px; height: 2px; top: -1px; left: var(--gap); }
+  .ch-dot { position: absolute; width: 3px; height: 3px; left: -1.5px; top: -1.5px; border-radius: 50%;
+            background: #fff; box-shadow: 0 0 3px rgba(0,0,0,.85); }
 
-  #panelHp{top:calc(14px + var(--sat));left:calc(14px + var(--sal));background:var(--panel);
-    border:1px solid var(--borde);border-radius:10px;padding:10px 14px;min-width:250px}
-  #panelHp .titulo{font-size:11px;letter-spacing:.14em;color:#9fb0c8;margin-bottom:6px;
-    display:flex;justify-content:space-between;gap:14px}
-  #panelHp .titulo b{color:#e8ecf3;font-weight:700}
-  #hpBarra{position:relative;height:16px;background:#1a2030;border-radius:8px;overflow:hidden;
-    border:1px solid #0c0f18}
-  #hpRelleno{height:100%;width:100%;background:linear-gradient(90deg,#2e7d32,#66bb6a);transition:width .12s}
-  #hpNum{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
-    font-size:11px;font-weight:700;color:#fff;text-shadow:0 1px 2px #000}
+  /* ============ Paneles HUD ============ */
+  .panel { position: fixed; background: rgba(8, 14, 22, .55); border: 1px solid rgba(255,255,255,.14);
+           border-radius: 10px; padding: 10px 14px; backdrop-filter: blur(6px);
+           box-shadow: 0 4px 18px rgba(0,0,0,.35); font-size: 13px; line-height: 1.5; }
+  .panel b { font-weight: 600; }
 
-  #botonesSys{position:absolute;top:calc(10px + var(--sat));right:calc(10px + var(--sar));
-    display:flex;gap:10px;pointer-events:auto}
-  #botonesSys button{width:42px;height:42px;border-radius:50%;border:1px solid var(--borde);
-    background:var(--panel);color:#c3cede;font-size:18px;font-weight:800;cursor:pointer;
-    display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent}
-  #botonesSys svg{width:15px;height:15px}
+  #controlsPanel { left: 16px; top: 16px; opacity: .92; }
+  #controlsPanel .title { font-size: 11px; letter-spacing: 2px; opacity: .65; margin-bottom: 4px; }
+  #controlsPanel .row { display: flex; gap: 8px; align-items: baseline; }
+  #controlsPanel .key { display: inline-block; min-width: 20px; text-align: center; padding: 1px 6px;
+    border: 1px solid rgba(255,255,255,.3); border-radius: 5px; background: rgba(255,255,255,.08);
+    font-size: 11px; font-family: ui-monospace, monospace; }
+  #controlsPanel .lbl { opacity: .8; font-size: 12px; }
 
-  #panelAyuda{top:calc(64px + var(--sat));right:calc(10px + var(--sar));background:var(--panel);
-    border:1px solid var(--borde);border-radius:10px;padding:10px 14px;font-size:12px;
-    line-height:1.8;color:#c3cede;max-width:300px}
-  #panelAyuda .soloTactil{display:none}
-  body.tactil #panelAyuda .soloTactil{display:block}
-  body.tactil #panelAyuda .soloTeclado{display:none}
-  #panelAyuda h3{font-size:11px;letter-spacing:.14em;color:#9fb0c8;margin-bottom:6px}
-  #panelAyuda kbd{background:#232a3a;border:1px solid #39435a;border-bottom-width:2px;border-radius:4px;
-    padding:0 5px;font-size:11px;font-family:inherit;color:#fff}
-  #panelAyuda .triangulo{display:flex;align-items:center;gap:5px;margin-top:8px;padding-top:8px;
-    border-top:1px dashed #39435a;flex-wrap:wrap}
-  #panelAyuda .ic{display:inline-flex;width:15px;height:15px}
-  #panelAyuda .ic svg{width:100%;height:100%}
-  #panelAyuda .flecha{font-size:10px;color:#8fa0b8}
-  #panelAyuda .nota{margin-top:5px;font-size:11px;color:#8fa0b8}
-  #panelAyuda.oculto{display:none}
+  #statusPanel { right: 16px; top: 16px; text-align: right; font-family: ui-monospace, monospace; font-size: 12px; }
+  #statusPanel .fps { font-size: 16px; font-weight: 600; }
+  #statusPanel .sub { opacity: .7; }
 
-  #banner{top:15%;left:50%;transform:translateX(-50%);font-size:clamp(22px,4vw,42px);font-weight:800;
-    letter-spacing:.24em;color:#fff;text-shadow:0 2px 14px rgba(77,208,225,.7);opacity:0;white-space:nowrap}
-  #banner.ver{animation:bannerAnim 1.9s ease forwards}
-  @keyframes bannerAnim{
-    0%{opacity:0;transform:translateX(-50%) translateY(-10px)}
-    12%{opacity:1;transform:translateX(-50%) translateY(0)}
-    75%{opacity:1}
-    100%{opacity:0}}
+  #ammoPanel { right: 18px; bottom: 18px; text-align: right; }
+  #ammoPanel .wname { font-size: 11px; letter-spacing: 3px; opacity: .7; margin-bottom: 2px; }
+  #ammoPanel .ammo { font-size: 34px; font-weight: 700; letter-spacing: 1px; }
+  #ammoPanel .ammo .res { font-size: 16px; opacity: .6; font-weight: 400; }
+  #ammoPanel.low .ammo { color: #ff9b4a; }
+  #ammoPanel.reloading .ammo { color: #6fb7ff; }
 
-  #toast{top:24%;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--borde);
-    border-radius:20px;padding:7px 18px;font-size:13px;color:#ffd54f;opacity:0;transition:opacity .25s;white-space:nowrap}
-  #toast.ver{opacity:1}
+  #hintBar { position: fixed; left: 50%; bottom: 12%; transform: translateX(-50%);
+             font-size: 14px; letter-spacing: 1px; padding: 8px 18px; border-radius: 8px;
+             background: rgba(8,14,22,.65); border: 1px solid rgba(255,255,255,.16);
+             opacity: 0; transition: opacity .25s; text-shadow: 0 1px 2px #000; }
+  #hintBar.show { opacity: 1; }
 
-  #barraEquipo{bottom:calc(14px + var(--sab));left:50%;transform:translateX(-50%);display:flex;
-    flex-direction:column;align-items:center;gap:6px;max-width:96vw}
-  #barraEquipo .rotulo{font-size:10px;letter-spacing:.2em;color:#9fb0c8}
-  #equipoSlots{display:flex;gap:10px}
-  .slot{position:relative;display:flex;align-items:center;gap:9px;background:var(--panel);
-    border:1px solid var(--borde);border-radius:10px;padding:9px 13px 9px 12px;
-    min-width:clamp(100px,18vw,150px);pointer-events:auto;cursor:pointer}
-  .slot .tecla{position:absolute;top:-7px;left:-7px;width:18px;height:18px;border-radius:6px;
-    background:#232a3a;border:1px solid #39435a;color:#c3cede;font-size:11px;font-weight:700;
-    display:flex;align-items:center;justify-content:center}
-  .slot .icono{width:22px;height:22px;flex:none;display:inline-flex}
-  .slot .icono svg{width:100%;height:100%}
-  .slot .cuerpo{min-width:0;flex:1}
-  .slot .nombre{font-size:12px;font-weight:700;margin-bottom:4px;white-space:nowrap;
-    overflow:hidden;text-overflow:ellipsis}
-  .slot .mini{height:6px;background:#1a2030;border-radius:3px;overflow:hidden;border:1px solid #0c0f18}
-  .slot .mini i{display:block;height:100%;width:100%;border-radius:3px}
-  .slot.activo{border-color:var(--cian);box-shadow:0 0 14px rgba(77,208,225,.35);background:rgba(19,30,42,.88)}
-  .slot.vacio{opacity:.45;border-style:dashed}
-  .slot.vacio .icono{color:#5a6a80}
+  /* ============ Barra de recarga ============ */
+  #reloadWrap { position: fixed; left: 50%; bottom: 20%; transform: translateX(-50%); width: 220px; display: none; }
+  #reloadWrap .rlabel { text-align: center; font-size: 12px; letter-spacing: 3px; margin-bottom: 6px; opacity: .9; }
+  #reloadWrap .rbar { height: 6px; border-radius: 4px; background: rgba(255,255,255,.15); overflow: hidden; }
+  #reloadWrap .rfill { height: 100%; width: 0%; background: linear-gradient(90deg, #6fb7ff, #bfe0ff); border-radius: 4px; }
 
-  #panelOrbe{bottom:calc(14px + var(--sab));left:calc(14px + var(--sal));background:var(--panel);
-    border:1px solid var(--borde);border-radius:10px;padding:9px 14px;display:flex;align-items:center;gap:11px}
-  #panelOrbe .iconoOrbe{width:26px;height:26px;border-radius:50%;flex:none;
-    background:linear-gradient(180deg,#26c6da 50%,#eceff1 50%);border:3px solid #37474f;position:relative}
-  #panelOrbe .iconoOrbe::after{content:'';position:absolute;left:50%;top:50%;width:8px;height:8px;
-    margin:-4px 0 0 -4px;border-radius:50%;background:#fff;border:2px solid #37474f}
-  #panelOrbe .titulo{font-size:11px;letter-spacing:.1em;color:#c3cede;margin-bottom:4px}
-  #panelOrbe .titulo b{color:#fff}
-  #panelOrbe .cd{height:6px;width:150px;background:#1a2030;border-radius:3px;overflow:hidden;
-    border:1px solid #0c0f18}
-  #panelOrbe .cd i{display:block;height:100%;width:100%;background:var(--cian)}
-  #panelOrbe .nota{font-size:10px;color:#8fa0b8;margin-top:4px}
-  #panelOrbe.listo .iconoOrbe{box-shadow:0 0 10px rgba(38,198,218,.8)}
-
-  #pausaEl{top:44%;left:50%;transform:translate(-50%,-50%);font-size:clamp(18px,3vw,30px);font-weight:800;
-    letter-spacing:.3em;color:#fff;text-shadow:0 2px 12px #000}
-  #pausaEl.oculto{display:none}
-
-  /* ================= pantallas ================= */
-  #carga{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;
-    background:radial-gradient(1100px 650px at 50% 38%,#141a2e,#05060b);transition:opacity .45s;padding:20px}
-  #carga.oculto{opacity:0;pointer-events:none}
-  #carga .caja{max-width:min(92vw,600px);text-align:center;display:flex;flex-direction:column;
-    align-items:center;gap:14px}
-  #carga h1{font-size:clamp(30px,6vw,52px);font-weight:900;letter-spacing:.12em}
-  #carga h1 span{color:var(--cian)}
-  #carga .sub{color:#9fb0c8;font-size:14px}
-  #estadoCarga{font-size:13px;color:#c3cede;min-height:20px}
-  #estadoCarga.aviso{color:#ffb74d}
-  .botonArchivo{display:inline-block;background:var(--cian);color:#04262b;font-weight:700;font-size:14px;
-    padding:10px 22px;border-radius:22px;cursor:pointer}
-  .botonArchivo input{display:none}
-  .botonArchivo:hover{filter:brightness(1.1)}
-  #carga .pista{font-size:12px;color:#8fa0b8;line-height:1.7}
-  #carga .pista code{background:#1a2030;border-radius:4px;padding:1px 6px;font-size:11px}
-  #btnProvisional{background:#232a3a;color:#c3cede;border:1px solid #39435a;border-radius:20px;
-    padding:8px 18px;font-size:13px;cursor:pointer}
-  #btnProvisional:hover{background:#2a3348}
-
-  #chipsActivos{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:520px}
-  .chip{display:inline-flex;align-items:center;gap:5px;background:#232a3a;border:1px solid #39435a;
-    border-radius:14px;padding:4px 11px;font-size:11px;color:#c3cede;white-space:nowrap}
-  .chip.ok{color:#69f0ae;border-color:#2e7d32}
-  .chip.malo{color:#ff8a80;border-color:#b71c1c;cursor:pointer}
-  .chip.malo:hover{background:#3a2530}
-  #btnJugar{display:none;background:#69f0ae;color:#0b2213;font-weight:800;font-size:16px;
-    padding:12px 44px;border-radius:24px;border:none;cursor:pointer;letter-spacing:.1em}
-  #btnJugar:hover{filter:brightness(1.1)}
-  #btnJugar.ver{display:inline-block}
-  .filaCarga{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap}
-
-  #fin{position:fixed;inset:0;z-index:15;display:flex;align-items:center;justify-content:center;
-    background:rgba(4,6,10,.72);padding:20px}
-  #fin.oculto{display:none}
-  #fin .caja{text-align:center;display:flex;flex-direction:column;gap:14px;align-items:center}
-  #fin h2{font-size:clamp(28px,6vw,46px);font-weight:900;letter-spacing:.2em;color:#ff5252;
-    text-shadow:0 2px 16px rgba(255,82,82,.5)}
-  #finStats{color:#c3cede;font-size:15px}
-  #btnReintentar{background:var(--cian);color:#04262b;font-weight:700;font-size:15px;
-    padding:10px 26px;border-radius:22px;border:none;cursor:pointer}
-  #btnReintentar:hover{filter:brightness(1.1)}
-
-  /* ================= controles táctiles (Android / iPad) ================= */
-  #zonaJoystick{position:fixed;left:0;top:0;bottom:0;width:52%;z-index:4;display:none;touch-action:none}
-  body.tactil #zonaJoystick{display:block}
-  #joyBase,#joyKnob{position:fixed;border-radius:50%;transform:translate(-50%,-50%);display:none;
-    pointer-events:none;z-index:9}
-  #joyBase{width:124px;height:124px;border:2px solid rgba(255,255,255,.22);background:rgba(16,22,34,.35)}
-  #joyKnob{width:54px;height:54px;border:2px solid rgba(77,208,225,.85);background:rgba(77,208,225,.45)}
-  #controlesTactiles{position:fixed;right:calc(16px + var(--sar));bottom:calc(18px + var(--sab));
-    z-index:7;display:none;width:186px;height:160px;pointer-events:none}
-  body.tactil #controlesTactiles{display:block}
-  #controlesTactiles button{position:absolute;border-radius:50%;border:3px solid;cursor:pointer;
-    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
-    pointer-events:auto;-webkit-tap-highlight-color:transparent;touch-action:none;transition:transform .06s}
-  #btnDisparo{width:88px;height:88px;right:0;bottom:0;border-color:rgba(77,208,225,.8);background:rgba(16,32,38,.72)}
-  #btnDisparo svg{width:32px;height:32px}
-  #btnOrbe{width:66px;height:66px;right:104px;bottom:16px;border-color:rgba(255,213,79,.8);background:rgba(38,32,20,.72)}
-  #btnOrbe .bola{width:24px;height:24px;border-radius:50%;display:block;position:relative;
-    background:linear-gradient(180deg,#26c6da 50%,#eceff1 50%);border:3px solid #37474f}
-  #btnOrbe .bola::after{content:'';position:absolute;left:50%;top:50%;width:8px;height:8px;
-    margin:-4px 0 0 -4px;border-radius:50%;background:#fff;border:2px solid #37474f}
-  #controlesTactiles .lbl{font-size:10px;letter-spacing:.08em;color:#c3cede;font-weight:700}
-  button.presionado{transform:scale(.92);filter:brightness(1.25)}
-
-  @media (max-width:640px){
-    #panelHp{min-width:200px;padding:8px 10px}
-    #panelOrbe{transform:scale(.85);transform-origin:bottom left}
-    #equipoSlots{gap:6px}
-    .slot{min-width:0;padding:7px 9px}
-    .slot .nombre{font-size:10px}
-  }
-  @media (max-width:900px){
-    body.tactil #barraEquipo{bottom:calc(128px + var(--sab))}
-  }
+  /* ============ Overlay de inicio ============ */
+  #overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+             background: radial-gradient(ellipse at center, rgba(10, 18, 30, .78), rgba(4, 8, 14, .94));
+             z-index: 10; pointer-events: auto; cursor: pointer; transition: opacity .35s; }
+  #overlay.hidden { opacity: 0; pointer-events: none; }
+  #overlay .card { text-align: center; max-width: 560px; padding: 36px 46px; border-radius: 16px;
+                   background: rgba(10, 16, 24, .6); border: 1px solid rgba(255,255,255,.15);
+                   backdrop-filter: blur(10px); box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+  #overlay .game-title { font-size: 40px; font-weight: 800; letter-spacing: 4px;
+                         background: linear-gradient(180deg, #ffffff, #7fb2e8); -webkit-background-clip: text;
+                         background-clip: text; color: transparent; margin-bottom: 4px; }
+  #overlay .game-sub { font-size: 13px; letter-spacing: 3px; opacity: .66; margin-bottom: 22px; }
+  #overlay .ctl { display: grid; grid-template-columns: auto auto; gap: 6px 18px; justify-content: center;
+                  font-size: 13px; margin-bottom: 24px; opacity: .9; }
+  #overlay .ctl .k { text-align: right; font-family: ui-monospace, monospace; color: #9fd0ff; }
+  #overlay .cta { font-size: 17px; font-weight: 700; letter-spacing: 2px; color: #fff;
+                  padding: 12px 30px; border-radius: 10px; display: inline-block;
+                  background: linear-gradient(180deg, #3d8bdd, #1d5da8); border: 1px solid rgba(255,255,255,.25);
+                  box-shadow: 0 6px 20px rgba(30, 100, 190, .45); animation: pulse 1.8s infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.04); } }
+  #overlay .foot { margin-top: 16px; font-size: 11px; opacity: .45; }
 </style>
 </head>
 <body>
-<canvas id="game"></canvas>
-
-<!-- ================= HUD ================= -->
-<div id="hud">
-  <div id="panelHp">
-    <div class="titulo"><b>EXPLORADOR</b><span id="oleadaTxt">Oleada 0</span><span id="enemigosTxt"></span></div>
-    <div id="hpBarra"><div id="hpRelleno"></div><span id="hpNum">100 / 100</span></div>
+<div id="ui">
+  <!-- Mira central -->
+  <div id="crosshair">
+    <div class="ch-arm up"></div><div class="ch-arm down"></div>
+    <div class="ch-arm left"></div><div class="ch-arm right"></div>
+    <div class="ch-dot"></div>
   </div>
 
-  <div id="panelAyuda">
-    <h3>CONTROLES · ? para ocultar</h3>
-    <div class="soloTactil">Joystick izquierdo — mover (auto-apuntado)</div>
-    <div class="soloTactil">Botón grande — disparar · botón orbe — capturar</div>
-    <div class="soloTactil">Toca una ranura del equipo para elegir criatura</div>
-    <div class="soloTeclado"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / flechas — mover (8 direcciones)</div>
-    <div class="soloTeclado">Ratón — apuntar · <kbd>Clic izq.</kbd> — disparar energía</div>
-    <div class="soloTeclado"><kbd>Clic der.</kbd> / <kbd>Q</kbd> — lanzar Orbe de Captura</div>
-    <div class="soloTeclado"><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> — criatura activa · <kbd>P</kbd> pausa · <kbd>M</kbd> sonido</div>
-    <div><kbd>T</kbd> — números del tileset (ajustar <code>TILE_MAP</code>)</div>
-    <div class="triangulo">
-      <span class="ic" data-icono="fuego" style="color:#ff7043"></span><span class="flecha">×2 ▸</span>
-      <span class="ic" data-icono="planta" style="color:#66bb6a"></span><span class="flecha">×2 ▸</span>
-      <span class="ic" data-icono="agua" style="color:#42a5f5"></span><span class="flecha">×2 ▸</span>
-      <span class="ic" data-icono="fuego" style="color:#ff7043"></span>
-      <span class="flecha">(en contra ×0.5)</span>
+  <!-- Controles (arriba izquierda) -->
+  <div class="panel" id="controlsPanel">
+    <div class="title">CONTROLES</div>
+    <div class="row"><span class="key">WASD</span><span class="lbl">Moverse (o flechas)</span></div>
+    <div class="row"><span class="key">⇧</span><span class="lbl">Esprintar</span></div>
+    <div class="row"><span class="key">Espacio</span><span class="lbl">Saltar</span></div>
+    <div class="row"><span class="key">Clic izq.</span><span class="lbl">Disparar (auto)</span></div>
+    <div class="row"><span class="key">R</span><span class="lbl">Recargar</span></div>
+    <div class="row"><span class="key">Esc</span><span class="lbl">Liberar puntero</span></div>
+  </div>
+
+  <!-- Estado (arriba derecha) -->
+  <div class="panel" id="statusPanel">
+    <div class="fps"><span id="fps">--</span> FPS</div>
+    <div class="sub">Puntero: <span id="lockState">LIBRE</span></div>
+    <div class="sub">Pos: <span id="posTxt">0, 0</span></div>
+    <div class="sub">FOG · ACES · PCFSoft</div>
+  </div>
+
+  <!-- Munición (abajo derecha) -->
+  <div class="panel" id="ammoPanel">
+    <div class="wname">RIFLE AUTO · 5.56</div>
+    <div class="ammo"><span id="ammoMag">30</span> <span class="res">/ ∞</span></div>
+  </div>
+
+  <!-- Aviso inferior -->
+  <div id="hintBar"></div>
+
+  <!-- Barra de recarga -->
+  <div id="reloadWrap">
+    <div class="rlabel">RECARGANDO</div>
+    <div class="rbar"><div class="rfill" id="reloadFill"></div></div>
+  </div>
+</div>
+
+<!-- Overlay de inicio / pausa -->
+<div id="overlay">
+  <div class="card">
+    <div class="game-title">PROTO&#8209;BR</div>
+    <div class="game-sub">PROTOTIPO BATTLE ROYALE · TERCERA PERSONA · WEBGL</div>
+    <div class="ctl">
+      <span class="k">W A S D</span><span>Moverse relativo a la cámara</span>
+      <span class="k">SHIFT</span><span>Esprintar</span>
+      <span class="k">ESPACIO</span><span>Saltar</span>
+      <span class="k">RATÓN</span><span>Cámara en tercera persona</span>
+      <span class="k">CLIC IZQ.</span><span>Disparo automático</span>
+      <span class="k">R</span><span>Recargar</span>
     </div>
-    <div class="nota">El orbe captura criaturas por debajo del <b>35% de PV</b>.</div>
-  </div>
-
-  <div id="banner"></div>
-  <div id="toast"></div>
-
-  <div id="barraEquipo">
-    <div class="rotulo">EQUIPO — TECLAS 1·2·3 O TOCA UNA RANURA</div>
-    <div id="equipoSlots"></div>
-  </div>
-
-  <div id="panelOrbe">
-    <div class="iconoOrbe"></div>
-    <div class="cuerpo">
-      <div class="titulo">ORBE DE CAPTURA · <b>Q</b> / clic der. / botón</div>
-      <div class="cd"><i id="orbeRelleno"></i></div>
-      <div class="nota">Captura con PV &lt; 35%</div>
-    </div>
-  </div>
-
-  <div id="pausaEl" class="oculto">PAUSA</div>
-
-  <div id="botonesSys">
-    <button id="btnPausa" aria-label="Pausa"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1.5" fill="currentColor"/><rect x="14" y="4" width="5" height="16" rx="1.5" fill="currentColor"/></svg></button>
-    <button id="btnAyuda" aria-label="Ayuda">?</button>
+    <div class="cta">HAZ CLIC PARA JUGAR</div>
+    <div class="foot">Prototipo técnico — Three.js r160 · Recomendado en escritorio con Chrome/Edge/Firefox</div>
   </div>
 </div>
 
-<!-- ================= controles táctiles (Android / iPad) ================= -->
-<div id="zonaJoystick"></div>
-<div id="joyBase"></div>
-<div id="joyKnob"></div>
-<div id="controlesTactiles">
-  <button id="btnOrbe" aria-label="Orbe de captura"><span class="bola"></span><span class="lbl">ORBE</span></button>
-  <button id="btnDisparo" aria-label="Disparar"><svg viewBox="0 0 24 24"><path d="M13 2 5 14h5l-1 8 8-12h-5l1-8Z" fill="#4dd0e1"/></svg><span class="lbl">DISPARO</span></button>
-</div>
+<!-- Three.js desde CDN (module + import map, sin dependencias locales) -->
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+</script>
 
-<!-- ================= pantalla de carga ================= -->
-<div id="carga">
-  <div class="caja">
-    <h1>SOUL<span>CAPTURE</span></h1>
-    <p class="sub">Prototipo de RPG de acción con captura de criaturas</p>
-    <p id="estadoCarga">Buscando las imágenes junto al HTML…</p>
-    <div id="chipsActivos"></div>
-    <button id="btnJugar">JUGAR</button>
-    <div class="filaCarga">
-      <label class="botonArchivo">Elegir imagen (PNG / JPG)
-        <input type="file" id="entradaArchivo" accept="image/png,image/jpeg,image/webp">
-      </label>
-      <button id="btnProvisional">Sprites provisionales</button>
-    </div>
-    <p class="pista">Desde GitHub Pages o un servidor se cargan solas: <code>explorer_2k.png</code>,
-      <code>criatura_fuego.jpg</code>, <code>criatura_agua.jpg</code>, <code>criatura_planta.jpg</code>,
-      <code>criatura_sombra.jpg</code> y <code>tileset_mazmorra.jpg</code>.<br>
-      ¿Falta alguna o quieres probar una imagen nueva al instante? Elígela con el botón (se detecta
-      sola; también puedes pulsar su chip rojo) o arrástrala aquí. Si abres el HTML en local
-      (file://) el navegador puede bloquear la lectura por ruta: usa el botón.</p>
-  </div>
-</div>
-
-<!-- ================= fin de partida ================= -->
-<div id="fin" class="oculto">
-  <div class="caja">
-    <h2>HAS CAÍDO</h2>
-    <p id="finStats"></p>
-    <button id="btnReintentar">Reintentar (R)</button>
-  </div>
-</div>
-
-<script>
-'use strict';
-/* =====================================================================
-   0. Utilidades
-===================================================================== */
-const TAU = Math.PI * 2;
-const $ = id => document.getElementById(id);
-const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
-const dist = (x1, y1, x2, y2) => Math.hypot(x2 - x1, y2 - y1);
-const rand = (a, b) => a + Math.random() * (b - a);
-const angleTo = (x1, y1, x2, y2) => Math.atan2(y2 - y1, x2 - x1);
+<script type="module">
+import * as THREE from 'three';
 
 /* =====================================================================
-   1. Configuración
-===================================================================== */
-const COLS = 4, ROWS = 4;                 // cuadrícula del explorador (se usa en ACTIVOS)
-const DUR_ATAQUE = 0.34, DUR_DANO = 0.5;  // duración de las animaciones (s)
-const UMBRAL_DURO = 185;   // d euclídea al magenta (255,0,255) para borrar sin condiciones
-const UMBRAL_HALO = 235;  // rango extra si el pixel sigue siendo rosa intenso
+   PROTO-BR — Prototipo Battle Royale en tercera persona (Three.js)
+   Un único archivo autocontenido. Secciones:
+     1) Utilidades y altura del terreno (función analítica compartida)
+     2) Renderer, escena, cámara, niebla, cielo y luces
+     3) Texturas procedurales en canvas (hierba, relieve, corteza…)
+     4) Terreno con vértices desplazados y mezcla roca/nieve
+     5) Vegetación (árboles multicapa, arbustos) y rocas con colisión
+     6) Personaje articulado con animación procedural
+     7) Arma (rifle), disparo automático, retroceso, fogonazo, impactos
+     8) Controles (PointerLock), movimiento, salto y colisiones
+     9) HUD y bucle de animación con delta correcto
+   ===================================================================== */
 
-const SALA = { w: 1920, h: 1280, muro: 92, tile: 80 };   // sala de 24 × 16 casillas
-const ANCLAS = [
-  { x: 280, y: 220 }, { x: 960, y: 170 }, { x: 1640, y: 220 }, { x: 180, y: 640 },
-  { x: 1740, y: 640 }, { x: 280, y: 1060 }, { x: 960, y: 1110 }, { x: 1640, y: 1060 }
-];
-/* Colisiones reales de obstáculos: si hay tileset, DungeonRoom sustituye esta
-   lista por cajas y cristales con sprite y orden de profundidad. */
-let obstaculos = [
-  { x: 430, y: 340, r: 54 }, { x: 960, y: 300, r: 50 }, { x: 1490, y: 340, r: 54 },
-  { x: 430, y: 940, r: 54 }, { x: 960, y: 980, r: 50 }, { x: 1490, y: 940, r: 54 }
-];
+/* ---------------------------------------------------------------------
+   1) UTILIDADES Y ALTURA DEL TERRENO
+   El relieve se define con una FUNCIÓN analítica (olas de seno + borde
+   montañoso). La malla y la física usan la misma función: el suelo que
+   se ve es exactamente el suelo con el que colisiona el jugador.
+--------------------------------------------------------------------- */
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const lerp  = (a, b, t) => a + (b - a) * t;
+const rand  = (a, b) => a + Math.random() * (b - a);
+const randInt = (a, b) => Math.floor(rand(a, b + 1));
 
-const ELEMENTOS = {
-  neutral: { nombre: 'Neutral', color: '#90a4ae', oscuro: '#546e7a', proy: '#4dd0e1' },
-  fuego:   { nombre: 'Fuego',   color: '#ff7043', oscuro: '#bf360c', proy: '#ff8a50' },
-  agua:    { nombre: 'Agua',    color: '#42a5f5', oscuro: '#1565c0', proy: '#64b5f6' },
-  planta:  { nombre: 'Planta',  color: '#66bb6a', oscuro: '#2e7d32', proy: '#81c784' },
-  sombra:  { nombre: 'Sombra',  color: '#b03a48', oscuro: '#5c1622', proy: '#d25f6d' }
-};
-/* Fuego > Planta > Agua > Fuego · neutral y sombra hacen y reciben daño ×1 */
-const VENTAJA = { fuego: 'planta', planta: 'agua', agua: 'fuego' };
-function mult(atk, def) {
-  if (atk === def) return 0.75;
-  if (VENTAJA[atk] === def) return 2;
-  if (VENTAJA[def] === atk) return 0.5;
-  return 1;
+function smoothstep(a, b, x) {
+  const t = clamp((x - a) / (b - a), 0, 1);
+  return t * t * (3 - 2 * t);
+}
+/** Lerp angular con camino corto (para giros del personaje) */
+function lerpAngle(a, b, t) {
+  let d = (b - a) % (Math.PI * 2);
+  if (d >  Math.PI) d -= Math.PI * 2;
+  if (d < -Math.PI) d += Math.PI * 2;
+  return a + d * t;
 }
 
-const ANIM = {
-  idle:   { fila: 0, fps: 6 },
-  run:    { fila: 1, fps: 11 },
-  attack: { fila: 2, fps: 12 },
-  hurt:   { fila: 3, fps: 8 }
-};
-/* Animaciones de las criaturas (hojas de 6 columnas × 4 filas, se usan los
-   6 fotogramas de cada fila): fila 0 = caminar/correr · 1 = idle ·
-   2 = ataque elemental · 3 = daño/aturdimiento */
-const ANIM_CRIATURA = {
-  idle:   { fila: 1, fps: 5 },
-  run:    { fila: 0, fps: 12 },
-  attack: { fila: 2, fps: 13 },
-  hurt:   { fila: 3, fps: 11 }
-};
-const DUR_CRIATURA = { attack: 0.4, hurt: 0.42 };
-const NOMBRES = { fuego: 'Ascua', agua: 'Gota', planta: 'Brote', sombra: 'Sombra' };
-
-const ICONOS_SVG = {
-  fuego: '<svg viewBox="0 0 24 24"><path d="M12 2C10 6 6 8.5 6 13a6 6 0 0 0 12 0c0-2.2-.9-3.8-2-5.4-.8 1.9-1.7 2.6-2.8 2.7C14 7.6 13.6 4.6 12 2Z" fill="currentColor"/></svg>',
-  agua: '<svg viewBox="0 0 24 24"><path d="M12 2C12 2 5.5 10 5.5 14.5a6.5 6.5 0 0 0 13 0C18.5 10 12 2 12 2Z" fill="currentColor"/></svg>',
-  planta: '<svg viewBox="0 0 24 24"><path d="M20 4C10 4 4 10 4 20c10 0 16-6 16-16Z" fill="currentColor"/><path d="M5 19C8.5 13.5 12 10 18 6" stroke="rgba(0,0,0,.35)" stroke-width="1.6" fill="none"/></svg>',
-  neutral: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="currentColor"/></svg>',
-  sombra: '<svg viewBox="0 0 24 24"><path d="M12 3C7 8 4 10.5 4 14.5a8 8 0 0 0 16 0C20 10.5 17 8 12 3Zm0 15.5a3.6 3.6 0 0 1-3.6-3.6c0-1.9 1.7-3.2 3.6-5.3 1.9 2.1 3.6 3.4 3.6 5.3a3.6 3.6 0 0 1-3.6 3.6Z" fill="currentColor"/></svg>'
-};
-
-/* =====================================================================
-   2. Canvas
-===================================================================== */
-const canvas = $('game');
-const ctx = canvas.getContext('2d');
-let VW = 0, VH = 0, DPR = 1;
-function redimensionar() {
-  DPR = Math.min(window.devicePixelRatio || 1, 2);
-  VW = window.innerWidth; VH = window.innerHeight;
-  canvas.width = VW * DPR; canvas.height = VH * DPR;
-  canvas.style.width = VW + 'px'; canvas.style.height = VH + 'px';
+/** Altura del terreno en (x,z): ondulaciones suaves + llanura central
+ *  (spawn despejado, evita "spawn-trap") + anillo montañoso exterior. */
+function terrainHeight(x, z) {
+  const d = Math.hypot(x, z);                       // distancia al centro
+  let h = 0;
+  h += Math.sin(x * 0.021) * Math.cos(z * 0.018) * 2.1;   // ondulación grande
+  h += Math.sin(x * 0.043 + 1.7) * Math.cos(z * 0.051 + 0.6) * 1.1; // media
+  h += Math.sin((x + z) * 0.011) * 2.3;                    // diagonal amplia
+  h += Math.sin(x * 0.09) * Math.sin(z * 0.083) * 0.35;    // detalle fino
+  // Llanura central: altura ~0 en un radio de ~12m para el spawn
+  h *= smoothstep(12, 34, d);
+  // Anillo montañoso en el borde del mapa (muralla natural)
+  const rim = smoothstep(185, 252, d);
+  const ang = Math.atan2(z, x);
+  h += rim * rim * 46 * (0.72 + 0.28 * Math.sin(ang * 7.0) * Math.cos(ang * 3.0));
+  return h;
 }
-window.addEventListener('resize', redimensionar);
-redimensionar();
 
-/* =====================================================================
-   3. Estado global
-===================================================================== */
-const sprite = { hoja: null, fw: 0, fh: 0 };
-let spriteListo = false;
-let activos = {};           // id → { canvas, fw, fh } de cada imagen cargada y limpia
-let salaObj = null;         // DungeonRoom cuando hay tileset; si no, sala procedural
-let verTiles = false;       // depuración: rejilla e índices del tileset (tecla T)
-let activoPendiente = null;  // id fijado al pulsar un chip rojo
+const MAP = { size: 560, half: 232 };   // tamaño visual / límite jugable ±232m
 
-const jugador = {
-  x: SALA.w / 2, y: SALA.h / 2, r: 19, vel: 272,
-  hp: 100, maxHp: 100,
-  estado: 'idle', frameT: 0,
-  attackT: 0, hurtT: 0, invulnT: 0,
-  disparoCd: 0, orbeCd: 0,
-  mira: 0, mirandoIzq: false
-};
+/* ---------------------------------------------------------------------
+   2) RENDERER, ESCENA, CÁMARA, NIEBLA, CIELO Y LUCES
+--------------------------------------------------------------------- */
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;           // sombras suaves
+renderer.toneMapping = THREE.ACESFilmicToneMapping;         // tono fílmico
+renderer.toneMappingExposure = 1.12;
+document.body.appendChild(renderer.domElement);
 
-let enemigos = [], balas = [], orbes = [], particulas = [], textos = [], equipo = [];
-let activoIdx = -1;
-let teclas = {};
-const raton = { x: window.innerWidth / 2, y: window.innerHeight / 2, izq: false };
-const cam = { x: SALA.w / 2, y: SALA.h / 2, shake: 0 };
-let tiempoGlobal = 0, oleada = 0, pendienteOleada = true, oleadaT = 1.0;
-let gameOver = false, pausa = false, flashDano = 0, capturasTotales = 0;
-/* entrada táctil */
-let modoApuntado = 'raton';   // 'raton' (apunta el cursor) o 'tacto' (auto-apuntado)
-let fuegoTactil = false, toquesActivos = 0, ultimoToque = 0, objetivoAuto = null, avisoOrientacion = false;
-const joy = { activo: false, id: null, ox: 0, oy: 0, x: 0, y: 0 };
-const JOY_MAX = 56;
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0xa9c2d6, 0.0058);           // niebla exponencial
 
-/* =====================================================================
-   4. Pre-render de la sala (suelo, muros, rocas) — se dibuja una vez
-===================================================================== */
-const habitacion = document.createElement('canvas');
-habitacion.width = SALA.w; habitacion.height = SALA.h;
-(function prerenderSala() {
-  const g = habitacion.getContext('2d');
-  // suelo en damero
-  g.fillStyle = '#20242e'; g.fillRect(0, 0, SALA.w, SALA.h);
-  const ts = 64;
-  for (let y = 0; y < SALA.h; y += ts)
-    for (let x = 0; x < SALA.w; x += ts) {
-      g.fillStyle = ((x / ts + y / ts) % 2 === 0) ? '#242935' : '#20242e';
-      g.fillRect(x, y, ts, ts);
-    }
-  // motas de desgaste
-  for (let i = 0; i < 900; i++) {
-    g.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,0.022)' : 'rgba(0,0,0,0.10)';
-    g.fillRect(rand(0, SALA.w), rand(0, SALA.h), rand(2, 5), rand(2, 5));
-  }
-  // runa central decorativa
-  g.strokeStyle = 'rgba(77,208,225,0.10)'; g.lineWidth = 6;
-  g.beginPath(); g.arc(SALA.w / 2, SALA.h / 2, 170, 0, TAU); g.stroke();
-  g.beginPath(); g.arc(SALA.w / 2, SALA.h / 2, 120, 0, TAU); g.stroke();
-  // muros
-  const m = SALA.muro;
-  g.fillStyle = '#3a404f';
-  g.fillRect(0, 0, SALA.w, m); g.fillRect(0, SALA.h - m, SALA.w, m);
-  g.fillRect(0, 0, m, SALA.h); g.fillRect(SALA.w - m, 0, m, SALA.h);
-  // juntas de piedra
-  g.strokeStyle = '#2b303d'; g.lineWidth = 3;
-  for (let x = 0; x <= SALA.w; x += 96) {
-    g.beginPath(); g.moveTo(x, 0); g.lineTo(x, m); g.stroke();
-    g.beginPath(); g.moveTo(x, SALA.h - m); g.lineTo(x, SALA.h); g.stroke();
-  }
-  for (let y = 0; y <= SALA.h; y += 96) {
-    g.beginPath(); g.moveTo(0, y); g.lineTo(m, y); g.stroke();
-    g.beginPath(); g.moveTo(SALA.w - m, y); g.lineTo(SALA.w, y); g.stroke();
-  }
-  // borde interior
-  g.strokeStyle = '#12151d'; g.lineWidth = 5;
-  g.strokeRect(m + 2, m + 2, SALA.w - 2 * m - 4, SALA.h - 2 * m - 4);
-  g.strokeStyle = 'rgba(255,255,255,0.05)'; g.lineWidth = 2;
-  g.strokeRect(m + 6, m + 6, SALA.w - 2 * m - 12, SALA.h - 2 * m - 12);
-  // rocas
-  for (const o of obstaculos) {
-    g.fillStyle = 'rgba(0,0,0,0.30)';
-    g.beginPath(); g.ellipse(o.x, o.y + o.r * 0.22, o.r * 1.02, o.r * 0.42, 0, 0, TAU); g.fill();
-    g.fillStyle = '#454e61';
-    g.beginPath(); g.arc(o.x, o.y, o.r, 0, TAU); g.fill();
-    g.fillStyle = '#525d75';
-    g.beginPath(); g.arc(o.x - o.r * 0.22, o.y - o.r * 0.26, o.r * 0.55, 0, TAU); g.fill();
-    g.strokeStyle = '#242a36'; g.lineWidth = 4;
-    g.beginPath(); g.arc(o.x, o.y, o.r - 1, 0, TAU); g.stroke();
-    g.strokeStyle = 'rgba(20,24,32,0.5)'; g.lineWidth = 2;
-    g.beginPath();
-    g.moveTo(o.x - o.r * 0.4, o.y + o.r * 0.1);
-    g.lineTo(o.x - o.r * 0.05, o.y - o.r * 0.25);
-    g.lineTo(o.x + o.r * 0.35, o.y + o.r * 0.15);
-    g.stroke();
-  }
-})();
+const camera = new THREE.PerspectiveCamera(66, window.innerWidth / window.innerHeight, 0.1, 1500);
+camera.rotation.order = 'YXZ';                              // yaw→pitch (estilo FPS/TPS)
 
-/* =====================================================================
-   4b. DungeonRoom: sala de mazmorra construida con el tileset
-   (si el tileset no se carga, la sala procedural de arriba hace de respaldo)
-===================================================================== */
-/* Qué bloque del tileset (rejilla de 10 columnas × 6 filas) corresponde a cada
-   rol, por NÚMERO de índice: índice = fila × 10 + columna. ¿No sabes cuál es
-   cuál? Pulsa T en partida: se ve el tileset completo con su número encima de
-   cada casilla (en rojo los que usa el juego). Cambia aquí el número y listo. */
-const TILE_MAP = {
-  floor: 10,      // (1,0) piedra lisa — el suelo base de toda la sala (90%)
-  floorAlt: 13,   // (1,3) piedra con grieta — variación ocasional (10%)
-  wallTop: 20,    // (2,0) bloque oscuro — cara superior del perímetro
-  wallFront: 3,   // (0,3) ladrillo claro — cara frontal del muro norte y sur
-  pillar: 44,     // (4,4) caja de madera — obstáculo táctico para cubrirse
-  crystal: 56,    // (5,6) cristal azul — decoración de esquina (con colisión)
-  portal: 33      // (3,3) marco con vano — portal del muro superior
-};
-const PAD_TILE = 3;   // margen interior (px) al extraer cada celda del tileset
-const SOLAPE = 1;     // solape (px) al dibujar casillas contiguas: sin juntas
+/* --- Cielo: cúpula con degradado + disco solar (shader propio, sin fog) --- */
+const SUN_DIR = new THREE.Vector3(0.42, 0.58, 0.28).normalize();
+const skyMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false, fog: false,
+  uniforms: {
+    topColor:     { value: new THREE.Color(0x2f6cbf) },
+    horizonColor: { value: new THREE.Color(0xcfe0ec) },
+    bottomColor:  { value: new THREE.Color(0x8fa3b5) },
+    sunDir:       { value: SUN_DIR.clone() },
+    sunColor:     { value: new THREE.Color(0xfff0d0) },
+  },
+  vertexShader: /* glsl */`
+    varying vec3 vWorld;
+    void main() {
+      vec4 wp = modelMatrix * vec4(position, 1.0);
+      vWorld = wp.xyz;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }`,
+  fragmentShader: /* glsl */`
+    uniform vec3 topColor, horizonColor, bottomColor, sunColor, sunDir;
+    varying vec3 vWorld;
+    void main() {
+      vec3 d = normalize(vWorld);
+      vec3 col = d.y > 0.0
+        ? mix(horizonColor, topColor, pow(d.y, 0.45))
+        : mix(horizonColor, bottomColor, pow(-d.y, 0.7));
+      float sunAmt = max(dot(d, normalize(sunDir)), 0.0);
+      col += sunColor * (pow(sunAmt, 600.0) * 3.0 + pow(sunAmt, 24.0) * 0.22);
+      gl_FragColor = vec4(col, 1.0);
+    }`,
+});
+scene.add(new THREE.Mesh(new THREE.SphereGeometry(1000, 32, 16), skyMat));
 
-class DungeonRoom {
-  constructor(canvasTileset) {
-    this.hoja = canvasTileset;
-    this.cols = 10; this.filas = 6;                  // rejilla del tileset
-    this.NC = Math.round(SALA.w / SALA.tile);        // 24 casillas de ancho
-    this.NF = Math.round(SALA.h / SALA.tile);        // 16 casillas de alto
-    this.obstaculos = [];
-    this.construir();
-    obstaculos = this.obstaculos;   // colisión real para jugador, criaturas y proyectiles
-  }
-  // recorte (sx, sy, sw, sh) de una celda por índice, con margen interior
-  tile(idx, pad) {
-    const p = pad === undefined ? PAD_TILE : pad;
-    const c = idx % this.cols, f = Math.floor(idx / this.cols);
-    const cw = this.hoja.width / this.cols, ch = this.hoja.height / this.filas;
-    const x0 = Math.round(c * cw), y0 = Math.round(f * ch);
-    return {
-      sx: x0 + p, sy: y0 + p,
-      sw: Math.max(1, Math.round((c + 1) * cw) - p - (x0 + p)),
-      sh: Math.max(1, Math.round((f + 1) * ch) - p - (y0 + p))
-    };
-  }
-  // parche central de una celda (sin contornos ni márgenes): para un suelo liso
-  parche(idx) {
-    const r = this.tile(idx, 0);
-    const rx = Math.round(r.sw * 0.19), ry = Math.round(r.sh * 0.19);
-    return { sx: r.sx + rx, sy: r.sy + ry, sw: r.sw - 2 * rx, sh: r.sh - 2 * ry };
-  }
-  // dibuja un bloque del tileset en la casilla (px, py) de la sala
-  casilla(g, idx, px, py, tam, oscurecer, voltear) {
-    const r = this.tile(idx);
-    g.save();
-    g.translate(px + tam / 2, py + tam / 2);
-    if (voltear) g.scale(-1, 1);
-    g.imageSmoothingEnabled = false;
-    // +SOLAPE px de solape: las casillas contiguas no dejan línea oscura
-    g.drawImage(this.hoja, r.sx, r.sy, r.sw, r.sh, -tam / 2, -tam / 2, tam + SOLAPE, tam + SOLAPE);
-    if (oscurecer) {
-      g.fillStyle = 'rgba(6,8,14,' + oscurecer + ')';
-      g.fillRect(-tam / 2 - 1, -tam / 2 - 1, tam + SOLAPE + 2, tam + SOLAPE + 2);
-    }
-    g.restore();
-  }
-  construir() {
-    const T = SALA.tile;
-    this.lienzo = document.createElement('canvas');
-    this.lienzo.width = SALA.w; this.lienzo.height = SALA.h;
-    const g = this.lienzo.getContext('2d');
-    // base oscura: juntas entre los bloques de los muros
-    g.fillStyle = '#14171f'; g.fillRect(0, 0, SALA.w, SALA.h);
+/* --- Luces: sol direccional con sombras + hemisférica ambiental --- */
+const sun = new THREE.DirectionalLight(0xffe7c4, 2.6);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.near = 10;
+sun.shadow.camera.far = 420;
+sun.shadow.camera.left = -95; sun.shadow.camera.right = 95;
+sun.shadow.camera.top = 95;   sun.shadow.camera.bottom = -95;
+sun.shadow.bias = -0.0004;
+sun.shadow.normalBias = 0.03;
+scene.add(sun, sun.target);
+scene.add(new THREE.HemisphereLight(0xbcd7f0, 0x59683f, 0.55));
 
-    /* --- SUELO: interior de 22 × 13 casillas. Un único parche central de
-       piedra lisa estirado a toda la casilla (sin contornos del bloque ni
-       márgenes transparentes) + 1 px de solape = superficie continua, sin
-       cuadrícula. Solo un 10% de casillas usan la variante con grieta. --- */
-    const pSuelo = this.parche(TILE_MAP.floor);
-    const pAlt = this.parche(TILE_MAP.floorAlt);
-    const tono = ['#5f6a7d', '#626d80', '#5c6779'];   // relleno de seguridad
-    for (let fy = 2; fy < this.NF - 1; fy++)          // filas 2..14
-      for (let fx = 1; fx < this.NC - 1; fx++) {      // columnas 1..22
-        const h = ((fx * 2654435761) ^ (fy * 40503)) >>> 0;
-        const p = h % 100 < 10 ? pAlt : pSuelo;
-        g.fillStyle = tono[h % tono.length];
-        g.fillRect(fx * T, fy * T, T, T);
-        g.save();
-        g.translate(fx * T + T / 2, fy * T + T / 2);
-        if (h & 1) g.scale(-1, 1);                    // volteo sutil
-        g.imageSmoothingEnabled = false;
-        g.drawImage(this.hoja, p.sx, p.sy, p.sw, p.sh, -T / 2, -T / 2, T + SOLAPE, T + SOLAPE);
-        g.restore();
-      }
+/* ---------------------------------------------------------------------
+   3) TEXTURAS PROCEDURALES EN CANVAS
+   Se pintan en un <canvas> 2D y se usan como map/bump: hierba, tierra,
+   relieve, corteza, decals de impacto y fogonazo.
+--------------------------------------------------------------------- */
+function makeTexture(size, painter, { repeat = 1, srgb = true } = {}) {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = size;
+  painter(cv.getContext('2d'), size);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(repeat, repeat);
+  tex.anisotropy = 4;
+  if (srgb) tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
 
-    /* --- PERÍMETRO CERRADO: muro norte (cara superior oscura + cara frontal
-       de ladrillo), muros laterales y esquinas --- */
-    for (let fx = 0; fx < this.NC; fx++) {
-      this.casilla(g, TILE_MAP.wallTop, fx * T, 0, T, 0.30, false);
-      this.casilla(g, TILE_MAP.wallFront, fx * T, T, T, 0, (fx & 1) === 1);
-    }
-    for (let fy = 2; fy < this.NF; fy++) {
-      this.casilla(g, TILE_MAP.wallTop, 0, fy * T, T, 0.24, (fy & 1) === 0);
-      this.casilla(g, TILE_MAP.wallTop, (this.NC - 1) * T, fy * T, T, 0.24, (fy & 1) === 0);
-    }
-    this.casilla(g, TILE_MAP.wallTop, 0, T, T, 0.15, false);
-    this.casilla(g, TILE_MAP.wallTop, (this.NC - 1) * T, T, T, 0.15, false);
-
-    /* --- franja del muro sur: se dibuja POR ENCIMA de las entidades
-       (quedan detrás del muro → profundidad) --- */
-    this.muroSur = document.createElement('canvas');
-    this.muroSur.width = SALA.w; this.muroSur.height = T;
-    const gs = this.muroSur.getContext('2d');
-    gs.fillStyle = '#14171f'; gs.fillRect(0, 0, SALA.w, T);
-    for (let fx = 0; fx < this.NC; fx++)
-      this.casilla(gs, TILE_MAP.wallFront, fx * T, 0, T, 0, (fx & 1) === 1);
-    gs.fillStyle = 'rgba(0,0,0,0.45)'; gs.fillRect(0, 0, SALA.w, 10);
-
-    /* --- PORTAL centrado en el muro superior: vano oscuro + marco del
-       tileset (la energía animada se dibuja en dibujarPortal) --- */
-    const anchoPortal = 112;
-    const px = SALA.w / 2 - anchoPortal / 2, py = T - 6;
-    this.portal = { x: SALA.w / 2, y: py, ancho: anchoPortal };
-    const rP = this.tile(TILE_MAP.portal, 1);
-    g.fillStyle = '#080b12';                           // vano de la puerta
-    g.fillRect(SALA.w / 2 - 20, py + 40, 40, 62);
-    g.imageSmoothingEnabled = false;
-    g.drawImage(this.hoja, rP.sx, rP.sy, rP.sw, rP.sh, px, py, anchoPortal, anchoPortal);
-
-    /* --- OBSTÁCULOS tácticos: 4 cajas simétricas con pasillos amplios
-       + 1 cristal brillante en una esquina (todos con colisión) --- */
-    const cajas = [{ fx: 7, fy: 4 }, { fx: 16, fy: 4 }, { fx: 7, fy: 11 }, { fx: 16, fy: 11 }];
-    for (const c of cajas)
-      this.obstaculos.push({
-        x: c.fx * T + T / 2, y: c.fy * T + T / 2, r: 30,
-        rec: this.tile(TILE_MAP.pillar, 1), tipo: 'caja'
-      });
-    this.obstaculos.push({
-      x: 2 * T + T / 2, y: 2 * T + T / 2, r: 26,
-      rec: this.tile(TILE_MAP.crystal, 1), tipo: 'cristal'
-    });
-  }
-  dibujar(ctx) { ctx.drawImage(this.lienzo, 0, 0); }
-  dibujarMuroSur(ctx) { ctx.drawImage(this.muroSur, 0, SALA.h - SALA.tile); }
-  /* Energía del portal, animada (se llama cada fotograma) */
-  dibujarPortal(ctx) {
-    const p = this.portal, t = tiempoGlobal;
-    const cx = p.x, cy = p.y + 70;
-    const pul = 0.78 + Math.sin(t * 2.2) * 0.22;
-    const lg = ctx.createLinearGradient(cx, cy - 30, cx, cy + 30);
-    lg.addColorStop(0, 'rgba(77,208,225,' + (0.5 * pul).toFixed(3) + ')');
-    lg.addColorStop(0.5, 'rgba(179,229,252,' + (0.7 * pul).toFixed(3) + ')');
-    lg.addColorStop(1, 'rgba(30,100,150,' + (0.45 * pul).toFixed(3) + ')');
-    ctx.fillStyle = lg;
+/* Hierba: base verde con parches de tierra, brizdas y piedritas */
+const grassTex = makeTexture(512, (ctx, s) => {
+  ctx.fillStyle = '#4e6a2e'; ctx.fillRect(0, 0, s, s);
+  const patches = ['#5c7a37', '#46602a', '#6d8340', '#71603f', '#3f5c26'];
+  for (let i = 0; i < 30; i++) {                     // parches de tono/tierra
+    ctx.globalAlpha = rand(0.12, 0.3);
+    ctx.fillStyle = patches[randInt(0, patches.length - 1)];
     ctx.beginPath();
-    ctx.ellipse(cx, cy, 15 * pul + 3, 29 * pul + 3, 0, 0, TAU);
+    ctx.ellipse(rand(0, s), rand(0, s), rand(20, 90), rand(14, 60), rand(0, 7), 0, Math.PI * 2);
     ctx.fill();
-    // halo sobre el muro
-    const rg = ctx.createRadialGradient(cx, cy, 6, cx, cy, 120);
-    rg.addColorStop(0, 'rgba(77,208,225,0.18)');
-    rg.addColorStop(1, 'rgba(77,208,225,0)');
-    ctx.fillStyle = rg;
-    ctx.fillRect(cx - 120, cy - 120, 240, 240);
-    // chispas que suben
-    for (let i = 0; i < 3; i++) {
-      const fase = (t * 0.45 + i / 3) % 1;
-      ctx.globalAlpha = (1 - fase) * 0.8;
-      ctx.fillStyle = '#b3e5fc';
-      ctx.fillRect(cx + Math.sin(t * 1.6 + i * 2.2) * 13 - 1.5, cy + 24 - fase * 52, 3, 3);
-    }
-    ctx.globalAlpha = 1;
   }
-}
+  ctx.globalAlpha = 1;
+  for (let i = 0; i < 2800; i++) {                   // brizdas de hierba
+    const x = rand(0, s), y = rand(0, s), l = rand(2, 7), a = rand(-0.6, 0.6) + Math.PI / 2;
+    ctx.strokeStyle = `hsl(${rand(78, 98)}, ${rand(32, 48)}%, ${rand(20, 38)}%)`;
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x, y);
+    ctx.lineTo(x + Math.cos(a) * l * 0.4, y - Math.sin(a) * l);
+    ctx.stroke();
+  }
+  for (let i = 0; i < 130; i++) {                    // piedritas
+    ctx.fillStyle = `rgba(${randInt(120, 165)},${randInt(118, 160)},${randInt(110, 150)},0.55)`;
+    ctx.fillRect(rand(0, s), rand(0, s), rand(1, 3), rand(1, 3));
+  }
+}, { repeat: 30 });
 
-/* Obstáculo con sprite (solo con tileset): se ordena por profundidad */
-function dibujarObstaculo(ob) {
-  const sp = activos.mazmorra;
-  if (!sp || !ob.rec) return;
-  const ancho = ob.tipo === 'caja' ? 72 : 80;
-  if (ob.tipo === 'cristal') {   // brillo suave alrededor del cristal
-    const rg = ctx.createRadialGradient(ob.x, ob.y - 6, 4, ob.x, ob.y - 6, 58);
-    rg.addColorStop(0, 'rgba(102,183,255,0.22)');
-    rg.addColorStop(1, 'rgba(102,183,255,0)');
-    ctx.fillStyle = rg;
-    ctx.fillRect(ob.x - 58, ob.y - 64, 116, 116);
+/* Relieve (bump) en escala de grises: ruido + manchas grandes */
+const bumpTex = makeTexture(256, (ctx, s) => {
+  const img = ctx.createImageData(s, s);
+  const d = img.data;
+  for (let i = 0; i < s * s; i++) {
+    const v = 118 + Math.random() * 34;              // ruido base
+    d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v; d[i * 4 + 3] = 255;
   }
-  ctx.fillStyle = 'rgba(0,0,0,0.30)';
-  ctx.beginPath();
-  ctx.ellipse(ob.x, ob.y + 15, ancho * 0.34, ancho * 0.12, 0, 0, TAU);
-  ctx.fill();
-  ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(sp.canvas, ob.rec.sx, ob.rec.sy, ob.rec.sw, ob.rec.sh,
-    ob.x - ancho / 2, ob.y + 15 - ancho * 0.92, ancho, ancho);
-}
+  ctx.putImageData(img, 0, 0);
+  for (let i = 0; i < 70; i++) {                     // manchas suaves
+    const g = ctx.createRadialGradient(rand(0, s), rand(0, s), 2, rand(0, s), rand(0, s), rand(18, 60));
+    const dark = Math.random() < 0.5;
+    g.addColorStop(0, dark ? 'rgba(70,70,70,0.35)' : 'rgba(210,210,210,0.3)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, s, s);
+  }
+}, { repeat: 30, srgb: false });
 
-/* =====================================================================
-   5. Carga de imágenes: limpieza del magenta, multi-asset y respaldo
-===================================================================== */
-/* Imágenes del juego: rutas candidatas (relativas al HTML) y cuadrícula
-   real de cada una. El explorador es imprescindible (si no está, se usa el
-   sprite provisional); criaturas y mazmorra tienen respaldo dibujado a mano. */
-const ACTIVOS = [
-  { id: 'explorador', etiqueta: 'Explorador', cols: 4, filas: 4,
-    rutas: ['explorer_2k.png', '390254771_1797127596413128.jpeg', 'explorer_2k.jpg', 'explorer.png'] },
-  { id: 'fuego', etiqueta: 'Criatura Fuego', cols: 6, filas: 4,
-    rutas: ['criatura_fuego.jpg', 'criatura_fuego.png', '5905438_1797135081233245.jpeg'] },
-  { id: 'agua', etiqueta: 'Criatura Agua', cols: 6, filas: 4,
-    rutas: ['criatura_agua.jpg', 'criatura_agua.png', '497804071_1797135084428739.jpeg'] },
-  { id: 'planta', etiqueta: 'Criatura Planta', cols: 6, filas: 4,
-    rutas: ['criatura_planta.jpg', 'criatura_planta.png', '395932949_1797135085703700.jpeg'] },
-  { id: 'sombra', etiqueta: 'Élite Sombra', cols: 6, filas: 4,
-    rutas: ['criatura_sombra.jpg', 'criatura_sombra.png', '29487896_1797135087191905.jpeg'] },
-  { id: 'mazmorra', etiqueta: 'Mazmorra', cols: 10, filas: 6,
-    rutas: ['tileset_mazmorra.jpg', 'tileset_mazmorra.png', '1017728429_1797135083097315.jpeg', 'tileset.png'] }
-];
+/* Corteza: veta vertical oscura + crestas claras + nudos */
+const barkTex = makeTexture(128, (ctx, s) => {
+  ctx.fillStyle = '#5a462f'; ctx.fillRect(0, 0, s, s);
+  for (let i = 0; i < 60; i++) {                     // vetas oscuras
+    const x = rand(0, s), w = rand(1, 4);
+    ctx.strokeStyle = `rgba(${randInt(46, 66)},${randInt(32, 48)},${randInt(20, 30)},${rand(0.35, 0.7)})`;
+    ctx.lineWidth = w;
+    ctx.beginPath(); ctx.moveTo(x, 0);
+    ctx.bezierCurveTo(x + rand(-8, 8), s * 0.33, x + rand(-8, 8), s * 0.66, x + rand(-6, 6), s);
+    ctx.stroke();
+  }
+  for (let i = 0; i < 40; i++) {                     // crestas claras
+    ctx.strokeStyle = `rgba(${randInt(110, 140)},${randInt(86, 106)},${randInt(58, 74)},${rand(0.25, 0.5)})`;
+    ctx.lineWidth = rand(1, 2);
+    const x = rand(0, s);
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + rand(-5, 5), s); ctx.stroke();
+  }
+  for (let i = 0; i < 8; i++) {                      // nudos
+    ctx.fillStyle = 'rgba(30,22,14,0.6)';
+    ctx.beginPath(); ctx.ellipse(rand(0, s), rand(0, s), rand(3, 7), rand(5, 10), 0, 0, Math.PI * 2); ctx.fill();
+  }
+}, { repeat: 2 });
 
-/* Vuelve transparentes los píxeles cercanos al magenta #FF00FF en un canvas
-   temporal (con margen anti-halo para JPEG) */
-function limpiarMagenta(img) {
-  const an = img.width, al = img.height;
-  if (an < 4 || al < 4) throw new Error('imagen demasiado pequeña');
-  const c = document.createElement('canvas');
-  c.width = an; c.height = al;
-  const g = c.getContext('2d', { willReadFrequently: true });
-  g.drawImage(img, 0, 0);
-  // Puede lanzar SecurityError si la página se abre como file:// (origen opaco)
-  const datos = g.getImageData(0, 0, an, al);
-  const p = datos.data;
-  const t1 = UMBRAL_DURO * UMBRAL_DURO, t2 = UMBRAL_HALO * UMBRAL_HALO;
-  for (let i = 0; i < p.length; i += 4) {
-    const dr = p[i] - 255, dg = p[i + 1], db = p[i + 2] - 255;
-    const d2 = dr * dr + dg * dg + db * db;
-    // borrado duro cerca del magenta, o anti-halo (rojo y azul altos, verde bajo)
-    if (d2 < t1 || (d2 < t2 && p[i] > 165 && p[i + 2] > 140 && p[i + 1] < 95)) p[i + 3] = 0;
-  }
-  g.putImageData(datos, 0, 0);
-  return c;
-}
+/* Decal de impacto: círculo oscuro con borde difuso */
+const decalTex = makeTexture(64, (ctx, s) => {
+  const g = ctx.createRadialGradient(s / 2, s / 2, 1, s / 2, s / 2, s / 2);
+  g.addColorStop(0.0, 'rgba(16,14,12,0.95)');
+  g.addColorStop(0.45, 'rgba(24,20,16,0.55)');
+  g.addColorStop(1.0, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, s, s);
+}, { repeat: 1 });
 
-function usarActivo(A, canvasLimpio) {
-  activos[A.id] = {
-    canvas: canvasLimpio,
-    fw: Math.floor(canvasLimpio.width / A.cols),
-    fh: Math.floor(canvasLimpio.height / A.filas)
-  };
-  if (A.id === 'explorador') {
-    sprite.hoja = canvasLimpio;
-    sprite.fw = activos[A.id].fw; sprite.fh = activos[A.id].fh;
-  }
-  if (A.id === 'mazmorra') salaObj = new DungeonRoom(canvasLimpio);
-}
-
-/* Adivina a qué activo pertenece una imagen elegida a mano: por su nombre de
-   archivo y, si no casa, por su forma y color dominante */
-function clasificarImagen(img, nombre) {
-  const n = (nombre || '').toLowerCase();
-  if (/fuego|fire|ascua|fox|zorro/.test(n)) return 'fuego';
-  if (/agua|water|tort|turtle|gota/.test(n)) return 'agua';
-  if (/planta|plant|brote|sprout|hoja|leaf/.test(n)) return 'planta';
-  if (/sombra|shadow|elite|jefe|boss|demon/.test(n)) return 'sombra';
-  if (/tile|mazmo|dungeon|suelo|piso|pared|wall/.test(n)) return 'mazmorra';
-  if (/explor|adventur|heroe|knight/.test(n)) return 'explorador';
-  if (img.width === img.height && img.width >= 1000) return 'explorador';   // hoja 4×4 cuadrada
-  try {
-    // color medio de los píxeles no magenta
-    const c = document.createElement('canvas'); c.width = 64; c.height = 36;
-    const g = c.getContext('2d', { willReadFrequently: true });
-    g.drawImage(img, 0, 0, 64, 36);
-    const d = g.getImageData(0, 0, 64, 36).data;
-    let r = 0, gr = 0, b = 0, npx = 0;
-    for (let i = 0; i < d.length; i += 4) {
-      if (d[i] > 180 && d[i + 2] > 180 && d[i + 1] < 110) continue;
-      r += d[i]; gr += d[i + 1]; b += d[i + 2]; npx++;
-    }
-    if (!npx) return 'mazmorra';
-    r /= npx; gr /= npx; b /= npx;
-    const mx = Math.max(r, gr, b), mn = Math.min(r, gr, b);
-    if (mx - mn < 45) return 'mazmorra';                    // gris piedra → tileset
-    if (mx === r) return r > 165 ? 'fuego' : 'sombra';      // rojizo: claro = fuego, oscuro = sombra
-    if (mx === b) return 'agua';
-    return 'planta';
-  } catch (err) { return 'explorador'; }
-}
-
-function crearChips() {
-  const cont = $('chipsActivos');
-  cont.innerHTML = '';
-  for (const A of ACTIVOS) {
-    const el = document.createElement('span');
-    el.className = 'chip';
-    el.id = 'chip-' + A.id;
-    el.textContent = A.etiqueta + ' …';
-    cont.appendChild(el);
-  }
-}
-function actualizarChip(A, ok, textoExtra) {
-  const el = $('chip-' + A.id);
-  if (!el) return;
-  el.className = 'chip ' + (ok ? 'ok' : 'malo');
-  el.textContent = A.etiqueta + (ok ? ' ✓' : ' ✗') + (textoExtra || '');
-  el.onclick = ok ? null : () => {   // pulsa el chip rojo para elegir esa imagen
-    activoPendiente = A.id;
-    $('entradaArchivo').click();
-  };
-}
-
-function activosCompletos() {
-  return ACTIVOS.every(A => activos[A.id]);
-}
-/* Comienza la partida si el explorador está listo; con 'forzar' arranca aunque
-   falten criaturas o tileset (usan los respaldos dibujados a mano) */
-function quizasEmpezar(forzar) {
-  if (spriteListo || !activos.explorador) return;
-  if (activosCompletos() || forzar) iniciarPartida();
-  else $('btnJugar').classList.add('ver');
-}
-
-/* Carga todas las imágenes probando sus rutas en orden */
-function cargarTodos() {
-  let pendientes = ACTIVOS.length;
-  for (const A of ACTIVOS) {
-    let i = 0;
-    (function siguiente() {
-      if (i >= A.rutas.length) {
-        actualizarChip(A, false);
-        if (--pendientes === 0) asentado();
-        return;
-      }
-      const ruta = A.rutas[i++];
-      const img = new Image();
-      img.onload = () => {
-        try {
-          usarActivo(A, limpiarMagenta(img));
-          actualizarChip(A, true);
-        } catch (err) {
-          actualizarChip(A, false);   // file:// bloquea getImageData
-        }
-        if (--pendientes === 0) asentado();
-      };
-      img.onerror = siguiente;
-      img.src = ruta;
-    })();
-  }
-}
-
-/* Rutas agotadas: arranca solo si está todo, o deja elegir lo que falte */
-function asentado() {
-  if (!activos.explorador) {
-    estadoCarga('Falta el explorador: elige su imagen con el botón (o su chip rojo) o usa sprites provisionales.', true);
-    return;
-  }
-  if (activosCompletos()) {
-    estadoCarga('¡Todo listo! Empezando…');
-    quizasEmpezar(false);
-  } else {
-    const faltan = ACTIVOS.filter(A => !activos[A.id]).map(A => A.etiqueta.toLowerCase());
-    estadoCarga('Listo para jugar. Sin imagen propia quedarán dibujadas a mano: ' +
-      faltan.join(', ') + '. Pulsa JUGAR o cárgalas.', true);
-    $('btnJugar').classList.add('ver');
-  }
-}
-
-/* Imagen elegida con el botón o arrastrada: se detecta a qué activo
-   pertenece (o el del chip pulsado) y se aplica al instante */
-function cargarArchivo(f) {
-  if (!/^image\//.test(f.type)) { estadoCarga('Ese archivo no es una imagen.', true); return; }
-  estadoCarga('Procesando ' + f.name + ' …');
-  const url = URL.createObjectURL(f);
-  const img = new Image();
-  img.onload = () => {
-    const id = activoPendiente || clasificarImagen(img, f.name);
-    activoPendiente = null;
-    const A = ACTIVOS.find(x => x.id === id) || ACTIVOS[0];
-    try {
-      usarActivo(A, limpiarMagenta(img));
-      actualizarChip(A, true);
-      estadoCarga(A.etiqueta + ' listo (' + img.width + '×' + img.height +
-        ', celdas de ' + activos[A.id].fw + '×' + activos[A.id].fh + ')');
-      quizasEmpezar(false);
-    } catch (err) {
-      estadoCarga('No se pudo procesar: ' + err.message, true);
-    }
-    URL.revokeObjectURL(url);
-  };
-  img.onerror = () => { estadoCarga('No se pudo leer la imagen.', true); URL.revokeObjectURL(url); };
-  img.src = url;
-}
-
-/* Sprite de respaldo por si no hay imagen a mano (mismas 4 filas × 4 columnas) */
-function crearSpriteProvisional() {
-  const c = document.createElement('canvas'); c.width = 1024; c.height = 1024;
-  const g = c.getContext('2d');
-  for (let fila = 0; fila < 4; fila++) {
-    for (let col = 0; col < 4; col++) {
-      const f = col;
-      const bob = Math.sin(f / 4 * TAU) * 5;
-      g.save(); g.translate(col * 256 + 128, fila * 256 + 158);
-      if (fila === 3) g.rotate((f % 2 ? 1 : -1) * 0.14);
-      const paso = fila === 1 ? Math.sin(f / 4 * TAU) * 9 : 0;
-      g.fillStyle = '#5d4037';                                  // piernas
-      g.fillRect(-17, -30 + bob, 13, 34 + paso);
-      g.fillRect(4, -30 + bob, 13, 34 - paso);
-      g.fillStyle = '#00838f'; g.fillRect(-24, -72 + bob, 48, 46);   // túnica
-      g.fillStyle = '#006064'; g.fillRect(-24, -38 + bob, 48, 10);
-      g.fillStyle = '#26c6da'; g.fillRect(-24, -72 + bob, 48, 6);
-      g.fillStyle = '#ffcc9a'; g.fillRect(-19, -110 + bob, 38, 40);  // cabeza
-      g.fillStyle = '#4e342e'; g.fillRect(-21, -114 + bob, 42, 14);  // pelo
-      g.fillStyle = '#263238';                                    // ojos
-      if (fila === 3) { g.fillRect(-11, -92 + bob, 9, 3); g.fillRect(3, -92 + bob, 9, 3); }
-      else { g.fillRect(-9, -95 + bob, 5, 8); g.fillRect(5, -95 + bob, 5, 8); }
-      const ang = fila === 2 ? (-1.1 + f * 0.42) : (-0.12 + f * 0.05); // bastón
-      g.save(); g.translate(28, -48 + bob); g.rotate(ang);
-      g.fillStyle = '#8d6e63'; g.fillRect(-3, -54, 6, 66);
-      g.fillStyle = (fila === 2 && f >= 2) ? '#ffffff' : '#80deea';
-      g.beginPath(); g.arc(0, -58, 11, 0, TAU); g.fill();
-      g.restore();
-      if (fila === 3 && f >= 2) { g.fillStyle = 'rgba(255,64,64,0.28)'; g.fillRect(-42, -124, 84, 132); }
-      g.restore();
-    }
-  }
-  return c;
-}
-
-/* =====================================================================
-   6. Audio (sintetizado, se crea con el primer gesto del usuario)
-===================================================================== */
-let actx = null, silencio = false;
-function asegurarAudio() {
-  if (!actx) {
-    try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actx = null; }
-  }
-  if (actx && actx.state === 'suspended') actx.resume();
-}
-function tono(f0, f1, dur, tipo, vol, delay) {
-  if (!actx || silencio) return;
-  const t = actx.currentTime + (delay || 0);
-  const o = actx.createOscillator(), gn = actx.createGain();
-  o.type = tipo;
-  o.frequency.setValueAtTime(f0, t);
-  o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
-  gn.gain.setValueAtTime(vol, t);
-  gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(gn); gn.connect(actx.destination);
-  o.start(t); o.stop(t + dur + 0.03);
-}
-function sfx(n) {
-  if (!actx || silencio) return;
-  if (n === 'disparo') tono(880, 240, 0.09, 'square', 0.03);
-  else if (n === 'companiero') tono(640, 300, 0.07, 'triangle', 0.025);
-  else if (n === 'orbe') tono(300, 780, 0.16, 'sine', 0.05);
-  else if (n === 'golpe') tono(230, 90, 0.08, 'square', 0.045);
-  else if (n === 'dano') tono(170, 55, 0.22, 'sawtooth', 0.06);
-  else if (n === 'captura') { tono(523, 523, 0.1, 'square', 0.05); tono(659, 659, 0.1, 'square', 0.05, 0.1); tono(784, 1046, 0.2, 'square', 0.05, 0.2); }
-  else if (n === 'absorber') tono(720, 160, 0.42, 'sine', 0.045);
-  else if (n === 'oleada') tono(196, 392, 0.28, 'triangle', 0.055);
-  else if (n === 'ui') tono(500, 700, 0.06, 'triangle', 0.03);
-}
-
-/* =====================================================================
-   7. FX: partículas y textos flotantes
-===================================================================== */
-function chispas(x, y, color, n, vel) {
-  for (let i = 0; i < n; i++) {
-    const a = rand(0, TAU), v = rand(vel * 0.35, vel);
-    particulas.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v,
-      vida: rand(0.2, 0.45), vidaMax: 0.45, color, tam: rand(2, 4), tipo: 'chispa' });
-  }
-}
-function estrellas(x, y, n) {
-  for (let i = 0; i < n; i++) {
-    const a = rand(0, TAU), v = rand(90, 260);
-    particulas.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60,
-      vida: rand(0.5, 0.9), vidaMax: 0.9, color: '#ffd54f', tam: rand(4, 7), tipo: 'estrella' });
-  }
-}
-function anilloFX(x, y, color, maxR) {
-  particulas.push({ x, y, vx: 0, vy: 0, vida: 0.45, vidaMax: 0.45, color, tam: maxR, tipo: 'anillo' });
-}
-function textoFlotante(x, y, texto, color, escala) {
-  textos.push({ x, y, vy: -52, vida: 0.95, vidaMax: 0.95, texto, color, escala: escala || 1 });
-}
-function actualizarFX(dt) {
-  flashDano = Math.max(0, flashDano - dt);
-  for (let i = particulas.length - 1; i >= 0; i--) {
-    const p = particulas[i];
-    p.vida -= dt;
-    if (p.vida <= 0) { particulas.splice(i, 1); continue; }
-    p.x += p.vx * dt; p.y += p.vy * dt;
-    const dec = Math.pow(0.15, dt); p.vx *= dec; p.vy *= dec;
-  }
-  for (let i = textos.length - 1; i >= 0; i--) {
-    const t = textos[i];
-    t.vida -= dt; t.y += t.vy * dt; t.vy *= Math.pow(0.3, dt);
-    if (t.vida <= 0) textos.splice(i, 1);
-  }
-}
-
-/* =====================================================================
-   8. Jugador
-===================================================================== */
-function ratonAMundo() {
-  return { x: raton.x - VW / 2 + cam.x, y: raton.y - VH / 2 + cam.y };
-}
-function empujarLimites(ent) {
-  const r = ent.r || 20;
-  ent.x = clamp(ent.x, SALA.muro + r, SALA.w - SALA.muro - r);
-  ent.y = clamp(ent.y, SALA.muro + r, SALA.h - SALA.muro - r);
-  for (const o of obstaculos) {
-    const d = dist(ent.x, ent.y, o.x, o.y), min = o.r + r * 0.7;
-    if (d < min && d > 0.001) {
-      ent.x = o.x + (ent.x - o.x) / d * min;
-      ent.y = o.y + (ent.y - o.y) / d * min;
-    }
-  }
-}
-function actualizarJugador(dt) {
-  // entrada: teclado (8 direcciones) o joystick táctil (analógico)
-  let ix = (teclas.KeyD || teclas.ArrowRight ? 1 : 0) - (teclas.KeyA || teclas.ArrowLeft ? 1 : 0);
-  let iy = (teclas.KeyS || teclas.ArrowDown ? 1 : 0) - (teclas.KeyW || teclas.ArrowUp ? 1 : 0);
-  const mag = Math.hypot(ix, iy) || 1;
-  ix /= mag; iy /= mag;
-  let moviendo = (ix !== 0 || iy !== 0);
-  if (joy.activo) {
-    if (Math.hypot(joy.x, joy.y) > 0.18) { ix = joy.x; iy = joy.y; moviendo = true; }
-    else moviendo = false;
-  }
-  jugador.x += ix * jugador.vel * dt;
-  jugador.y += iy * jugador.vel * dt;
-  empujarLimites(jugador);
-  // apuntado: cursor del ratón o auto-apuntado táctil
-  if (modoApuntado === 'raton') {
-    const m = ratonAMundo();
-    jugador.mira = angleTo(jugador.x, jugador.y - 8, m.x, m.y);
-    jugador.mirandoIzq = m.x < jugador.x;   // cursor a la izquierda → voltear sprite
-  } else {
-    objetivoAuto = enemigoMasCercano(jugador.x, jugador.y, 640);
-    if (objetivoAuto) {
-      jugador.mira = angleTo(jugador.x, jugador.y - 8, objetivoAuto.x, objetivoAuto.y);
-    } else if (moviendo) {
-      jugador.mira = Math.atan2(iy, ix);
-    }
-    jugador.mirandoIzq = Math.cos(jugador.mira) < 0;
-  }
-  jugador.estado = jugador.hurtT > 0 ? 'hurt' : jugador.attackT > 0 ? 'attack' : moviendo ? 'run' : 'idle';
-  jugador.frameT += dt * (ANIM[jugador.estado].fps || 8);
-  jugador.attackT = Math.max(0, jugador.attackT - dt);
-  jugador.hurtT = Math.max(0, jugador.hurtT - dt);
-  jugador.invulnT = Math.max(0, jugador.invulnT - dt);
-  jugador.disparoCd -= dt; jugador.orbeCd -= dt;
-  if ((raton.izq || fuegoTactil) && jugador.disparoCd <= 0) disparar();
-}
-function disparar() {
-  if (!spriteListo || gameOver || pausa) return;
-  jugador.disparoCd = 0.24;
-  jugador.attackT = DUR_ATAQUE; jugador.frameT = 0;
-  const a = jugador.mira;
-  balas.push({
-    x: jugador.x + Math.cos(a) * 30, y: jugador.y - 10 + Math.sin(a) * 30,
-    vx: Math.cos(a) * 580, vy: Math.sin(a) * 580,
-    r: 6, dano: 12, elem: 'neutral', amistoso: true, vida: 1.8
-  });
-  chispas(jugador.x + Math.cos(a) * 34, jugador.y - 10 + Math.sin(a) * 34, '#b2fef7', 3, 90);
-  cam.shake = Math.max(cam.shake, 2.2);   // leve screen-shake al disparar
-  sfx('disparo');
-}
-function lanzarOrbe() {
-  if (!spriteListo || gameOver || pausa) return;
-  if (jugador.orbeCd > 0) return;
-  jugador.orbeCd = 1.25;
-  jugador.attackT = DUR_ATAQUE; jugador.frameT = 0;
-  const a = jugador.mira;
-  orbes.push({
-    x: jugador.x + Math.cos(a) * 26, y: jugador.y - 12 + Math.sin(a) * 26,
-    vx: Math.cos(a) * 430, vy: Math.sin(a) * 430,
-    r: 11, giro: 0, t: 0, estado: 'vuelo', objetivo: null
-  });
-  cam.shake = Math.max(cam.shake, 3);
-  sfx('orbe');
-}
-function danarJugador(b) {
-  jugador.hp -= b.dano;
-  jugador.hurtT = DUR_DANO; jugador.frameT = 0; jugador.invulnT = 1.0;
-  flashDano = 0.42;
-  cam.shake = Math.max(cam.shake, 7);   // screen-shake al recibir daño
-  textoFlotante(jugador.x, jugador.y - 44, '-' + b.dano, '#ff5252', 1.1);
-  sfx('dano');
-  if (jugador.hp <= 0) { jugador.hp = 0; finDePartida(); }
-}
-
-/* Orbe en modo táctil: apunta a la criatura capturable más cercana (si la hay) */
-function lanzarOrbeTactil() {
-  if (!spriteListo || gameOver || pausa) return;
-  let mejor = null, mejorPuntuacion = Infinity;
-  for (const e of enemigos) {
-    if (e.muerto || e.capturado || e.nacerT > 0) continue;
-    const d = dist(jugador.x, jugador.y, e.x, e.y);
-    const puntuacion = d - (e.hp < e.maxHp * 0.35 ? 10000 : 0);   // capturables primero
-    if (puntuacion < mejorPuntuacion) { mejorPuntuacion = puntuacion; mejor = e; }
-  }
-  if (mejor) jugador.mira = angleTo(jugador.x, jugador.y - 8, mejor.x, mejor.y);
-  lanzarOrbe();
-}
-
-/* Marca del objetivo del auto-apuntado (solo modo táctil) */
-function dibujarMarcaObjetivo() {
-  if (modoApuntado !== 'tacto' || !objetivoAuto) return;
-  const e = objetivoAuto;
-  ctx.strokeStyle = 'rgba(255,213,79,0.75)';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.arc(e.x, e.y, e.r + 6 + Math.sin(tiempoGlobal * 8) * 3, 0, TAU);
-  ctx.stroke();
-}
-
-/* =====================================================================
-   9. Enemigos y oleadas
-===================================================================== */
-const TIPOS_ENEMIGO = { fuego: { hp: 72, vel: 96, dano: 6 }, agua: { hp: 84, vel: 82, dano: 7 }, planta: { hp: 64, vel: 104, dano: 6 } };
-function nuevaOleada(n) {
-  oleada = n; pendienteOleada = false;
-  const patrones = [
-    ['fuego', 'agua', 'planta', 'fuego'],
-    ['planta', 'fuego', 'agua', 'planta'],
-    ['agua', 'planta', 'fuego', 'agua']
-  ];
-  const tipos = patrones[(n - 1) % patrones.length];
-  const anclas = ANCLAS.slice().sort(() => Math.random() - 0.5);
-  let idx = 0;
-  for (const tipo of tipos) {
-    let a = anclas[idx++ % anclas.length], intentos = 0;
-    while (dist(a.x, a.y, jugador.x, jugador.y) < 380 && intentos < anclas.length) {
-      a = anclas[idx++ % anclas.length]; intentos++;
-    }
-    const base = TIPOS_ENEMIGO[tipo];
-    const esc = 1 + 0.12 * (n - 1);
-    enemigos.push({
-      tipo, x: a.x, y: a.y, r: 26,
-      hp: Math.round(base.hp * esc), maxHp: Math.round(base.hp * esc),
-      vel: base.vel, dano: Math.round(base.dano * (1 + 0.08 * (n - 1))),
-      cadencia: Math.max(0.9, 1 - 0.05 * (n - 1)),
-      disparoCd: rand(1.6, 2.8), hogar: { x: a.x, y: a.y },
-      destino: null, tDestino: 0, t: rand(0, 9), fase: rand(0, TAU),
-      strafe: Math.random() < 0.5 ? -1 : 1,
-      kx: 0, ky: 0, flashT: 0, nacerT: 0.7, escala: 1,
-      estado: 'idle', frameT: 0, attackT: 0, hurtT: 0, mirandoIzq: false,
-      capturado: false, muerto: false, avisoCapturable: false
-    });
-    anilloFX(a.x, a.y, ELEMENTOS[tipo].color, 70);
-  }
-  // desde la oleada 4, una criatura al azar entra como élite Sombra (capturable)
-  if (n >= 4) {
-    const e = enemigos[Math.floor(Math.random() * enemigos.length)];
-    e.tipo = 'sombra';
-    e.maxHp = Math.round(e.maxHp * 2.2); e.hp = e.maxHp;
-    e.r = 34; e.dano = Math.round(e.dano * 1.4); e.vel = Math.round(e.vel * 0.9);
-    e.nacerT = 1.0;
-    anilloFX(e.x, e.y, ELEMENTOS.sombra.color, 110);
-    showToast('¡Un élite Sombra entra en la sala!');
-  }
-  banner('OLEADA ' + n);
-  sfx('oleada');
-}
-function enemigoMasCercano(x, y, maxD) {
-  let mejor = null, md = maxD;
-  for (const e of enemigos) {
-    if (e.muerto || e.capturado || e.nacerT > 0) continue;
-    const d = dist(x, y, e.x, e.y);
-    if (d < md) { md = d; mejor = e; }
-  }
-  return mejor;
-}
-function actualizarEnemigos(dt) {
-  for (const e of enemigos) {
-    if (e.muerto || e.capturado) continue;
-    e.t += dt;
-    e.flashT = Math.max(0, e.flashT - dt);
-    e.nacerT = Math.max(0, e.nacerT - dt);
-    if (e.nacerT > 0) continue;
-    e.disparoCd -= dt;
-    const dP = dist(e.x, e.y, jugador.x, jugador.y);
-    let tx, ty, velMul = 0.6;
-    if (dP < 560) {
-      velMul = 1;
-      const aE = angleTo(e.x, e.y, jugador.x, jugador.y);
-      const deseada = 330 + Math.sin(e.t * 0.8 + e.fase) * 70;
-      if (Math.random() < dt * 0.25) e.strafe *= -1;
-      if (dP > deseada + 50) { tx = e.x + Math.cos(aE) * 60; ty = e.y + Math.sin(aE) * 60; }
-      else if (dP < deseada - 50) { tx = e.x - Math.cos(aE) * 60; ty = e.y - Math.sin(aE) * 60; }
-      else { const aP = aE + Math.PI / 2 * e.strafe; tx = e.x + Math.cos(aP) * 60; ty = e.y + Math.sin(aP) * 60; }
-      if (e.disparoCd <= 0) {
-        e.disparoCd = rand(1.9, 2.9) * e.cadencia;
-        e.attackT = DUR_CRIATURA.attack; e.frameT = 0;   // animación de ataque
-        const an = aE + rand(-0.07, 0.07);
-        balas.push({
-          x: e.x + Math.cos(an) * e.r, y: e.y - e.r * 0.2 + Math.sin(an) * e.r,
-          vx: Math.cos(an) * 280, vy: Math.sin(an) * 280,
-          r: 7, dano: e.dano, elem: e.tipo, amistoso: false, vida: 3
-        });
-      }
-    } else {
-      if (!e.destino || e.t > e.tDestino) {
-        e.destino = { x: clamp(e.hogar.x + rand(-150, 150), 90, SALA.w - 90),
-                      y: clamp(e.hogar.y + rand(-120, 120), 90, SALA.h - 90) };
-        e.tDestino = e.t + rand(1.6, 3.4);
-      }
-      tx = e.destino.x; ty = e.destino.y;
-    }
-    const dd = dist(e.x, e.y, tx, ty);
-    if (dd > 6) { const v = e.vel * velMul; e.x += (tx - e.x) / dd * v * dt; e.y += (ty - e.y) / dd * v * dt; }
-    // animación: daño > ataque > caminar / idle · volteo según hacia dónde mira
-    e.attackT = Math.max(0, e.attackT - dt);
-    e.hurtT = Math.max(0, e.hurtT - dt);
-    e.mirandoIzq = jugador.x < e.x;
-    e.estado = e.hurtT > 0 ? 'hurt' : e.attackT > 0 ? 'attack' : (dd > 6) ? 'run' : 'idle';
-    e.frameT += dt * (ANIM_CRIATURA[e.estado].fps || 8);
-    e.x += e.kx * dt; e.y += e.ky * dt;
-    const kdec = Math.pow(0.01, dt); e.kx *= kdec; e.ky *= kdec;
-    empujarLimites(e);
-  }
-  // separación entre enemigos
-  for (let i = 0; i < enemigos.length; i++)
-    for (let j = i + 1; j < enemigos.length; j++) {
-      const a = enemigos[i], b = enemigos[j];
-      if (a.muerto || b.muerto || a.capturado || b.capturado) continue;
-      const d = dist(a.x, a.y, b.x, b.y), min = a.r + b.r;
-      if (d < min && d > 0.001) {
-        const p = (min - d) / 2, nx = (b.x - a.x) / d, ny = (b.y - a.y) / d;
-        a.x -= nx * p; a.y -= ny * p; b.x += nx * p; b.y += ny * p;
-      }
-    }
-}
-function danarEnemigo(e, elem, dano, dx, dy) {
-  const m = mult(elem, e.tipo);
-  const total = Math.max(1, Math.round(dano * m));
-  e.hp -= total; e.flashT = 0.12;
-  e.hurtT = DUR_CRIATURA.hurt; e.frameT = 0;   // animación de daño/aturdimiento
-  const n = Math.hypot(dx, dy) || 1;
-  e.kx += dx / n * 110; e.ky += dy / n * 110;
-  const col = m > 1 ? ELEMENTOS[elem].color : (m < 1 ? '#9aa5b1' : '#ffffff');
-  textoFlotante(e.x + rand(-8, 8), e.y - e.r - 6, (m > 1 ? '¡ ' : '') + total + (m > 1 ? ' !' : ''), col, m > 1 ? 1.3 : (m < 1 ? 0.85 : 1));
-  if (!e.avisoCapturable && e.hp > 0 && e.hp < e.maxHp * 0.35) {
-    e.avisoCapturable = true;
-    textoFlotante(e.x, e.y - e.r - 26, '¡CAPTURABLE!', '#69f0ae', 1);
-  }
-  sfx('golpe');
-  if (e.hp <= 0) matarEnemigo(e);
-}
-function matarEnemigo(e) {
-  if (e.muerto) return;
-  e.muerto = true;
-  chispas(e.x, e.y, ELEMENTOS[e.tipo].color, 16, 200);
-  anilloFX(e.x, e.y, ELEMENTOS[e.tipo].color, 60);
-  textoFlotante(e.x, e.y - e.r - 10, 'Debilitado', '#9aa5b1', 0.9);
-}
-function actualizarOleadas(dt) {
-  if (pendienteOleada) {
-    oleadaT -= dt;
-    if (oleadaT <= 0) nuevaOleada(oleada + 1);
-  } else if (enemigos.length === 0) {
-    pendienteOleada = true; oleadaT = 1.6;
-    jugador.hp = Math.min(jugador.maxHp, jugador.hp + 30);
-    showToast('¡Sala despejada! +30 PV');
-  }
-}
-
-/* =====================================================================
-   10. Captura tipo Pokémon y equipo de compañeros
-===================================================================== */
-function actualizarOrbes(dt) {
-  for (let i = orbes.length - 1; i >= 0; i--) {
-    const o = orbes[i];
-    o.t += dt; o.giro += dt * 11;
-    if (o.estado === 'vuelo') {
-      o.x += o.vx * dt; o.y += o.vy * dt;
-      let fin = false;
-      if (o.x < SALA.muro + 8 || o.x > SALA.w - SALA.muro - 8 ||
-          o.y < SALA.muro + 8 || o.y > SALA.h - SALA.muro - 8) {
-        fin = true; chispas(o.x, o.y, '#26c6da', 6, 120);
-      }
-      if (!fin) for (const ob of obstaculos) {
-        if (dist(o.x, o.y, ob.x, ob.y) < ob.r + o.r * 0.5) { fin = true; chispas(o.x, o.y, '#26c6da', 6, 120); break; }
-      }
-      if (!fin) for (const e of enemigos) {
-        if (e.muerto || e.capturado || e.nacerT > 0) continue;
-        if (dist(o.x, o.y, e.x, e.y) < o.r + e.r) {
-          if (equipo.length >= 3) {
-            textoFlotante(e.x, e.y - e.r - 12, '¡Equipo lleno!', '#ffb74d', 1);
-            showToast('Equipo completo (3/3)');
-            fin = true;
-          } else if (e.hp < e.maxHp * 0.35) {   // condición de captura: PV < 35%
-            o.estado = 'capturando'; o.t = 0; o.objetivo = e;
-            o.x = e.x; o.y = e.y - e.r * 0.4; o.vx = 0; o.vy = 0;
-            e.capturado = true;
-            sfx('absorber');
-          } else {
-            danarEnemigo(e, 'neutral', 3, o.vx, o.vy);
-            textoFlotante(e.x, e.y - e.r - 26, '¡PV aún > 35%!', '#ffb74d', 0.95);
-            fin = true;
-          }
-          break;
-        }
-      }
-      if (fin) orbes.splice(i, 1);
-    } else {   // capturando: el orbe se tambalea 3 veces
-      const e = o.objetivo;
-      e.escala = Math.max(0, 1 - o.t * 1.8);
-      if (o.t >= 1.35) {
-        capturar(e);
-        orbes.splice(i, 1);
-      }
-    }
-  }
-}
-function capturar(e) {
-  e.muerto = true; capturasTotales++;
-  const base = NOMBRES[e.tipo];
-  const num = equipo.filter(c => c.tipo === e.tipo).length + 1;
-  const comp = {
-    tipo: e.tipo, nombre: base + ' ' + (['I', 'II', 'III'][num - 1] || num),
-    maxHp: e.maxHp, hp: Math.max(e.hp, Math.round(e.maxHp * 0.6)),
-    x: e.x, y: e.y, r: 20, cd: 0.8, t: rand(0, 9), pulso: 0,
-    estado: 'idle', frameT: 0, attackT: 0, mirandoIzq: false
-  };
-  equipo.push(comp);
-  if (activoIdx < 0) activoIdx = equipo.length - 1;   // primera captura: sale al campo
-  estrellas(e.x, e.y, 12);
-  anilloFX(e.x, e.y, '#ffd54f', 90);
-  textoFlotante(e.x, e.y - e.r - 16, '¡CAPTURADO!', '#ffd54f', 1.4);
-  showToast('¡' + comp.nombre + ' se unió al equipo!');
-  cam.shake = Math.max(cam.shake, 4);
-  sfx('captura');
-  actualizarBarraEquipo();
-}
-function companieroActivo() {
-  return (activoIdx >= 0 && activoIdx < equipo.length) ? equipo[activoIdx] : null;
-}
-function actualizarCompaniero(c, dt) {
-  c.t += dt; c.cd -= dt; c.pulso = Math.max(0, c.pulso - dt);
-  c.attackT = Math.max(0, c.attackT - dt);
-  // sigue al jugador por detrás de la dirección de apuntado
-  const a = jugador.mira + Math.PI + Math.sin(c.t * 1.6) * 0.6;
-  const dx = jugador.x + Math.cos(a) * 78, dy = jugador.y + Math.sin(a) * 78;
-  const d = dist(c.x, c.y, dx, dy);
-  if (d > 4) {
-    const v = Math.min(d * 3.4, 330);
-    c.x += (dx - c.x) / d * v * dt; c.y += (dy - c.y) / d * v * dt;
-  }
-  empujarLimites(c);
-  // animación: ataque > caminar / idle
-  c.estado = c.attackT > 0 ? 'attack' : (d > 5 ? 'run' : 'idle');
-  c.frameT += dt * (ANIM_CRIATURA[c.estado].fps || 8);
-  if (c.estado !== 'attack') c.mirandoIzq = dx < c.x;
-  // disparo automático al enemigo más cercano
-  if (c.cd <= 0) {
-    const obj = enemigoMasCercano(c.x, c.y, 540);
-    if (obj) {
-      c.cd = 1.15; c.pulso = 0.18;
-      c.attackT = DUR_CRIATURA.attack; c.frameT = 0;
-      c.mirandoIzq = obj.x < c.x;
-      const an = angleTo(c.x, c.y - 8, obj.x, obj.y);
-      balas.push({
-        x: c.x + Math.cos(an) * 16, y: c.y - 8 + Math.sin(an) * 16,
-        vx: Math.cos(an) * 520, vy: Math.sin(an) * 520,
-        r: 5.5, dano: 11, elem: c.tipo, amistoso: true, vida: 2.2
-      });
-      sfx('companiero');
-    }
-  }
-}
-function seleccionar(i) {
-  if (!spriteListo) return;
-  if (i < equipo.length) {
-    activoIdx = i;
-    const c = equipo[i];
-    if (c.x === undefined) { c.x = jugador.x; c.y = jugador.y + 46; }
-    actualizarBarraEquipo();
-    showToast('Criatura activa: ' + c.nombre);
-    sfx('ui');
-  } else showToast('Ranura ' + (i + 1) + ' vacía');
-}
-
-/* =====================================================================
-   11. Balas
-===================================================================== */
-function actualizarBalas(dt) {
-  for (let i = balas.length - 1; i >= 0; i--) {
-    const b = balas[i];
-    b.x += b.vx * dt; b.y += b.vy * dt; b.vida -= dt;
-    let muerta = b.vida <= 0;
-    if (!muerta && (b.x < SALA.muro || b.x > SALA.w - SALA.muro ||
-                    b.y < SALA.muro || b.y > SALA.h - SALA.muro)) {
-      chispas(clamp(b.x, SALA.muro + 4, SALA.w - SALA.muro - 4),
-              clamp(b.y, SALA.muro + 4, SALA.h - SALA.muro - 4), ELEMENTOS[b.elem].proy, 5, 100);
-      muerta = true;
-    }
-    if (!muerta) for (const o of obstaculos) {
-      if (dist(b.x, b.y, o.x, o.y) < o.r * 0.9) {
-        chispas(b.x, b.y, ELEMENTOS[b.elem].proy, 5, 100);
-        muerta = true; break;
-      }
-    }
-    if (!muerta) {
-      if (b.amistoso) {
-        for (const e of enemigos) {
-          if (e.muerto || e.capturado || e.nacerT > 0) continue;
-          if (dist(b.x, b.y, e.x, e.y) < b.r + e.r) {
-            danarEnemigo(e, b.elem, b.dano, b.vx, b.vy);
-            chispas(b.x, b.y, ELEMENTOS[b.elem].proy, 4, 90);
-            muerta = true; break;
-          }
-        }
-      } else if (jugador.invulnT <= 0 && dist(b.x, b.y, jugador.x, jugador.y - 6) < b.r + jugador.r) {
-        danarJugador(b);
-        muerta = true;
-      }
-    }
-    if (muerta) balas.splice(i, 1);
-  }
-}
-
-/* =====================================================================
-   12. Cámara
-===================================================================== */
-function actualizarCamara(dt) {
-  const mw = Math.min(VW, SALA.w) / 2, mh = Math.min(VH, SALA.h) / 2;
-  const tx = clamp(jugador.x, mw, SALA.w - mw);
-  const ty = clamp(jugador.y, mh, SALA.h - mh);
-  const k = 1 - Math.pow(0.0001, dt);
-  cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k;
-  cam.shake = Math.max(0, cam.shake - 14 * dt);
-}
-
-/* =====================================================================
-   13. Dibujo
-===================================================================== */
-function dibujarJugador() {
-  let fila, fot;
-  if (jugador.estado === 'attack' || jugador.estado === 'hurt') {
-    const dur = jugador.estado === 'attack' ? DUR_ATAQUE : DUR_DANO;
-    const restante = jugador.estado === 'attack' ? jugador.attackT : jugador.hurtT;
-    fila = ANIM[jugador.estado].fila;
-    fot = Math.min(3, Math.floor((1 - restante / dur) * 4));   // se reproduce completa
-  } else {
-    fila = ANIM[jugador.estado].fila;
-    fot = Math.floor(jugador.frameT) % 4;
-  }
-  const dw = 94, dh = dw * sprite.fh / sprite.fw;
-  ctx.fillStyle = 'rgba(0,0,0,0.30)';
-  ctx.beginPath();
-  ctx.ellipse(jugador.x, jugador.y + dh * 0.33, dw * 0.27, dw * 0.09, 0, 0, TAU);
-  ctx.fill();
-  ctx.save();
-  ctx.translate(jugador.x, jugador.y);
-  if (jugador.invulnT > 0 && Math.floor(tiempoGlobal * 22) % 2 === 0) ctx.globalAlpha = 0.45;
-  if (jugador.mirandoIzq) ctx.scale(-1, 1);   // volteo horizontal según el cursor
-  ctx.imageSmoothingEnabled = false;          // nitidez pixel art
-  ctx.drawImage(sprite.hoja, fot * sprite.fw, fila * sprite.fh, sprite.fw, sprite.fh,
-    -dw / 2, -dh * 0.62, dw, dh);
-  ctx.restore();
-}
-
-function dibujarCriatura(tipo, x, y, r, t, opcs) {
-  const E = ELEMENTOS[tipo];
-  const bob = Math.sin(t * 3.4) * r * 0.08;
-  const esc = opcs.escala === undefined ? 1 : opcs.escala;
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.fillStyle = 'rgba(0,0,0,0.28)';
-  ctx.beginPath(); ctx.ellipse(0, r * 0.85, r * 0.78 * esc, r * 0.26 * esc, 0, 0, TAU); ctx.fill();
-  if (opcs.anillo) {   // aro de "compañero" en el suelo
-    ctx.strokeStyle = 'rgba(77,208,225,0.85)'; ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.ellipse(0, r * 0.9, r * 1.05, r * 0.36, 0, 0, TAU); ctx.stroke();
-  }
-  let alfa = 1;
-  if (opcs.nacer !== undefined && opcs.nacer < 1) alfa = Math.max(0, opcs.nacer);
-  ctx.globalAlpha = alfa;
-  const e2 = esc * (opcs.nacer === undefined ? 1 : (0.35 + 0.65 * opcs.nacer));
-  ctx.scale(e2, e2);
-  ctx.translate(0, bob);
-  // cresta de llamas (Fuego)
-  if (tipo === 'fuego') {
-    for (let i = -1; i <= 1; i++) {
-      const h = r * (0.34 + 0.10 * Math.sin(t * 9 + i * 2.1));
-      const bx = i * r * 0.42;
-      ctx.fillStyle = '#ffb74d';
-      ctx.beginPath();
-      ctx.moveTo(bx - r * 0.14, -r * 0.72);
-      ctx.lineTo(bx, -r * 0.72 - h - r * 0.2);
-      ctx.lineTo(bx + r * 0.14, -r * 0.72);
-      ctx.closePath(); ctx.fill();
-    }
-  }
-  // cuerpo
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = E.oscuro; ctx.fillStyle = E.color;
-  ctx.beginPath(); ctx.ellipse(0, -r * 0.12, r, r * 0.9, 0, 0, TAU);
-  ctx.fill(); ctx.stroke();
-  ctx.fillStyle = 'rgba(255,255,255,0.22)';
-  ctx.beginPath(); ctx.ellipse(-r * 0.34, -r * 0.42, r * 0.26, r * 0.16, -0.5, 0, TAU); ctx.fill();
-  if (tipo === 'agua') {   // gota superior
-    ctx.fillStyle = E.color; ctx.strokeStyle = E.oscuro;
+/* Fogonazo: núcleo blanco + halo cálido + rayos */
+const flashTex = makeTexture(64, (ctx, s) => {
+  const g = ctx.createRadialGradient(s / 2, s / 2, 1, s / 2, s / 2, s / 2);
+  g.addColorStop(0.0, 'rgba(255,255,240,1)');
+  g.addColorStop(0.25, 'rgba(255,196,90,0.85)');
+  g.addColorStop(0.6, 'rgba(255,120,30,0.25)');
+  g.addColorStop(1.0, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, s, s);
+  ctx.translate(s / 2, s / 2);
+  for (let i = 0; i < 5; i++) {                      // destellos radiales
+    ctx.rotate(Math.PI * 2 / 5);
+    ctx.fillStyle = 'rgba(255,220,150,0.5)';
     ctx.beginPath();
-    ctx.moveTo(-r * 0.16, -r * 0.95);
-    ctx.quadraticCurveTo(0, -r * 1.45, r * 0.16, -r * 0.95);
-    ctx.quadraticCurveTo(0, -r * 0.78, -r * 0.16, -r * 0.95);
-    ctx.closePath(); ctx.fill(); ctx.stroke();
-  } else if (tipo === 'planta') {   // hojas laterales + brote
-    ctx.fillStyle = '#81c784'; ctx.strokeStyle = '#2e7d32';
-    for (const s of [-1, 1]) {
-      ctx.save(); ctx.translate(s * r * 0.95, -r * 0.05); ctx.rotate(s * 0.7);
-      ctx.beginPath(); ctx.ellipse(0, 0, r * 0.42, r * 0.18, 0, 0, TAU);
-      ctx.fill(); ctx.stroke(); ctx.restore();
-    }
-    ctx.strokeStyle = '#33691e'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(0, -r * 0.98); ctx.quadraticCurveTo(r * 0.08, -r * 1.2, r * 0.02, -r * 1.3); ctx.stroke();
-    ctx.fillStyle = '#a5d6a7';
-    ctx.beginPath(); ctx.ellipse(r * 0.16, -r * 1.3, r * 0.16, r * 0.07, -0.5, 0, TAU); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(-r * 0.12, -r * 1.28, r * 0.15, r * 0.07, 0.4, 0, TAU); ctx.fill();
+    ctx.moveTo(0, 0); ctx.lineTo(s * 0.46, 2); ctx.lineTo(0, 5); ctx.fill();
   }
-  // ojos que miran al objetivo
-  const am = opcs.mira || 0;
-  const ex = Math.cos(am) * r * 0.08, ey = Math.sin(am) * r * 0.05;
-  for (const s of [-1, 1]) {
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath(); ctx.ellipse(s * r * 0.32, -r * 0.2, r * 0.17, r * 0.2, 0, 0, TAU); ctx.fill();
-    ctx.fillStyle = '#1c2430';
-    ctx.beginPath(); ctx.arc(s * r * 0.32 + ex, -r * 0.19 + ey, r * 0.085, 0, TAU); ctx.fill();
+}, { repeat: 1 });
+
+/* ---------------------------------------------------------------------
+   4) TERRENO: malla desplazada + mezcla roca/nieve por vértice
+--------------------------------------------------------------------- */
+const terrainGeo = new THREE.PlaneGeometry(MAP.size, MAP.size, 150, 150);
+terrainGeo.rotateX(-Math.PI / 2);
+{
+  const pos = terrainGeo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    pos.setY(i, terrainHeight(pos.getX(i), pos.getZ(i)));
   }
-  if (tipo === 'fuego') {   // cejas enfadadas
-    ctx.strokeStyle = '#7f1d00'; ctx.lineWidth = 2.5;
-    for (const s of [-1, 1]) {
-      ctx.beginPath();
-      ctx.moveTo(s * r * 0.48, -r * 0.48);
-      ctx.lineTo(s * r * 0.16, -r * 0.36);
-      ctx.stroke();
-    }
+  terrainGeo.computeVertexNormals();
+
+  // Colores por vértice: gris roca en pendientes/altura, nieve en picos.
+  // Se MULTIPLICAN con el mapa de hierba → transición natural.
+  const nrm = terrainGeo.attributes.normal;
+  const colors = new Float32Array(pos.count * 3);
+  const rockC = new THREE.Color(0x9a968f), snowC = new THREE.Color(0xe8ecf2), base = new THREE.Color(1, 1, 1);
+  const tmp = new THREE.Color();
+  for (let i = 0; i < pos.count; i++) {
+    const h = pos.getY(i);
+    const slope = 1 - nrm.getY(i);                    // 0 = plano
+    const rockMix = clamp(slope * 2.4 + smoothstep(16, 30, h) * 0.8, 0, 1);
+    const snowMix = smoothstep(36, 46, h);
+    tmp.copy(base).lerp(rockC, rockMix).lerp(snowC, snowMix);
+    colors[i * 3] = tmp.r; colors[i * 3 + 1] = tmp.g; colors[i * 3 + 2] = tmp.b;
   }
-  if (opcs.pulso) {
-    ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.ellipse(0, -r * 0.12, r * 1.25, r * 1.1, 0, 0, TAU); ctx.stroke();
-  }
-  if (opcs.flash) {
-    ctx.fillStyle = 'rgba(255,255,255,0.55)';
-    ctx.beginPath(); ctx.ellipse(0, -r * 0.12, r, r * 0.9, 0, 0, TAU); ctx.fill();
-  }
-  ctx.restore();
+  terrainGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 }
-function dibujarEnemigo(e) {
-  const sp = activos[e.tipo];
-  if (!sp) {   // sin sprite cargado: criatura vectorial de respaldo
-    const nacer = e.nacerT > 0 ? 1 - e.nacerT / 0.7 : undefined;
-    dibujarCriatura(e.tipo, e.x, e.y, e.r, e.t, {
-      nacer, flash: e.flashT > 0,
-      mira: angleTo(e.x, e.y, jugador.x, jugador.y),
-      escala: e.escala
+const terrain = new THREE.Mesh(
+  terrainGeo,
+  new THREE.MeshStandardMaterial({
+    map: grassTex, bumpMap: bumpTex, bumpScale: 0.4,
+    roughness: 1.0, metalness: 0.0, vertexColors: true,
+  })
+);
+terrain.receiveShadow = true;
+terrain.castShadow = true;                            // las montañas se auto-sombrean
+scene.add(terrain);
+
+/* ---------------------------------------------------------------------
+   5) VEGETACIÓN (ÁRBOLES MULTICAPA, ARBUSTOS) Y ROCAS CON COLISIÓN
+   - `colliders`: lista de cilindros {x, z, r} para la física del jugador.
+   - `shootables`: meshes válidos como blanco del raycast del disparo.
+--------------------------------------------------------------------- */
+const colliders = [];
+const shootables = [terrain];
+
+const barkMat = new THREE.MeshStandardMaterial({
+  color: 0x8a7355, map: barkTex, roughness: 0.95, metalness: 0.0,
+});
+
+/**
+ * Función reutilizable: genera un árbol detallado.
+ *  - Tronco cónico con corteza procedural (textura canvas) y ligera flexión.
+ *  - Copa MULTICAPA: 3-5 blobs achatados apilados con tamaño, offset y
+ *    rotación aleatorios (silueta orgánica, nunca idéntica).
+ *  - flatShading + vertexColors-verde variado → look semirrealista low-poly.
+ * @returns {THREE.Group} el árbol, listo para posicionar/rotar/escalar.
+ */
+function createTree() {
+  const tree = new THREE.Group();
+
+  // ---- Tronco ----
+  const trunkH = rand(4.6, 7.8);
+  const trunkR = rand(0.20, 0.36);
+  const trunkGeo = new THREE.CylinderGeometry(trunkR * 0.55, trunkR, trunkH, 7, 1);
+  // irregularidad radial: desplaza cada vértice con ruido determinista suave
+  {
+    const p = trunkGeo.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i);
+      const k = 1 + Math.sin(x * 12.9 + y * 7.7) * 0.07;
+      p.setX(i, x * k); p.setZ(i, p.getZ(i) * (2 - k) * 0.98);
+    }
+    trunkGeo.computeVertexNormals();
+  }
+  const trunk = new THREE.Mesh(trunkGeo, barkMat);
+  trunk.position.y = trunkH / 2;
+  trunk.rotation.z = rand(-0.05, 0.05);               // flexión leve
+  trunk.castShadow = trunk.receiveShadow = true;
+  tree.add(trunk);
+  shootables.push(trunk);
+
+  // ---- Copa multicapa ----
+  const layers = randInt(3, 5);
+  const baseHue = rand(0.24, 0.31), baseSat = rand(0.4, 0.55), baseLit = rand(0.22, 0.34);
+  for (let i = 0; i < layers; i++) {
+    const t = i / (layers - 1);                        // 0 abajo → 1 arriba
+    const r = lerp(trunkR * 5.2, trunkR * 2.1, t) * rand(0.82, 1.18);
+    const foliageGeo = new THREE.IcosahedronGeometry(r, 1);
+    const foliageMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color().setHSL(baseHue + rand(-0.02, 0.02), baseSat, baseLit + t * 0.05),
+      flatShading: true, roughness: 0.9, metalness: 0.0,
     });
-    return;
+    const blob = new THREE.Mesh(foliageGeo, foliageMat);
+    blob.scale.set(1, rand(0.62, 0.82), 1);            // blob achatado
+    blob.position.set(rand(-0.5, 0.5), trunkH - 0.4 + t * rand(1.15, 1.7), rand(-0.5, 0.5));
+    blob.rotation.set(rand(0, Math.PI), rand(0, Math.PI), rand(0, Math.PI)); // variación
+    blob.castShadow = blob.receiveShadow = true;
+    tree.add(blob);
+    shootables.push(blob);
   }
-  // fila del sprite según la animación; ataque y daño se reproducen completos
-  let fila, fot;
-  if (e.estado === 'attack' || e.estado === 'hurt') {
-    const dur = e.estado === 'attack' ? DUR_CRIATURA.attack : DUR_CRIATURA.hurt;
-    const restante = e.estado === 'attack' ? e.attackT : e.hurtT;
-    fila = ANIM_CRIATURA[e.estado].fila;
-    fot = Math.min(5, Math.floor((1 - restante / dur) * 6));
-  } else {
-    fila = ANIM_CRIATURA[e.estado].fila;
-    fot = Math.floor(e.frameT) % 6;
-  }
-  const ancho = e.tipo === 'sombra' ? 116 : 96;
-  const alto = ancho * sp.fh / sp.fw;
-  const nacer = e.nacerT > 0 ? clamp(1 - e.nacerT / 0.7, 0, 1) : undefined;
-  const k = e.escala * (nacer === undefined ? 1 : 0.4 + 0.6 * nacer);
-  ctx.save();
-  ctx.translate(e.x, e.y);
-  if (nacer !== undefined) ctx.globalAlpha = nacer;
-  ctx.fillStyle = 'rgba(0,0,0,0.28)';
-  ctx.beginPath();
-  ctx.ellipse(0, e.r * 0.8, ancho * 0.28 * k, ancho * 0.09 * k, 0, 0, TAU);
-  ctx.fill();
-  if (e.capturado) ctx.rotate(Math.sin(e.t * 13) * 0.45);   // tambaleo durante la captura
-  ctx.scale(k, k);
-  if (e.mirandoIzq) ctx.scale(-1, 1);   // apunta o se mueve hacia la izquierda
-  ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(sp.canvas, fot * sp.fw, fila * sp.fh, sp.fw, sp.fh,
-    -ancho / 2, -alto * 0.85, ancho, alto);
-  ctx.restore();
-}
-function dibujarCompaniero(c) {
-  const sp = activos[c.tipo];
-  if (!sp) {   // sin sprite cargado: criatura vectorial de respaldo
-    const obj = enemigoMasCercano(c.x, c.y, 540);
-    const mira = obj ? angleTo(c.x, c.y, obj.x, obj.y) : jugador.mira;
-    dibujarCriatura(c.tipo, c.x, c.y, 20, c.t, { anillo: true, mira, pulso: c.pulso > 0 });
-    return;
-  }
-  let fila, fot;
-  if (c.estado === 'attack') {
-    fila = ANIM_CRIATURA.attack.fila;
-    fot = Math.min(5, Math.floor((1 - c.attackT / DUR_CRIATURA.attack) * 6));
-  } else {
-    fila = (ANIM_CRIATURA[c.estado] || ANIM_CRIATURA.idle).fila;
-    fot = Math.floor(c.frameT) % 6;
-  }
-  const ancho = c.tipo === 'sombra' ? 92 : 84;
-  const alto = ancho * sp.fh / sp.fw;
-  // aro de "compañero" en el suelo
-  ctx.strokeStyle = 'rgba(77,208,225,0.85)'; ctx.lineWidth = 2.5;
-  ctx.beginPath(); ctx.ellipse(c.x, c.y + 16, 27, 9, 0, 0, TAU); ctx.stroke();
-  ctx.fillStyle = 'rgba(0,0,0,0.28)';
-  ctx.beginPath(); ctx.ellipse(c.x, c.y + 14, ancho * 0.26, ancho * 0.08, 0, 0, TAU); ctx.fill();
-  ctx.save();
-  ctx.translate(c.x, c.y);
-  if (c.mirandoIzq) ctx.scale(-1, 1);
-  ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(sp.canvas, fot * sp.fw, fila * sp.fh, sp.fw, sp.fh,
-    -ancho / 2, -alto * 0.85, ancho, alto);
-  if (c.pulso > 0) {   // aro al disparar
-    ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.ellipse(0, -alto * 0.35, ancho * 0.5, alto * 0.42, 0, 0, TAU); ctx.stroke();
-  }
-  ctx.restore();
-}
-function dibujarBalas() {
-  for (const b of balas) {
-    const col = ELEMENTOS[b.elem].proy;
-    ctx.strokeStyle = col; ctx.globalAlpha = 0.35; ctx.lineWidth = b.r * 0.9;
-    ctx.beginPath(); ctx.moveTo(b.x - b.vx * 0.045, b.y - b.vy * 0.045); ctx.lineTo(b.x, b.y); ctx.stroke();
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = col;
-    ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, TAU); ctx.fill();
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath(); ctx.arc(b.x, b.y, b.r * 0.45, 0, TAU); ctx.fill();
-  }
-}
-function dibujarOrbes() {
-  for (const o of orbes) {
-    if (o.estado === 'vuelo') {
-      ctx.strokeStyle = 'rgba(38,198,218,0.4)'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(o.x - o.vx * 0.05, o.y - o.vy * 0.05); ctx.lineTo(o.x, o.y); ctx.stroke();
-    }
-    ctx.save();
-    ctx.translate(o.x, o.y);
-    ctx.rotate(o.estado === 'vuelo' ? o.giro * 2 : Math.sin(o.t * 13) * 0.5);  // tambaleo al capturar
-    const R = 13;
-    ctx.fillStyle = '#26c6da';
-    ctx.beginPath(); ctx.arc(0, 0, R, Math.PI, 0); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#eceff1';
-    ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = '#37474f'; ctx.lineWidth = 3.5;
-    ctx.beginPath(); ctx.arc(0, 0, R - 0.5, 0, TAU); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(-R, 0); ctx.lineTo(R, 0); ctx.stroke();
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath(); ctx.arc(0, 0, 4.2, 0, TAU); ctx.fill();
-    ctx.strokeStyle = '#37474f'; ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.arc(0, 0, 4.2, 0, TAU); ctx.stroke();
-    ctx.restore();
-  }
-}
-function dibujarParticulas() {
-  for (const p of particulas) {
-    const alfa = clamp(p.vida / p.vidaMax, 0, 1);
-    if (p.tipo === 'anillo') {
-      const prog = 1 - p.vida / p.vidaMax;
-      ctx.strokeStyle = p.color; ctx.globalAlpha = alfa; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.arc(p.x, p.y, p.tam * prog, 0, TAU); ctx.stroke();
-      ctx.globalAlpha = 1;
-    } else if (p.tipo === 'estrella') {
-      ctx.fillStyle = p.color; ctx.globalAlpha = alfa;
-      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.vida * 6);
-      const s = p.tam;
-      ctx.fillRect(-s / 6, -s / 2, s / 3, s); ctx.fillRect(-s / 2, -s / 6, s, s / 3);
-      ctx.restore(); ctx.globalAlpha = 1;
-    } else {
-      ctx.fillStyle = p.color; ctx.globalAlpha = alfa;
-      ctx.fillRect(p.x - p.tam / 2, p.y - p.tam / 2, p.tam, p.tam);
-      ctx.globalAlpha = 1;
-    }
-  }
-}
-function dibujarTextos() {
-  ctx.textAlign = 'center';
-  for (const t of textos) {
-    ctx.globalAlpha = clamp(t.vida / t.vidaMax * 1.5, 0, 1);
-    ctx.font = '800 ' + Math.round(15 * t.escala) + 'px system-ui,Segoe UI,sans-serif';
-    ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(0,0,0,0.7)';
-    ctx.strokeText(t.texto, t.x, t.y);
-    ctx.fillStyle = t.color;
-    ctx.fillText(t.texto, t.x, t.y);
-  }
-  ctx.globalAlpha = 1; ctx.textAlign = 'left';
-}
-function dibujarBarras() {
-  const parpadeo = Math.floor(tiempoGlobal * 6) % 2 === 0;
-  for (const e of enemigos) {
-    if (e.muerto || e.capturado) continue;
-    const wdt = 48, hgt = 6, y = e.y - e.r * 1.75;
-    const pct = clamp(e.hp / e.maxHp, 0, 1);
-    ctx.fillStyle = 'rgba(0,0,0,0.55)';
-    ctx.fillRect(e.x - wdt / 2 - 1, y - 1, wdt + 2, hgt + 2);
-    const capturable = e.hp < e.maxHp * 0.35;
-    ctx.fillStyle = capturable ? (parpadeo ? '#69f0ae' : '#2e7d32') : ELEMENTOS[e.tipo].color;
-    ctx.fillRect(e.x - wdt / 2, y, wdt * pct, hgt);
-    if (capturable) {   // punto dorado: lista para orbe
-      ctx.fillStyle = '#ffd54f';
-      ctx.beginPath(); ctx.arc(e.x + wdt / 2 + 7, y + hgt / 2, 3, 0, TAU); ctx.fill();
-    }
-  }
-}
-function dibujarReticula() {
-  const m = ratonAMundo();
-  ctx.strokeStyle = 'rgba(77,208,225,0.95)'; ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.arc(m.x, m.y, 9, 0, TAU); ctx.stroke();
-  ctx.beginPath();
-  for (const par of [[13, 0], [-13, 0], [0, 13], [0, -13]]) {
-    ctx.moveTo(m.x + par[0] * 0.55, m.y + par[1] * 0.55);
-    ctx.lineTo(m.x + par[0], m.y + par[1]);
-  }
-  ctx.stroke();
-  ctx.fillStyle = '#4dd0e1';
-  ctx.beginPath(); ctx.arc(m.x, m.y, 1.8, 0, TAU); ctx.fill();
-}
-/* Depuración del tileset (tecla T): la imagen completa con el NÚMERO de índice
-   encima de cada casilla (en rojo los que usa TILE_MAP) para ajustar en segundos */
-function dibujarDebugTiles() {
-  const sp = activos.mazmorra;
-  if (!sp) return;
-  const esc = Math.min((VW - 40) / sp.canvas.width, (VH - 150) / sp.canvas.height);
-  const w = sp.canvas.width * esc, h = sp.canvas.height * esc;
-  const x = (VW - w) / 2, y = 76;
-  const cw = w / 10, ch = h / 6;
-  ctx.fillStyle = 'rgba(0,0,0,0.74)';
-  ctx.fillRect(x - 10, y - 32, w + 20, h + 52);
-  ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(sp.canvas, x, y, w, h);
-  // rejilla
-  ctx.strokeStyle = 'rgba(0,255,255,0.35)'; ctx.lineWidth = 1;
-  for (let f = 0; f <= 6; f++) {
-    ctx.beginPath(); ctx.moveTo(x, y + f * ch); ctx.lineTo(x + w, y + f * ch); ctx.stroke();
-  }
-  for (let c = 0; c <= 10; c++) {
-    ctx.beginPath(); ctx.moveTo(x + c * cw, y); ctx.lineTo(x + c * cw, y + h); ctx.stroke();
-  }
-  // número de índice centrado en cada casilla (rojo si lo usa TILE_MAP)
-  const enUso = {};
-  for (const k in TILE_MAP) enUso[TILE_MAP[k]] = k;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.font = 'bold 15px system-ui,sans-serif';
-  for (let f = 0; f < 6; f++)
-    for (let c = 0; c < 10; c++) {
-      const idx = f * 10 + c;
-      const cx = x + (c + 0.5) * cw, cy = y + (f + 0.5) * ch;
-      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.85)';
-      ctx.strokeText(String(idx), cx, cy);
-      ctx.fillStyle = enUso[idx] ? '#ff5252' : '#ffffff';
-      ctx.fillText(String(idx), cx, cy);
-    }
-  // leyenda con los índices en uso
-  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-  ctx.font = '12px system-ui,sans-serif';
-  ctx.fillStyle = '#ffd54f';
-  ctx.fillText('TILE_MAP → suelo:' + TILE_MAP.floor + ' · sueloAlt:' + TILE_MAP.floorAlt +
-    ' · muroSup:' + TILE_MAP.wallTop + ' · muroFrente:' + TILE_MAP.wallFront +
-    ' · pilar:' + TILE_MAP.pillar + ' · cristal:' + TILE_MAP.crystal +
-    ' · portal:' + TILE_MAP.portal, x, y - 12);
-  ctx.fillStyle = '#9fb0c8';
-  ctx.fillText('Cambia cualquier índice en el objeto TILE_MAP del código · T para cerrar', x, y + h + 18);
+  return tree;
 }
 
-function render() {
-  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  ctx.fillStyle = '#05060b';
-  ctx.fillRect(0, 0, VW, VH);
-  if (!spriteListo) return;
-  const shx = (Math.random() * 2 - 1) * cam.shake, shy = (Math.random() * 2 - 1) * cam.shake;
-  ctx.save();
-  ctx.translate(Math.round(VW / 2 - cam.x + shx), Math.round(VH / 2 - cam.y + shy));
-  // suelo y muros: sala de mazmorra con tileset (o sala procedural de respaldo)
-  if (salaObj) { salaObj.dibujar(ctx); salaObj.dibujarPortal(ctx); }
-  else ctx.drawImage(habitacion, 0, 0);
-  // entidades y obstáculos ordenados por profundidad (pies)
-  const dibujables = [];
-  if (salaObj) for (const ob of salaObj.obstaculos)
-    dibujables.push({ y: ob.y + 15, fn: dibujarObstaculo, arg: ob });
-  for (const e of enemigos) {
-    if (e.muerto || (e.capturado && e.escala <= 0.02)) continue;
-    dibujables.push({ y: e.y + e.r * 0.9, fn: dibujarEnemigo, arg: e });
+/** Arbusto pequeño (solo decoración, sin colisión). */
+function createBush() {
+  const g = new THREE.Group();
+  const n = randInt(2, 3);
+  for (let i = 0; i < n; i++) {
+    const r = rand(0.35, 0.75);
+    const m = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(r, 1),
+      new THREE.MeshStandardMaterial({
+        color: new THREE.Color().setHSL(rand(0.24, 0.3), rand(0.4, 0.55), rand(0.2, 0.3)),
+        flatShading: true, roughness: 0.9,
+      }));
+    m.scale.y = 0.6;
+    m.position.set(rand(-0.5, 0.5), r * 0.5, rand(-0.5, 0.5));
+    m.castShadow = m.receiveShadow = true;
+    g.add(m);
   }
-  const comp = companieroActivo();
-  if (comp) dibujables.push({ y: comp.y + 18, fn: dibujarCompaniero, arg: comp });
-  dibujables.push({ y: jugador.y + 30, fn: dibujarJugador, arg: null });
-  dibujables.sort((a, b) => a.y - b.y);
-  for (const d of dibujables) {
-    if (d.arg) d.fn(d.arg); else d.fn();
-  }
-  dibujarBalas();
-  dibujarOrbes();
-  dibujarParticulas();
-  dibujarBarras();
-  dibujarTextos();
-  if (salaObj) salaObj.dibujarMuroSur(ctx);   // el muro frontal del sur tapa lo de detrás
-  dibujarMarcaObjetivo();
-  if (!pausa && !gameOver && modoApuntado === 'raton') dibujarReticula();
-  ctx.restore();
-  // viñeta
-  const g = ctx.createRadialGradient(VW / 2, VH / 2, Math.min(VW, VH) * 0.42, VW / 2, VH / 2, Math.max(VW, VH) * 0.72);
-  g.addColorStop(0, 'rgba(0,0,0,0)');
-  g.addColorStop(1, 'rgba(0,0,0,0.42)');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
-  if (flashDano > 0) {
-    ctx.fillStyle = 'rgba(255,45,60,' + (flashDano * 0.55).toFixed(3) + ')';
-    ctx.fillRect(0, 0, VW, VH);
-  }
-  if (verTiles) dibujarDebugTiles();
+  return g;
 }
 
-/* =====================================================================
-   14. HUD (DOM)
-===================================================================== */
-let refsSlot = [];
-function actualizarBarraEquipo() {
-  const cont = $('equipoSlots');
-  cont.innerHTML = '';
-  refsSlot = [];
-  for (let i = 0; i < 3; i++) {
-    const slot = document.createElement('div');
-    slot.className = 'slot';
-    const c = equipo[i];
-    if (c) {
-      if (i === activoIdx) slot.classList.add('activo');
-      slot.innerHTML =
-        '<div class="tecla">' + (i + 1) + '</div>' +
-        '<span class="icono" style="color:' + ELEMENTOS[c.tipo].color + '">' + ICONOS_SVG[c.tipo] + '</span>' +
-        '<div class="cuerpo"><div class="nombre">' + c.nombre + '</div>' +
-        '<div class="mini"><i></i></div></div>';
-      refsSlot.push({ fill: slot.querySelector('.mini i'), c });
-    } else {
-      slot.classList.add('vacio');
-      slot.innerHTML =
-        '<div class="tecla">' + (i + 1) + '</div>' +
-        '<span class="icono">' + ICONOS_SVG.neutral + '</span>' +
-        '<div class="cuerpo"><div class="nombre">Vacío</div><div class="mini"></div></div>';
-      refsSlot.push(null);
+/** Roca facetada con desplazamiento de vértices (cobertura con colisión). */
+function createRock() {
+  const r = rand(0.7, 2.6);
+  const geo = new THREE.IcosahedronGeometry(r, 1);
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) {                  // deformación irregular
+    const k = 1 + Math.sin(p.getX(i) * 5.1 + p.getY(i) * 3.3) * 0.16
+                + Math.cos(p.getZ(i) * 4.7) * 0.12;
+    p.setXYZ(i, p.getX(i) * k, p.getY(i) * k * 0.85, p.getZ(i) * k);
+  }
+  geo.computeVertexNormals();
+  const rock = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
+    color: new THREE.Color().setHSL(0.08, 0.05, rand(0.34, 0.5)),
+    flatShading: true, roughness: 0.95, metalness: 0.02,
+  }));
+  rock.rotation.set(rand(0, Math.PI), rand(0, Math.PI), rand(0, Math.PI));
+  rock.castShadow = rock.receiveShadow = true;
+  return rock;
+}
+
+/** Pendiente del terreno en (x,z) por diferencias finitas (para plantar). */
+function terrainSlope(x, z) {
+  const e = 1.5;
+  const dh = Math.hypot(
+    terrainHeight(x + e, z) - terrainHeight(x - e, z),
+    terrainHeight(x, z + e) - terrainHeight(x, z - e)
+  ) / (2 * e);
+  return dh;
+}
+
+/** Distribuye vegetación y rocas:
+ *  - NADA en el disco central (r < 22m) → spawn despejado, sin "spawn-trap".
+ *  - Evita pendientes fuertes y solapamientos. */
+function scatterWorld() {
+  const placed = [];                                   // posiciones ya ocupadas
+  const tooClose = (x, z, min) => placed.some(p => Math.hypot(p.x - x, p.z - z) < min);
+
+  const put = (make, minGap, minR, maxR) => {
+    let tries = 0;
+    while (tries++ < 400) {
+      const a = rand(0, Math.PI * 2), d = rand(minR, maxR);
+      const x = Math.cos(a) * d, z = Math.sin(a) * d;
+      if (terrainSlope(x, z) > 0.62) continue;         // no en paredes
+      if (tooClose(x, z, minGap)) continue;
+      const obj = make();
+      obj.position.set(x, terrainHeight(x, z) - 0.1, z);
+      scene.add(obj);
+      placed.push({ x, z });
+      return obj;
     }
-    slot.addEventListener('click', () => seleccionar(i));   // toque en la ranura (o clic)
-    cont.appendChild(slot);
+    return null;
+  };
+
+  for (let i = 0; i < 88; i++) {                       // árboles
+    const tree = put(createTree, 4.5, 24, 218);
+    if (!tree) continue;
+    const s = rand(0.8, 1.35);
+    tree.scale.setScalar(s);
+    tree.rotation.y = rand(0, Math.PI * 2);
+    const trunkR = 0.3 * s;
+    colliders.push({ x: tree.position.x, z: tree.position.z, r: trunkR + 0.35 });
+  }
+  for (let i = 0; i < 58; i++) {                       // rocas (cobertura)
+    const rock = put(createRock, 3, 20, 222);
+    if (!rock) continue;
+    rock.position.y += rock.geometry.parameters.radius * 0.1;
+    const rAvg = rock.geometry.parameters.radius * 0.8;
+    colliders.push({ x: rock.position.x, z: rock.position.z, r: rAvg });
+    shootables.push(rock);
+  }
+  for (let i = 0; i < 46; i++) put(createBush, 1.6, 16, 210);  // arbustos deco
+}
+scatterWorld();
+
+/* ---------------------------------------------------------------------
+   6) PERSONAJE ARTICULADO EN TERCERA PERSONA
+   Jerarquía: root → hips → torso → cabeza/brazos; piernas desde hips.
+   El personaje mira hacia +Z LOCAL. La animación procedural (caminar,
+   correr, saltar) se actualiza en `updateCharacterAnimation(dt)`.
+--------------------------------------------------------------------- */
+const P = {                                            // constantes del jugador
+  radius: 0.42, height: 1.8, eye: 1.62,
+  walkSpeed: 4.6, sprintSpeed: 8.2, accel: 26, friction: 12,
+  jumpSpeed: 7.2, gravity: 22,
+};
+
+function createCharacter() {
+  const root = new THREE.Group();                      // origen en los pies
+  const skin  = new THREE.MeshStandardMaterial({ color: 0xd9a77e, roughness: 0.72 });
+  const cloth = new THREE.MeshStandardMaterial({ color: 0x43536b, roughness: 0.82 });
+  const vest  = new THREE.MeshStandardMaterial({ color: 0x272e3a, roughness: 0.58, metalness: 0.08 });
+  const dark  = new THREE.MeshStandardMaterial({ color: 0x1d232c, roughness: 0.66 });
+  const orange = new THREE.MeshStandardMaterial({ color: 0xd9682c, roughness: 0.7 }); // acento BR
+
+  const box = (w, h, d, mat) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.castShadow = m.receiveShadow = true;
+    return m;
+  };
+
+  // ---- Hips / pelvis ----
+  const hips = new THREE.Group();
+  hips.position.y = 1.02;
+  root.add(hips);
+  const pelvis = box(0.34, 0.24, 0.24, cloth);
+  hips.add(pelvis);
+
+  // ---- Torso ----
+  const torso = new THREE.Group();
+  torso.position.y = 0.12;
+  hips.add(torso);
+  const chest = box(0.42, 0.52, 0.26, cloth);
+  chest.position.y = 0.26;
+  torso.add(chest);
+  const vestMesh = box(0.46, 0.34, 0.31, vest);       // chaleco táctico
+  vestMesh.position.y = 0.3;
+  torso.add(vestMesh);
+  const strap = box(0.08, 0.5, 0.3, orange);          // bandolera
+  strap.position.set(0.08, 0.28, 0.14); strap.rotation.z = 0.3;
+  torso.add(strap);
+  const backpack = box(0.3, 0.36, 0.16, dark);        // mochila (marca "atrás")
+  backpack.position.set(0, 0.3, -0.24);
+  torso.add(backpack);
+
+  // ---- Cabeza (mira hacia +Z local) ----
+  const head = new THREE.Group();
+  head.position.y = 0.62;
+  torso.add(head);
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.15, 20, 16), skin);
+  skull.castShadow = true;
+  skull.scale.set(0.88, 1, 0.92);
+  head.add(skull);
+  const visor = box(0.24, 0.07, 0.05, dark);           // visera frontal
+  visor.position.set(0, 0.05, 0.13);
+  head.add(visor);
+  const nose = box(0.05, 0.07, 0.08, skin);            // nariz → frente claro
+  nose.position.set(0, -0.01, 0.13);
+  head.add(nose);
+  const cap = new THREE.Mesh(                                           // gorra
+    new THREE.SphereGeometry(0.155, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), orange);
+  cap.castShadow = true;
+  head.add(cap);
+
+  // ---- Brazos: pivote en el hombro; antebrazo pivota en el codo ----
+  const makeArm = (side) => {
+    const shoulder = new THREE.Group();
+    shoulder.position.set(side * 0.28, 0.46, 0);
+    const upper = box(0.11, 0.3, 0.12, cloth);
+    upper.position.y = -0.15;
+    shoulder.add(upper);
+    const elbow = new THREE.Group();
+    elbow.position.y = -0.3;
+    shoulder.add(elbow);
+    const fore = box(0.1, 0.28, 0.1, skin);
+    fore.position.y = -0.14;
+    elbow.add(fore);
+    return { shoulder, elbow };
+  };
+  const armL = makeArm(-1), armR = makeArm(1);
+  torso.add(armL.shoulder, armR.shoulder);
+
+  // ---- Piernas: pivote en la cadera; pantorrilla pivota en la rodilla ----
+  const makeLeg = (side) => {
+    const hip = new THREE.Group();
+    hip.position.set(side * 0.12, -0.1, 0);
+    const thigh = box(0.14, 0.44, 0.15, cloth);
+    thigh.position.y = -0.22;
+    hip.add(thigh);
+    const knee = new THREE.Group();
+    knee.position.y = -0.44;
+    hip.add(knee);
+    const shin = box(0.12, 0.42, 0.13, dark);
+    shin.position.y = -0.21;
+    knee.add(shin);
+    const boot = box(0.13, 0.1, 0.22, dark);
+    boot.position.set(0, -0.44, 0.04);
+    knee.add(boot);
+    return { hip, knee };
+  };
+  const legL = makeLeg(-1), legR = makeLeg(1);
+  hips.add(legL.hip, legR.hip);
+
+  return { root, hips, torso, head, armL, armR, legL, legR };
+}
+const char = createCharacter();
+scene.add(char.root);
+
+/* Estado de animación del personaje */
+const anim = { phase: 0, air: 0, recoil: 0 };
+
+/** Animación procedural según velocidad y contacto con el suelo. */
+function updateCharacterAnimation(dt, speed, grounded, sprinting, camPitch) {
+  const amp = clamp(speed / P.sprintSpeed, 0, 1);      // 0 quieto → 1 sprint
+  anim.phase += dt * (2.4 + speed * 1.35);            // frecuencia ∝ velocidad
+  anim.air = lerp(anim.air, grounded ? 0 : 1, 1 - Math.pow(0.001, dt));
+  const sw = Math.sin(anim.phase), sw2 = Math.sin(anim.phase * 2);
+
+  const legAmp = 0.55 * amp;
+  // Piernas: balanceo opuesto; en el aire → recogidas (pose de salto)
+  char.legL.hip.rotation.x = lerp(sw * legAmp, -0.55, anim.air);
+  char.legR.hip.rotation.x = lerp(-sw * legAmp, -0.25, anim.air);
+  char.legL.knee.rotation.x = lerp(Math.max(0, -sw) * legAmp * 1.1, 0.9, anim.air);
+  char.legR.knee.rotation.x = lerp(Math.max(0, sw) * legAmp * 1.1, 0.35, anim.air);
+  // Brazos sujetan el rifle: antebrazo casi horizontal → arma al frente.
+  // El hombro derecho apunta arriba/abajo con el pitch de la cámara (apuntar).
+  char.armL.shoulder.rotation.x = -0.82 + sw2 * 0.012 * amp;
+  char.armL.elbow.rotation.x = -0.72;
+  char.armR.shoulder.rotation.x = clamp(-0.9 - camPitch * 0.8, -2.2, -0.3)
+                                - anim.recoil * 0.3 + sw2 * 0.012 * amp;
+  char.armR.elbow.rotation.x = -0.67;
+  char.armR.shoulder.rotation.z = 0.16;                 // codo ligeramente abierto
+  // Torso: balanceo vertical + inclinación al correr; en aire, leve retroversión
+  char.hips.position.y = 1.02 + sw2 * 0.035 * amp;
+  char.torso.rotation.x = lerp(0.06 + amp * (sprinting ? 0.2 : 0.08), 0.1, anim.air);
+  char.torso.rotation.y = sw * 0.07 * amp;             // contrarrotación del tronco
+  char.torso.rotation.z = sw * 0.03 * amp;
+  // Cabeza mira donde mira la cámara (pitch compensado del torso)
+  char.head.rotation.x = clamp(-camPitch * 0.55, -0.6, 0.6) - char.torso.rotation.x;
+  // Retroceso del arma decae exponencialmente
+  anim.recoil *= Math.pow(0.0001, dt);
+}
+
+/* ---------------------------------------------------------------------
+   7) ARMA (RIFLE) Y MECÁNICA DE DISPARO
+   El rifle va anclado a la mano derecha (grupo `gunMount`), orientado al
+   frente (+Z local del personaje) y apunta donde apunta la cámara.
+   Disparo automático (mantener clic): raycast + retroceso + fogonazo
+   (sprite) + chispas y decal de impacto en la superficie golpeada.
+--------------------------------------------------------------------- */
+const GUN = { magSize: 30, auto: true, rpm: 600, reloadTime: 1.9 };
+const gunState = { ammo: GUN.magSize, lastShot: 0, reloading: false, reloadStart: 0, trigger: false };
+
+const gunMount = new THREE.Group();
+gunMount.position.set(0, -0.34, 0.02);                 // en la mano derecha
+gunMount.rotation.x = Math.PI / 2;                     // +Z del rifle → a lo largo del antebrazo
+char.armR.elbow.add(gunMount);
+
+function createRifle() {
+  const gun = new THREE.Group();
+  const dark  = new THREE.MeshStandardMaterial({ color: 0x1a1e24, roughness: 0.55, metalness: 0.35 });
+  const steel = new THREE.MeshStandardMaterial({ color: 0x3a4048, roughness: 0.45, metalness: 0.6 });
+  const wood  = new THREE.MeshStandardMaterial({ color: 0x6b4a2f, roughness: 0.8 });
+
+  const box = (w, h, d, mat, x = 0, y = 0, z = 0) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y, z);
+    m.castShadow = true;
+    return m;
+  };
+  const cylinder = (r, len, mat, x = 0, y = 0, z = 0) => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 10), mat);
+    m.rotation.x = Math.PI / 2;                       // eje Z (a lo largo del cañón)
+    m.position.set(x, y, z);
+    m.castShadow = true;
+    return m;
+  };
+
+  // Cuerpo, cañón, culata, cargador, mira y empuñadura (eje Z = adelante)
+  gun.add(box(0.05, 0.09, 0.5, dark, 0, 0, 0.12));            // receiver
+  gun.add(cylinder(0.016, 0.42, steel, 0, 0.005, 0.5));       // cañón
+  gun.add(cylinder(0.024, 0.1, dark, 0, 0.005, 0.75));        // bocacha
+  gun.add(box(0.044, 0.075, 0.26, wood, 0, -0.02, -0.28));   // culata
+  gun.add(box(0.04, 0.16, 0.09, dark, 0, -0.12, 0.08));      // cargador
+  gun.add(box(0.03, 0.09, 0.11, dark, 0, -0.08, -0.14));     // empuñadura
+  gun.add(box(0.012, 0.05, 0.03, steel, 0, 0.07, 0.3));       // mira frontal
+  gun.add(box(0.024, 0.045, 0.06, steel, 0, 0.07, -0.05));   // mira trasera/rail
+  gun.add(box(0.03, 0.03, 0.34, dark, 0.045, 0.01, 0.32));   // guardamanos
+  return gun;
+}
+const rifle = createRifle();
+gunMount.add(rifle);
+
+/* --- Fogonazo del cañón (sprite aditivo, se enciende ~40 ms) --- */
+const flashMat = new THREE.SpriteMaterial({
+  map: flashTex, color: 0xffcf9e, transparent: true, opacity: 0,
+  blending: THREE.AdditiveBlending, depthWrite: false, fog: false,
+});
+const flashSprite = new THREE.Sprite(flashMat);
+flashSprite.scale.set(0.5, 0.5, 1);
+flashSprite.position.set(0, 0.005, 0.98);              // punta del cañón
+rifle.add(flashSprite);
+
+/* --- Chispas del impacto: pequeños puntos con vida corta --- */
+const sparks = [];
+const sparkGeo = new THREE.BufferGeometry();
+sparkGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3 * 240), 3));
+const sparkMat = new THREE.PointsMaterial({ color: 0xffb545, size: 0.09, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending });
+const sparkPoints = new THREE.Points(sparkGeo, sparkMat);
+sparkPoints.frustumCulled = false;
+scene.add(sparkPoints);
+function emitSparks(pos, normal) {
+  let emitted = 0;
+  for (let i = 0; i < sparks.length && emitted < 12; i++) {   // reutiliza ranuras
+    const s = sparks[i];
+    if (s.life > 0) continue;
+    s.life = rand(0.12, 0.3);
+    s.pos.copy(pos).addScaledVector(normal, 0.05);
+    s.vel.set(rand(-1, 1), rand(0.2, 1), rand(-1, 1)).multiplyScalar(3.4).addScaledVector(normal, 2.2);
+    emitted++;
   }
 }
-function actualizarHUD() {
-  $('hpRelleno').style.width = (100 * jugador.hp / jugador.maxHp) + '%';
-  $('hpNum').textContent = Math.ceil(jugador.hp) + ' / ' + jugador.maxHp;
-  $('oleadaTxt').textContent = 'Oleada ' + oleada;
-  $('enemigosTxt').textContent = 'Criaturas: ' + enemigos.length;
-  $('orbeRelleno').style.width = (100 * (1 - clamp(jugador.orbeCd / 1.25, 0, 1))) + '%';
-  $('panelOrbe').classList.toggle('listo', jugador.orbeCd <= 0);
-  $('btnOrbe').style.opacity = jugador.orbeCd > 0 ? '0.45' : '1';
-  for (const r of refsSlot) {
-    if (!r) continue;
-    r.fill.style.width = (100 * clamp(r.c.hp / r.c.maxHp, 0, 1)) + '%';
-    r.fill.style.background = ELEMENTOS[r.c.tipo].color;
+for (let i = 0; i < 240; i++) sparks.push({ pos: new THREE.Vector3(), vel: new THREE.Vector3(), life: 0 });
+
+/* --- Decales de impacto: planos pegados a la superficie (pool) --- */
+const decalPool = [];
+const decalMat = new THREE.MeshBasicMaterial({
+  map: decalTex, transparent: true, depthWrite: false,
+  polygonOffset: true, polygonOffsetFactor: -2, color: 0x1a1a1a,
+});
+const MAX_DECALS = 30;
+const decalGroup = new THREE.Group();
+scene.add(decalGroup);
+for (let i = 0; i < MAX_DECALS; i++) {
+  const d = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.14), decalMat);
+  d.visible = false;
+  decalPool.push(d);
+  decalGroup.add(d);
+}
+let decalIdx = 0;
+function placeDecal(point, normal) {
+  const d = decalPool[decalIdx];
+  decalIdx = (decalIdx + 1) % MAX_DECALS;
+  d.visible = true;
+  d.position.copy(point).addScaledVector(normal, 0.015);
+  d.lookAt(point.clone().add(normal));                 // plano orientado a la normal
+  d.rotateZ(rand(0, Math.PI * 2));                     // rotación aleatoria
+  d.scale.setScalar(rand(0.75, 1.25));
+}
+
+/* --- Tracer: línea efímera del cañón al punto de impacto --- */
+const tracerMat = new THREE.LineBasicMaterial({ color: 0xffe6b0, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
+const tracers = [];
+for (let i = 0; i < 12; i++) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
+  const line = new THREE.Line(g, tracerMat.clone());
+  line.visible = false; line.frustumCulled = false;
+  tracers.push({ line, life: 0 });
+  scene.add(line);
+}
+let tracerIdx = 0;
+
+/* --- Disparo: raycast desde la cámara con dispersión mínima --- */
+const raycaster = new THREE.Raycaster();
+raycaster.far = 400;
+const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3();
+
+function shoot(now) {
+  if (gunState.reloading || gunState.ammo <= 0) return;
+  if (now - gunState.lastShot < 60 / GUN.rpm * 1000) return;   // cadencia RPM
+  gunState.lastShot = now;
+  gunState.ammo--;
+
+  // Dirección: centro de la pantalla con dispersión leve
+  const spread = gunState.trigger ? 0.011 : 0.004;     // mantener → menos preciso
+  raycaster.setFromCamera({ x: rand(-spread, spread), y: rand(-spread, spread) }, camera);
+  const hits = raycaster.intersectObjects(shootables, true);
+  const hit = hits.find(h => h.distance > 1.5);         // ignora lo pegado a la cámara
+
+  // Punto final del tracer: impacto o máximo alcance
+  const end = hit ? hit.point : raycaster.ray.at(400, new THREE.Vector3());
+  flashSprite.getWorldPosition(_v2);
+  fireTracer(_v2, end);
+
+  if (hit) {                                           // efectos de impacto
+    emitSparks(hit.point, hit.face ? hit.face.normal.clone().transformDirection(hit.object.matrixWorld) : new THREE.Vector3(0, 1, 0));
+    placeDecal(hit.point, hit.face ? hit.face.normal.clone().transformDirection(hit.object.matrixWorld) : new THREE.Vector3(0, 1, 0));
   }
-}
-let toastTimer = null;
-function showToast(t) {
-  const el = $('toast');
-  el.textContent = t;
-  el.classList.add('ver');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('ver'), 1900);
-}
-function banner(t) {
-  const el = $('banner');
-  el.textContent = t;
-  el.classList.remove('ver');
-  void el.offsetWidth;
-  el.classList.add('ver');
-}
-function estadoCarga(msg, aviso) {
-  const el = $('estadoCarga');
-  el.textContent = msg;
-  el.classList.toggle('aviso', !!aviso);
-}
-function alternarAyuda() { $('panelAyuda').classList.toggle('oculto'); }
-function alternarPausa() {
-  if (!spriteListo || gameOver) return;
-  pausa = !pausa;
-  $('pausaEl').classList.toggle('oculto', !pausa);
+
+  anim.recoil = Math.min(anim.recoil + 0.5, 1);        // retroceso visual
+  cam.recoil = Math.min(cam.recoil + 0.012, 0.05);     // sacudida de cámara
+  flashMat.opacity = 1;                                // fogonazo
+  if (gunState.ammo === 0) showHint('SIN MUNICIÓN — pulsa R para recargar');
 }
 
-/* =====================================================================
-   15. Ciclo de vida de la partida
-===================================================================== */
-function iniciarPartida() {
-  spriteListo = true;
-  $('carga').classList.add('oculto');
-  $('hud').classList.add('visible');
-  reiniciar();
-}
-function reiniciar() {
-  enemigos = []; balas = []; orbes = []; particulas = []; textos = []; equipo = [];
-  activoIdx = -1;
-  Object.assign(jugador, {
-    x: SALA.w / 2, y: SALA.h / 2, hp: jugador.maxHp,
-    invulnT: 1, attackT: 0, hurtT: 0, disparoCd: 0, orbeCd: 0, frameT: 0, estado: 'idle'
-  });
-  cam.x = jugador.x; cam.y = jugador.y; cam.shake = 0;
-  oleada = 0; pendienteOleada = true; oleadaT = 1.0;
-  gameOver = false; pausa = false; capturasTotales = 0; flashDano = 0;
-  $('fin').classList.add('oculto');
-  $('pausaEl').classList.add('oculto');
-  actualizarBarraEquipo();
-}
-function finDePartida() {
-  gameOver = true;
-  flashDano = 0;
-  $('finStats').textContent = 'Oleada ' + oleada + ' · ' + capturasTotales +
-    (capturasTotales === 1 ? ' captura' : ' capturas');
-  $('fin').classList.remove('oculto');
+function fireTracer(from, to) {
+  const t = tracers[tracerIdx];
+  tracerIdx = (tracerIdx + 1) % tracers.length;
+  const p = t.line.geometry.attributes.position;
+  p.setXYZ(0, from.x, from.y, from.z);
+  p.setXYZ(1, to.x, to.y, to.z);
+  p.needsUpdate = true;
+  t.line.material.opacity = 0.85;
+  t.line.visible = true;
+  t.life = 0.07;
 }
 
-/* =====================================================================
-   16. Actualización global
-===================================================================== */
-function actualizar(dt) {
-  tiempoGlobal += dt;
-  actualizarJugador(dt);
-  actualizarEnemigos(dt);
-  const comp = companieroActivo();
-  if (comp) actualizarCompaniero(comp, dt);
-  actualizarBalas(dt);
-  actualizarOrbes(dt);
-  enemigos = enemigos.filter(e => !e.muerto);
-  actualizarOleadas(dt);
-  actualizarCamara(dt);
-  actualizarFX(dt);
+function startReload() {
+  if (gunState.reloading || gunState.ammo === GUN.magSize) return;
+  gunState.reloading = true;
+  gunState.reloadStart = performance.now();
+  document.getElementById('reloadWrap').style.display = 'block';
+  showHint('Recargando…');
 }
 
-/* =====================================================================
-   17. Entrada
-===================================================================== */
-window.addEventListener('keydown', e => {
-  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+/* ---------------------------------------------------------------------
+   8) CONTROLES, MOVIMIENTO, SALTO Y COLISIONES
+   - PointerLock (clic en el canvas) → cámara over-the-shoulder.
+   - WASD/flechas relativo al yaw de la cámara; Shift esprinta; Espacio salta.
+   - Colisión con árboles/rocas (círculos) y límites del mapa.
+--------------------------------------------------------------------- */
+const input = { fwd: 0, side: 0, sprint: false, jump: false };
+const cam = { yaw: 0, pitch: -0.12, recoil: 0 };
+
+const player = {
+  pos: new THREE.Vector3(0, 0, 0),                     // pies
+  vel: new THREE.Vector3(),
+  grounded: false,
+};
+window.__DBG = { player, input, cam, gunState, anim }; // hook de depuración/pruebas
+
+/* Overlay de inicio → clic → pointer lock */
+const overlay = document.getElementById('overlay');
+overlay.addEventListener('click', () => renderer.domElement.requestPointerLock());
+renderer.domElement.addEventListener('click', () => renderer.domElement.requestPointerLock());
+document.addEventListener('pointerlockchange', () => {
+  const locked = document.pointerLockElement === renderer.domElement;
+  overlay.classList.toggle('hidden', locked);
+  document.getElementById('lockState').textContent = locked ? 'BLOQUEADO' : 'LIBRE';
+});
+
+/* Ratón: yaw/pitch de la cámara con límite vertical */
+document.addEventListener('mousemove', (e) => {
+  if (document.pointerLockElement !== renderer.domElement) return;
+  const s = 0.0023;                                     // sensibilidad
+  cam.yaw   -= e.movementX * s;
+  cam.pitch  = clamp(cam.pitch - e.movementY * s, -1.25, 0.75);  // límite vertical
+});
+
+/* Teclado: WASD/flechas, Shift, Espacio, R (recomputa desde el set de teclas) */
+const pressed = new Set();
+function applyKey(code, down) {
+  down ? pressed.add(code) : pressed.delete(code);
+  input.fwd = ((pressed.has('KeyW') || pressed.has('ArrowUp')) ? 1 : 0)
+            - ((pressed.has('KeyS') || pressed.has('ArrowDown')) ? 1 : 0);
+  input.side = ((pressed.has('KeyD') || pressed.has('ArrowRight')) ? 1 : 0)
+             - ((pressed.has('KeyA') || pressed.has('ArrowLeft')) ? 1 : 0);
+  input.sprint = pressed.has('ShiftLeft') || pressed.has('ShiftRight');
+  input.jump = pressed.has('Space');
+  if (code === 'KeyR' && down) startReload();
+}
+document.addEventListener('keydown', (e) => {
   if (e.repeat) return;
-  asegurarAudio();
-  teclas[e.code] = true;
-  if (e.code === 'KeyQ') lanzarOrbe();
-  else if (e.code === 'KeyH') alternarAyuda();
-  else if (e.code === 'KeyP') alternarPausa();
-  else if (e.code === 'KeyT') { verTiles = !verTiles; showToast(verTiles ? 'Depuración de tiles activada' : 'Depuración de tiles desactivada'); }
-  else if (e.code === 'KeyM') { silencio = !silencio; showToast(silencio ? 'Sonido desactivado' : 'Sonido activado'); }
-  else if (e.code === 'KeyR' && gameOver) reiniciar();
-  else if (e.code === 'Digit1') seleccionar(0);
-  else if (e.code === 'Digit2') seleccionar(1);
-  else if (e.code === 'Digit3') seleccionar(2);
+  applyKey(e.code, true);
+  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
 });
-window.addEventListener('keyup', e => { teclas[e.code] = false; });
-window.addEventListener('blur', () => {
-  teclas = {}; raton.izq = false; fuegoTactil = false;
-  joy.activo = false; joy.id = null; joy.x = 0; joy.y = 0;
-  joyBase.style.display = 'none'; joyKnob.style.display = 'none';
+document.addEventListener('keyup', (e) => applyKey(e.code, false));
+
+/* Disparo: mousedown/up (auto al mantener). El PRIMER disparo se hace
+   antes de marcar el trigger → dispersión mínima; los sostenidos abren más. */
+document.addEventListener('mousedown', (e) => {
+  if (document.pointerLockElement !== renderer.domElement) return;
+  if (e.button === 0) { shoot(performance.now()); gunState.trigger = true; }
 });
-window.addEventListener('mousemove', e => {
-  if (performance.now() - ultimoToque < 600) return;   // ignora el clic sintético tras un toque
-  raton.x = e.clientX; raton.y = e.clientY;
-  if (modoApuntado === 'tacto' && toquesActivos === 0) modoApuntado = 'raton';
-});
-function alPresionarRaton(e) {
-  if (performance.now() - ultimoToque < 600) return;
-  asegurarAudio();
-  if (e.button === 0) { raton.izq = true; if (jugador.disparoCd <= 0) disparar(); }
-  else if (e.button === 2) lanzarOrbe();
+document.addEventListener('mouseup', (e) => { if (e.button === 0) gunState.trigger = false; });
+
+/* ---------------------------------------------------------------------
+   9) FÍSICA DEL JUGADOR + CÁMARA TPS + HUD + BUCLE PRINCIPAL
+--------------------------------------------------------------------- */
+/** Movimiento horizontal con aceleración/fricción, salto y gravedad. */
+function updatePlayer(dt) {
+  // Dirección de movimiento relativa al yaw de la cámara
+  const yaw = cam.yaw;
+  const fwdDir = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));   // "adelante" de la cámara
+  const sideDir = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));   // derecha
+  const wish = new THREE.Vector3()
+    .addScaledVector(fwdDir, input.fwd)
+    .addScaledVector(sideDir, input.side);
+  if (wish.lengthSq() > 0) wish.normalize().multiplyScalar(input.sprint && input.fwd > 0 ? P.sprintSpeed : P.walkSpeed);
+
+  // Aceleración hacia la velocidad deseada + fricción
+  const hv = new THREE.Vector3(player.vel.x, 0, player.vel.z);
+  const target = wish;
+  hv.addScaledVector(target.sub(hv), clamp(P.accel * dt, 0, 1));
+  player.vel.x = hv.x; player.vel.z = hv.z;
+
+  // Salto y gravedad
+  const groundY = terrainHeight(player.pos.x, player.pos.z);
+  if (input.jump && player.grounded) {
+    player.vel.y = P.jumpSpeed;
+    player.grounded = false;
+  }
+  player.vel.y -= P.gravity * dt;
+
+  // Integración + colisión circular contra árboles/rocas
+  let nx = player.pos.x + player.vel.x * dt;
+  let nz = player.pos.z + player.vel.z * dt;
+  for (const c of colliders) {
+    const dx = nx - c.x, dz = nz - c.z;
+    const dist = Math.hypot(dx, dz), min = c.r + P.radius;
+    if (dist < min && dist > 1e-4) {
+      nx = c.x + dx / dist * min;                      // desliza fuera del obstáculo
+      nz = c.z + dz / dist * min;
+    }
+  }
+  // Límites del mapa (círculo jugable)
+  const d = Math.hypot(nx, nz);
+  if (d > MAP.half) { nx *= MAP.half / d; nz *= MAP.half / d; }
+  player.pos.x = nx; player.pos.z = nz;
+
+  // Suelo: altura del terreno bajo el jugador
+  const gy = terrainHeight(player.pos.x, player.pos.z);
+  player.pos.y += player.vel.y * dt;
+  if (player.pos.y <= gy) {                             // aterriza/queda en el suelo
+    player.pos.y = gy;
+    player.vel.y = 0;
+    player.grounded = true;
+  } else player.grounded = false;
 }
-canvas.addEventListener('mousedown', alPresionarRaton);
-$('zonaJoystick').addEventListener('mousedown', alPresionarRaton);
-window.addEventListener('mouseup', e => {
-  if (e.button !== 0) return;
-  raton.izq = false; fuegoTactil = false;
-  $('btnDisparo').classList.remove('presionado');
-});
-document.addEventListener('contextmenu', e => e.preventDefault());
-window.addEventListener('dragover', e => e.preventDefault());
-window.addEventListener('drop', e => {
-  e.preventDefault();
-  const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-  if (f) cargarArchivo(f);
-});
-$('entradaArchivo').addEventListener('change', e => {
-  const f = e.target.files[0];
-  if (f) cargarArchivo(f);
-  e.target.value = '';
-});
-$('btnProvisional').addEventListener('click', () => {
-  usarActivo(ACTIVOS[0], crearSpriteProvisional());
-  actualizarChip(ACTIVOS[0], true, ' (provisional)');
-  estadoCarga('Sprite provisional listo. Criaturas y mazmorra se dibujarán a mano.');
-  quizasEmpezar(true);
-});
-$('btnJugar').addEventListener('click', () => quizasEmpezar(true));
-$('btnReintentar').addEventListener('click', reiniciar);
 
-// iconos SVG del panel de ayuda
-document.querySelectorAll('[data-icono]').forEach(el => { el.innerHTML = ICONOS_SVG[el.dataset.icono]; });
+/** Posiciona el personaje y la cámara over-the-shoulder. */
+const camPos = new THREE.Vector3(), camTarget = new THREE.Vector3();
+function updateCameraRig(dt) {
+  // El personaje siempre encara la dirección de la cámara (estándar TPS):
+  // el modelo mira +Z local → yaw = cam.yaw alinea el frente con la vista.
+  const locked = document.pointerLockElement === renderer.domElement;
+  const targetYaw = locked ? cam.yaw : char.root.rotation.y;
+  char.root.rotation.y = lerpAngle(char.root.rotation.y, targetYaw, 1 - Math.pow(0.0001, dt));
+  char.root.position.copy(player.pos);
 
-/* =====================================================================
-   17b. Controles táctiles (Android / iPad)
-===================================================================== */
-function activarTactil() {
-  modoApuntado = 'tacto';
-  document.body.classList.add('tactil');
-  if (!avisoOrientacion && window.innerHeight > window.innerWidth) {
-    avisoOrientacion = true;
-    showToast('Gira el dispositivo para ver mejor la sala');
+  // Cámara: hombro derecho, detrás y arriba; el pitch mueve la órbita
+  const pitch = cam.pitch + cam.recoil;                // el retroceso sacude hacia arriba
+  const dist = 3.4;
+  const head = _v1.set(player.pos.x, player.pos.y + P.eye, player.pos.z);
+  const off = _v2.set(
+    Math.sin(yawO()) * Math.cos(pitch),
+    Math.sin(-pitch) + 0.18,
+    Math.cos(yawO()) * Math.cos(pitch)
+  ).multiplyScalar(dist);
+  camPos.copy(head).add(off);
+  camPos.y += 0.25;
+  // No atravesar el suelo: la cámara sube si golpea el terreno
+  const tY = terrainHeight(camPos.x, camPos.z) + 0.35;
+  if (camPos.y < tY) camPos.y = tY;
+  camera.position.lerp(camPos, 1 - Math.pow(0.0001, dt));
+  camTarget.set(player.pos.x, player.pos.y + 1.45, player.pos.z);
+  camera.lookAt(camTarget);
+  cam.recoil = lerp(cam.recoil, 0, 1 - Math.pow(0.0001, dt));
+}
+function yawO() { return cam.yaw + Math.PI; }            // detrás del personaje
+
+/* --- HUD: FPS, posición, munición, avisos, barra de recarga --- */
+const $ = (id) => document.getElementById(id);
+let frames = 0, fpsTime = 0;
+function showHint(txt, ms = 2200) {
+  const hb = $('hintBar');
+  hb.textContent = txt;
+  hb.classList.add('show');
+  clearTimeout(showHint._t);
+  showHint._t = setTimeout(() => hb.classList.remove('show'), ms);
+}
+function updateHUD(dt, now) {
+  frames++; fpsTime += dt;
+  if (fpsTime >= 0.5) {
+    $('fps').textContent = Math.round(frames / fpsTime);
+    frames = 0; fpsTime = 0;
+  }
+  $('posTxt').textContent = `${player.pos.x.toFixed(0)}, ${player.pos.z.toFixed(0)}`;
+
+  const ap = $('ammoPanel');
+  ap.classList.toggle('low', gunState.ammo <= 6 && !gunState.reloading);
+  ap.classList.toggle('reloading', gunState.reloading);
+  $('ammoMag').textContent = String(gunState.ammo).padStart(2, '0');
+
+  if (gunState.reloading) {                             // progreso de recarga
+    const t = clamp((now - gunState.reloadStart) / (GUN.reloadTime * 1000), 0, 1);
+    $('reloadFill').style.width = (t * 100).toFixed(0) + '%';
+    if (t >= 1) {
+      gunState.reloading = false;
+      gunState.ammo = GUN.magSize;
+      $('reloadWrap').style.display = 'none';
+      showHint('¡Listo! 30/30');
+    }
   }
 }
-// cualquier toque activa el modo táctil; mover el ratón (trackpad del iPad incluido) vuelve al modo cursor
-window.addEventListener('touchstart', e => {
-  toquesActivos = e.touches.length;
-  ultimoToque = performance.now();
-  activarTactil();
-  asegurarAudio();
-}, { capture: true, passive: true });
-window.addEventListener('touchend', e => { toquesActivos = e.touches.length; }, { capture: true, passive: true });
-window.addEventListener('touchcancel', e => { toquesActivos = e.touches.length; }, { capture: true, passive: true });
-// sin scroll ni zoom por gestos
-document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
-document.addEventListener('gesturestart', e => e.preventDefault());
-if (window.visualViewport) window.visualViewport.addEventListener('resize', redimensionar);
-window.addEventListener('orientationchange', () => setTimeout(redimensionar, 250));
 
-// joystick virtual dinámico: aparece donde apoyas el dedo (mitad izquierda)
-const zonaJoy = $('zonaJoystick'), joyBase = $('joyBase'), joyKnob = $('joyKnob');
-function soltarJoystick(e) {
-  for (const t of e.changedTouches) if (t.identifier === joy.id) {
-    joy.activo = false; joy.id = null; joy.x = 0; joy.y = 0;
-    joyBase.style.display = 'none'; joyKnob.style.display = 'none';
+/* --- Bucle de animación: delta correcto con clamp anti-pausa larga --- */
+let last = performance.now();
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = clamp((now - last) / 1000, 0, 0.05);      // delta en segundos
+  last = now;
+
+  if (document.pointerLockElement === renderer.domElement) {
+    updatePlayer(dt);
+    if (gunState.trigger && GUN.auto) shoot(now);      // fuego automático
   }
-}
-zonaJoy.addEventListener('touchstart', e => {
-  e.preventDefault();
-  const t = e.changedTouches[0];
-  joy.activo = true; joy.id = t.identifier;
-  joy.ox = t.clientX; joy.oy = t.clientY; joy.x = 0; joy.y = 0;
-  joyBase.style.display = 'block'; joyKnob.style.display = 'block';
-  joyBase.style.left = t.clientX + 'px'; joyBase.style.top = t.clientY + 'px';
-  joyKnob.style.left = t.clientX + 'px'; joyKnob.style.top = t.clientY + 'px';
-}, { passive: false });
-zonaJoy.addEventListener('touchmove', e => {
-  e.preventDefault();
-  for (const t of e.changedTouches) if (t.identifier === joy.id) {
-    let dx = t.clientX - joy.ox, dy = t.clientY - joy.oy;
-    const d = Math.hypot(dx, dy);
-    if (d > JOY_MAX) { dx = dx / d * JOY_MAX; dy = dy / d * JOY_MAX; }
-    joy.x = dx / JOY_MAX; joy.y = dy / JOY_MAX;
-    joyKnob.style.left = (joy.ox + dx) + 'px';
-    joyKnob.style.top = (joy.oy + dy) + 'px';
+  const speed = Math.hypot(player.vel.x, player.vel.z);
+  updateCharacterAnimation(dt, speed, player.grounded, input.sprint && input.fwd > 0, cam.pitch);
+  updateCameraRig(dt);
+  updateHUD(dt, now);
+
+  // Efectos: fogonazo, chispas y tracers decaen
+  flashMat.opacity *= Math.pow(0.00005, dt);           // visible ~2 frames tras el disparo
+  const sp = sparkGeo.attributes.position.array;
+  let anyAlive = false;
+  for (let i = 0; i < sparks.length; i++) {
+    const s = sparks[i];
+    if (s.life > 0) {
+      s.life -= dt;
+      s.vel.y -= 9.8 * dt;                             // gravedad de las chispas
+      s.pos.addScaledVector(s.vel, dt);
+      sp[i * 3] = s.pos.x; sp[i * 3 + 1] = s.pos.y; sp[i * 3 + 2] = s.pos.z;
+      anyAlive = true;
+    } else { sp[i * 3 + 1] = -999; }                    // fuera de vista
   }
-}, { passive: false });
-zonaJoy.addEventListener('touchend', soltarJoystick);
-zonaJoy.addEventListener('touchcancel', soltarJoystick);
+  sparkGeo.attributes.position.needsUpdate = true;
+  sparkPoints.visible = anyAlive;
+  for (const t of tracers) {
+    if (t.life > 0) {
+      t.life -= dt;
+      t.line.material.opacity = Math.max(0, t.life / 0.07) * 0.85;
+      if (t.life <= 0) t.line.visible = false;
+    }
+  }
 
-// botones de disparo y orbe (también responden a ratón)
-const btnDisparo = $('btnDisparo'), btnOrbe = $('btnOrbe');
-btnDisparo.addEventListener('touchstart', e => {
-  e.preventDefault();
-  btnDisparo.classList.add('presionado'); fuegoTactil = true;
-}, { passive: false });
-function soltarBotonDisparo(e) {
-  e.preventDefault();
-  btnDisparo.classList.remove('presionado'); fuegoTactil = false;
+  // El sol sigue al jugador (frustum de sombras compacto y nítido)
+  sun.target.position.copy(player.pos);
+  sun.position.copy(player.pos).addScaledVector(SUN_DIR, 160);
+
+  renderer.render(scene, camera);
 }
-btnDisparo.addEventListener('touchend', soltarBotonDisparo, { passive: false });
-btnDisparo.addEventListener('touchcancel', soltarBotonDisparo, { passive: false });
-btnDisparo.addEventListener('mousedown', () => {
-  if (performance.now() - ultimoToque < 600) return;
-  btnDisparo.classList.add('presionado'); fuegoTactil = true;
-});
-btnOrbe.addEventListener('touchstart', e => {
-  e.preventDefault();
-  btnOrbe.classList.add('presionado');
-  lanzarOrbeTactil();
-}, { passive: false });
-btnOrbe.addEventListener('touchend', e => { e.preventDefault(); btnOrbe.classList.remove('presionado'); }, { passive: false });
-btnOrbe.addEventListener('touchcancel', e => { e.preventDefault(); btnOrbe.classList.remove('presionado'); }, { passive: false });
-btnOrbe.addEventListener('mousedown', () => {
-  if (performance.now() - ultimoToque < 600) return;
-  lanzarOrbeTactil();
+requestAnimationFrame(animate);
+
+/* Redimensionado correcto del viewport */
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
-// botones de sistema (pausa / ayuda) y estado inicial según el dispositivo
-$('btnPausa').addEventListener('click', alternarPausa);
-$('btnAyuda').addEventListener('click', alternarAyuda);
-if ('ontouchstart' in window || navigator.maxTouchPoints > 0) document.body.classList.add('tactil');
-if (window.innerWidth < 900) $('panelAyuda').classList.add('oculto');
-
-/* Gancho de depuración */
-function __muestrearAlfa() {
-  const g = sprite.hoja.getContext('2d');
-  const d = g.getImageData(0, 0, sprite.hoja.width, sprite.hoja.height).data;
-  let t = 0, n = 0;
-  for (let i = 3; i < d.length; i += 4 * 97) { n++; if (d[i] === 0) t++; }
-  return (100 * t / n).toFixed(1) + '% transparente';
-}
-window.__estado = () => ({
-  spriteListo, oleada, enemigos: enemigos.length,
-  equipo: equipo.map(c => c.nombre), activoIdx, hp: jugador.hp,
-  pos: { x: Math.round(jugador.x), y: Math.round(jugador.y) },
-  balas: balas.length, orbes: orbes.length,
-  fotograma: sprite.fw + 'x' + sprite.fh,
-  fondoBorrado: sprite.hoja ? __muestrearAlfa() : 'sin sprite',
-  activos: ACTIVOS.map(A => A.id + (activos[A.id] ? ':ok' : ':--')).join(' '),
-  sala: salaObj ? 'tileset' : 'procedural',
-  modo: modoApuntado, tactil: document.body.classList.contains('tactil'),
-  joy: { x: +joy.x.toFixed(2), y: +joy.y.toFixed(2), activo: joy.activo },
-  fuegoTactil, objetivo: objetivoAuto ? objetivoAuto.tipo : null
-});
-
-/* =====================================================================
-   18. Bucle principal
-===================================================================== */
-let ultimoT = performance.now();
-function bucle(ahora) {
-  const dt = Math.min((ahora - ultimoT) / 1000, 0.05);
-  ultimoT = ahora;
-  if (spriteListo && !pausa && !gameOver) actualizar(dt);
-  render();
-  if (spriteListo) actualizarHUD();
-  requestAnimationFrame(bucle);
-}
-requestAnimationFrame(bucle);
-
-/* Arranque: carga todas las imágenes; si falta algo, botón / arrastrar */
-crearChips();
-cargarTodos();
 </script>
 </body>
 </html>
