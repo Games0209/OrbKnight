@@ -8,11 +8,11 @@
 <meta name="theme-color" content="#05070c">
 <title>7 Days With Spirits</title>
 <style>
-/* ================= 7 DAYS WITH SPIRITS ================= */
+/* ================= 7 DAYS WITH SPIRITS · v2 ================= */
 :root{
-  --bg:#05070c; --ink:#aeb9cc; --ink-dim:#69778d; --amber:#c9a15e;
+  --bg:#05070c; --ink:#aeb9cc; --ink-dim:#69778d; --amber:#c9a15e; --amber-v:#e8b563;
   --line:rgba(174,185,204,.22); --panel:rgba(8,11,18,.82);
-  --rojo:#8e2430;
+  --rojo:#8e2430; --frio:#4a76a8; --frio-v:#8fb4d8;
   --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;
   --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
 }
@@ -23,30 +23,35 @@ body{position:fixed;inset:0;overflow:hidden;width:100%;background:var(--bg);colo
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button{font-family:var(--sans);cursor:pointer;-webkit-appearance:none;appearance:none;touch-action:manipulation}
 
-/* ---------- capas 3D / toques ---------- */
+/* ---------- capas 3D ---------- */
 #scene{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%}
-#touch{position:fixed;inset:0;z-index:4;touch-action:none}
+#touch{position:fixed;inset:0;z-index:4;touch-action:none;cursor:crosshair}
 .vinetas{position:fixed;inset:0;z-index:3;pointer-events:none;
-  background:radial-gradient(ellipse 92% 72% at 50% 44%, transparent 46%, rgba(2,4,10,.62) 100%)}
-#dark{position:fixed;inset:0;z-index:52;background:#02030a;opacity:0;pointer-events:none;transition:opacity 1.2s ease}
+  background:radial-gradient(ellipse 95% 78% at 50% 46%, transparent 50%, rgba(2,4,10,.55) 100%)}
+#dark{position:fixed;inset:0;z-index:56;background:#02030a;opacity:0;pointer-events:none;transition:opacity 1.2s ease}
 #dark.on{opacity:1}
-#darkText{position:fixed;inset:0;z-index:53;display:flex;align-items:center;justify-content:center;
+#darkText{position:fixed;inset:0;z-index:57;display:flex;align-items:center;justify-content:center;
   text-align:center;padding:0 10vw;pointer-events:none;opacity:0;transition:opacity 1s ease;
   font-family:var(--serif);font-size:clamp(1rem,3.2vw,1.5rem);color:#c9d2e0;letter-spacing:.12em;line-height:1.9}
 #darkText.on{opacity:1}
 
-/* ---------- MONÓCULO: viñeta azul + desenfoque de bordes ---------- */
+/* ---------- MONÓCULO ---------- */
 #monoFx{position:fixed;inset:0;z-index:6;pointer-events:none;display:none;
-  background:radial-gradient(ellipse 46% 34% at 50% 50%, transparent 52%, rgba(28,46,88,.42) 78%, rgba(6,10,26,.88) 100%);
-  -webkit-backdrop-filter:blur(1.6px) saturate(1.25);backdrop-filter:blur(1.6px) saturate(1.25)}
+  background:radial-gradient(ellipse 46% 34% at 50% 50%, transparent 52%, rgba(28,46,88,.42) 78%, rgba(6,10,26,.9) 100%);
+  -webkit-backdrop-filter:blur(1.6px) saturate(1.3);backdrop-filter:blur(1.6px) saturate(1.3)}
 #monoFx.on{display:block}
 #monoFx::after{content:"";position:absolute;inset:0;
-  background:radial-gradient(circle at 50% 50%, transparent 34%, rgba(58,92,168,.14) 60%, rgba(10,18,40,.5) 100%);
+  background:radial-gradient(circle at 50% 50%, transparent 34%, rgba(58,92,168,.15) 60%, rgba(10,18,40,.52) 100%);
   animation:monoPulso 4.2s ease-in-out infinite}
-@keyframes monoPulso{0%,100%{opacity:.75}50%{opacity:1}}
+@keyframes monoPulso{0%,100%{opacity:.72}50%{opacity:1}}
+#monoRaspa{position:fixed;inset:0;z-index:6;pointer-events:none;display:none;opacity:.5;
+  background:
+    radial-gradient(ellipse 30% 22% at 62% 40%, rgba(150,190,255,.10), transparent 70%),
+    radial-gradient(ellipse 26% 20% at 38% 62%, rgba(150,190,255,.08), transparent 70%)}
+#monoRaspa.on{display:block}
 
-/* ---------- MAREO ---------- */
-#mareoFx{position:fixed;inset:0;z-index:54;pointer-events:none;display:none}
+/* ---------- MAREO / PULSO ---------- */
+#mareoFx{position:fixed;inset:0;z-index:58;pointer-events:none;display:none}
 #mareoFx.on{display:block}
 #mareoFx::before{content:"";position:absolute;inset:-30%;
   background:conic-gradient(from 0deg, rgba(120,140,220,.13), transparent 25%, rgba(120,140,220,.13) 50%, transparent 75%, rgba(120,140,220,.13));
@@ -55,87 +60,92 @@ button{font-family:var(--sans);cursor:pointer;-webkit-appearance:none;appearance
   background:radial-gradient(ellipse at 50% 50%, transparent 30%, rgba(30,40,90,.55) 100%);
   -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
 @keyframes girar{to{transform:rotate(360deg)}}
-
-/* ---------- PULSO CARDÍACO EN PANTALLA ---------- */
 #heartFx{position:fixed;inset:0;z-index:7;pointer-events:none;opacity:0;
-  background:radial-gradient(ellipse at 50% 50%, transparent 42%, rgba(142,20,30,.34) 100%);
-  transition:opacity .35s}
+  background:radial-gradient(ellipse at 50% 50%, transparent 42%, rgba(142,20,30,.34) 100%);transition:opacity .35s}
 #heartFx.on{opacity:1;animation:latidoP 1s ease-in-out infinite}
-#heartFx.on.rapido{animation-duration:.42s}
+#heartFx.on.rapido{animation-duration:.4s}
 @keyframes latidoP{0%,100%{transform:scale(1.02);opacity:.5}18%{transform:scale(1);opacity:1}36%{transform:scale(1.03);opacity:.62}}
 
-/* ---------- HUD GENERAL ---------- */
+/* ---------- HUD ---------- */
 #hud{position:fixed;inset:0;z-index:10;pointer-events:none;display:none}
 #hud.on{display:block}
 #hud button{pointer-events:auto}
-
 #fps{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);right:calc(env(safe-area-inset-right,0px) + 14px);
-  z-index:40;pointer-events:none;font:600 11px/1.2 ui-monospace,Menlo,Consolas,monospace;
+  z-index:40;pointer-events:none;font:600 11px/1.2 ui-monospace,Menlo,monospace;
   letter-spacing:.1em;color:rgba(174,185,204,.55);text-shadow:0 1px 3px #000}
 #fps.warn{color:var(--amber)}
-
 .badge{position:fixed;left:calc(env(safe-area-inset-left,0px) + 14px);z-index:40;pointer-events:none;
   font-size:.66rem;letter-spacing:.22em;text-transform:uppercase;color:var(--ink-dim);
   text-shadow:0 1px 3px #000;line-height:1.7}
 #badgeDia{top:calc(env(safe-area-inset-top,0px) + 12px)}
 #badgeBpm{top:calc(env(safe-area-inset-top,0px) + 34px);color:#b06a72}
-#badgeObj{top:calc(env(safe-area-inset-top,0px) + 56px);color:var(--amber)}
+#bpmBar{position:fixed;left:calc(env(safe-area-inset-left,0px) + 14px);top:calc(env(safe-area-inset-top,0px) + 52px);
+  z-index:40;width:110px;height:4px;background:rgba(174,185,204,.14);border-radius:2px;overflow:hidden;pointer-events:none}
+#bpmFill{height:100%;width:20%;background:#7a8aa0;border-radius:2px;transition:width .6s,background .6s}
+#badgeObj{top:calc(env(safe-area-inset-top,0px) + 64px);color:var(--amber)}
+#objetivo{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 12px);
+  z-index:39;pointer-events:none;text-align:center;font-family:var(--serif);font-size:.78rem;letter-spacing:.2em;
+  color:rgba(201,161,94,.85);text-shadow:0 1px 6px #000;max-width:70vw;line-height:1.5}
 
-/* Botones circulares de herramientas (columna derecha) */
-.tools{position:fixed;right:calc(env(safe-area-inset-right,0px) + 14px);
-  top:50%;transform:translateY(-50%);z-index:30;display:flex;flex-direction:column;gap:14px}
-.tool{width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+/* herramientas columna derecha */
+.tools{position:fixed;right:calc(env(safe-area-inset-right,0px) + 14px);top:50%;transform:translateY(-50%);
+  z-index:30;display:flex;flex-direction:column;gap:12px}
+.tool{width:60px;height:60px;border-radius:50%;display:flex;align-items:center;justify-content:center;
   background:var(--panel);border:1px solid var(--line);color:var(--ink);
   -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
-  font-size:.5rem;letter-spacing:.12em;text-transform:uppercase;line-height:1.3;text-align:center;
-  transition:border-color .3s,color .3s,background .3s;position:relative}
-.tool:active{transform:scale(.94)}
-.tool.on{border-color:var(--amber);color:var(--amber);background:rgba(201,161,94,.14)}
-.tool .mini{display:block;font-size:.82rem;letter-spacing:0;margin-bottom:3px;font-family:var(--serif)}
+  font-size:.5rem;letter-spacing:.1em;text-transform:uppercase;line-height:1.25;text-align:center;
+  transition:border-color .3s,color .3s,background .3s,transform .15s;position:relative}
+.tool:active{transform:scale(.93)}
+.tool.on{border-color:var(--amber);color:var(--amber-v);background:rgba(201,161,94,.16);
+  box-shadow:0 0 14px rgba(201,161,94,.25)}
+.tool .mini{display:block;font-size:.88rem;letter-spacing:0;margin-bottom:3px;font-family:var(--serif)}
 .tool .badgeN{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:10px;
   background:var(--rojo);color:#f4d9d9;font-size:.66rem;display:none;align-items:center;justify-content:center;padding:0 5px}
 .tool .badgeN.on{display:flex}
+#monoUso{position:absolute;bottom:5px;left:14px;right:14px;height:3px;border-radius:2px;
+  background:rgba(174,185,204,.15);overflow:hidden;display:none}
+#monoUso.on{display:block}
+#monoUsoFill{height:100%;width:0%;background:var(--frio-v);transition:width .5s,background .5s}
 
 /* ---------- JOYSTICK ---------- */
-#joyBase{position:fixed;z-index:31;width:120px;height:120px;border-radius:50%;
-  border:1px solid rgba(174,185,204,.25);background:rgba(8,11,18,.35);display:none;pointer-events:none}
-#joyStick{position:absolute;left:50%;top:50%;width:52px;height:52px;border-radius:50%;
-  background:rgba(201,161,94,.28);border:1px solid rgba(201,161,94,.55);
-  transform:translate(-50%,-50%)}
+#joyBase{position:fixed;z-index:31;width:124px;height:124px;border-radius:50%;
+  border:1px solid rgba(174,185,204,.25);background:radial-gradient(circle,rgba(8,11,18,.4),rgba(8,11,18,.15));
+  display:none;pointer-events:none;box-shadow:inset 0 0 24px rgba(0,0,0,.5)}
 #joyBase.on{display:block}
+#joyRing{position:absolute;inset:26px;border-radius:50%;border:1px dashed rgba(201,161,94,.3)}
+#joyStick{position:absolute;left:50%;top:50%;width:54px;height:54px;border-radius:50%;
+  background:radial-gradient(circle at 40% 35%,rgba(232,181,99,.5),rgba(201,161,94,.28));
+  border:1px solid rgba(201,161,94,.6);transform:translate(-50%,-50%);
+  box-shadow:0 4px 14px rgba(0,0,0,.6)}
 
-/* ---------- RETÍCULA + BOTÓN CONTEXTUAL ---------- */
-#reticle{position:fixed;left:50%;top:50%;z-index:9;width:18px;height:18px;margin:-9px 0 0 -9px;
-  pointer-events:none;opacity:.6;transition:opacity .3s,transform .3s}
-#reticle::before,#reticle::after{content:"";position:absolute;background:rgba(174,185,204,.8)}
-#reticle::before{left:8px;top:0;width:2px;height:18px}
-#reticle::after{left:0;top:8px;width:18px;height:2px}
-#reticle.hot{opacity:1;transform:scale(1.5)}
-#reticle.hot::before,#reticle.hot::after{background:var(--amber)}
-#ctxBtn{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 96px);transform:translateX(-50%);
-  z-index:32;min-height:52px;padding:13px 30px;font-size:.78rem;letter-spacing:.2em;text-indent:.2em;
-  text-transform:uppercase;color:var(--amber);background:var(--panel);
-  border:1px solid rgba(201,161,94,.5);border-radius:3px;
+/* ---------- RETÍCULA ---------- */
+#reticle{position:fixed;left:50%;top:50%;z-index:9;width:6px;height:6px;margin:-3px 0 0 -3px;
+  pointer-events:none;border-radius:50%;background:rgba(174,185,204,.75);transition:all .25s}
+#reticle::before{content:"";position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;
+  border-radius:50%;border:1px solid rgba(174,185,204,.4);transition:all .25s}
+#reticle.hot{background:var(--amber-v);box-shadow:0 0 10px rgba(201,161,94,.8)}
+#reticle.hot::before{border-color:rgba(201,161,94,.85);transform:scale(1.18)}
+#ctxBtn{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 104px);transform:translateX(-50%);
+  z-index:32;min-height:54px;padding:14px 34px;font-size:.8rem;letter-spacing:.22em;text-indent:.22em;
+  text-transform:uppercase;color:var(--amber-v);background:var(--panel);
+  border:1px solid rgba(201,161,94,.55);border-radius:4px;
   -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);display:none;
-  transition:background .3s,transform .2s}
+  box-shadow:0 0 18px rgba(201,161,94,.18);transition:background .3s,transform .15s}
 #ctxBtn.on{display:block;animation:subir .25s ease}
-#ctxBtn:active{transform:translateX(-50%) scale(.96);background:rgba(201,161,94,.2)}
-@keyframes subir{from{opacity:0;transform:translateX(-50%) translateY(8px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
-
-#ctxName{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 158px);transform:translateX(-50%);
-  z-index:32;pointer-events:none;font-family:var(--serif);font-size:.92rem;color:#d3dbe8;
-  letter-spacing:.14em;text-shadow:0 1px 6px #000;display:none}
+#ctxBtn:active{transform:translateX(-50%) scale(.96);background:rgba(201,161,94,.22)}
+@keyframes subir{from{opacity:0;transform:translateX(-50%) translateY(10px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+#ctxName{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 170px);transform:translateX(-50%);
+  z-index:32;pointer-events:none;font-family:var(--serif);font-size:.98rem;color:#e3e9f2;
+  letter-spacing:.14em;text-shadow:0 1px 8px #000,0 0 18px rgba(0,0,0,.8);display:none;text-align:center;max-width:80vw}
 #ctxName.on{display:block}
+#ctxName .tagline{display:block;font-family:var(--sans);font-size:.6rem;letter-spacing:.3em;color:var(--ink-dim);margin-top:3px}
 
-/* ---------- PANTALLAS (menú / intro / finales / pausa) ---------- */
+/* ---------- PANTALLAS ---------- */
 .screen{position:fixed;inset:0;z-index:50;pointer-events:none;display:flex;flex-direction:column;
   align-items:center;justify-content:space-between;
   padding:calc(env(safe-area-inset-top,0px) + 5vh) 24px calc(env(safe-area-inset-bottom,0px) + 4.5vh);
   opacity:0;visibility:hidden;transition:opacity 1.1s ease,visibility 1.1s}
 .screen.on{opacity:1;visibility:visible}
-.screen *{pointer-events:auto}
-.screen[hidden]{display:none}
-
 .title-block{text-align:center}
 .ornament{font-family:var(--serif);color:var(--amber);opacity:.7;font-size:clamp(.72rem,2.2vw,.95rem);letter-spacing:.5em;text-indent:.5em}
 .game-title{font-family:var(--serif);font-weight:500;text-transform:uppercase;
@@ -145,7 +155,6 @@ button{font-family:var(--sans);cursor:pointer;-webkit-appearance:none;appearance
 .game-title .sp{color:#8fb4d8;text-shadow:0 0 24px rgba(143,180,216,.5)}
 @keyframes respirar{0%,100%{opacity:.92}50%{opacity:1}}
 .tagline{font-size:clamp(.66rem,2.2vw,.88rem);letter-spacing:.28em;text-indent:.28em;text-transform:uppercase;color:var(--ink-dim)}
-
 .menu{display:flex;flex-direction:column;align-items:center;gap:clamp(14px,2.8vh,24px);width:min(92vw,560px)}
 .btn-primary{min-height:58px;padding:15px 46px;font-size:clamp(.92rem,2.8vw,1.1rem);text-transform:uppercase;
   letter-spacing:.42em;text-indent:.42em;color:var(--amber);background:var(--panel);
@@ -164,17 +173,16 @@ button{font-family:var(--sans);cursor:pointer;-webkit-appearance:none;appearance
 .seg button.on{color:var(--amber);background:rgba(201,161,94,.1)}
 .seg button:active{background:rgba(201,161,94,.16)}
 
-/* ---------- INTRO / PRÓLOGO / TARJETAS ---------- */
+/* ---------- INTRO ---------- */
 #introUI{justify-content:flex-end;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 3vh)}
-.intro-card{width:min(92vw,640px);margin:0 auto;background:linear-gradient(180deg,rgba(8,11,18,.8),rgba(8,11,18,.6));
-  border:1px solid var(--line);border-radius:3px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+.intro-card{width:min(92vw,640px);margin:0 auto;background:linear-gradient(180deg,rgba(8,11,18,.82),rgba(8,11,18,.62));
+  border:1px solid var(--line);border-radius:4px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
   box-shadow:0 18px 50px rgba(0,0,0,.6);padding:clamp(18px,3vh,28px) clamp(18px,4vw,34px) clamp(16px,2.6vh,24px);
-  transition:opacity .6s ease,transform .6s ease}
-.intro-card.swap{opacity:0;transform:translateY(10px)}
+  transition:opacity .55s ease,transform .55s ease}
+.intro-card.swap{opacity:0;transform:translateY(12px)}
 .chapter{font-size:.62rem;letter-spacing:.36em;text-indent:.36em;text-transform:uppercase;color:var(--amber);opacity:.85;margin-bottom:10px}
 .intro-text{font-family:var(--serif);font-size:clamp(1rem,2.9vw,1.24rem);line-height:1.72;color:#c9d2e0;min-height:3.6em;text-shadow:0 1px 4px rgba(0,0,0,.8)}
 .intro-text em{color:#e6d9bd;font-style:italic}
-.end-line{font-family:var(--serif);font-size:clamp(.95rem,2.6vw,1.12rem);color:#e6d9bd}
 .intro-foot{display:flex;align-items:center;justify-content:space-between;gap:14px;
   margin-top:clamp(14px,2.4vh,22px);border-top:1px solid var(--line);padding-top:clamp(12px,2vh,18px)}
 .progress{display:flex;gap:7px}
@@ -194,102 +202,147 @@ button{font-family:var(--sans);cursor:pointer;-webkit-appearance:none;appearance
 #topBar.on{display:flex}
 #topBar .btn-soft{pointer-events:auto;background:var(--panel);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 
-/* ---------- FINALES ---------- */
-#endUI{justify-content:center;text-align:center;background:rgba(2,3,10,.55);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+/* ---------- FINALES / PAUSA ---------- */
+#endUI{justify-content:center;text-align:center;background:rgba(2,3,10,.6);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
 #endUI .fin-titulo{font-family:var(--serif);font-size:clamp(1.5rem,5.6vw,2.8rem);letter-spacing:.16em;
   color:#d3dbe8;margin:14px 0 8px;text-shadow:0 0 26px rgba(201,161,94,.3)}
 #endUI .fin-titulo.malo{color:#c98a8a;text-shadow:0 0 26px rgba(142,36,48,.5)}
 #endUI .fin-texto{font-family:var(--serif);font-size:clamp(.95rem,2.8vw,1.18rem);line-height:1.85;
-  color:#aeb9cc;max-width:60ch;margin:0 auto 30px}
-#endUI .fin-stats{font-size:.72rem;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-dim);margin-bottom:30px;line-height:2}
-
-/* ---------- PAUSA ---------- */
-#pauseUI{justify-content:center;background:rgba(2,3,10,.66);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
-.pause-card{width:min(92vw,460px);background:var(--panel);border:1px solid var(--line);border-radius:3px;
+  color:#aeb9cc;max-width:60ch;margin:0 auto 26px}
+#endUI .fin-stats{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;margin-bottom:30px}
+#endUI .fin-stats span{font-size:.72rem;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-dim);
+  border:1px solid var(--line);border-radius:3px;padding:8px 14px;background:rgba(8,11,18,.6)}
+#pauseUI{justify-content:center;background:rgba(2,3,10,.68);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.pause-card{width:min(92vw,480px);background:var(--panel);border:1px solid var(--line);border-radius:4px;
   padding:26px 30px;display:flex;flex-direction:column;gap:18px;align-items:center}
 .pause-card h2{font-family:var(--serif);letter-spacing:.24em;font-weight:500;color:#d3dbe8;font-size:1.3rem}
-.pause-card .fila{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.pause-card .fila{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;align-items:center}
 
 /* ---------- TELÉFONO ---------- */
 #phone{position:fixed;right:calc(env(safe-area-inset-right,0px) + 14px);
-  top:calc(env(safe-area-inset-top,0px) + 80px);z-index:45;width:min(88vw,360px);
-  background:linear-gradient(180deg,rgba(10,14,22,.94),rgba(8,11,18,.94));
-  border:1px solid var(--line);border-radius:14px;display:none;
-  box-shadow:0 24px 60px rgba(0,0,0,.7);overflow:hidden}
-#phone.on{display:flex;flex-direction:column;max-height:70vh}
-#phone header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;
-  border-bottom:1px solid var(--line);color:#d3dbe8}
-#phone header .hora{font:600 .82rem/1 ui-monospace,Menlo,monospace;letter-spacing:.14em;color:var(--amber)}
-#phone header button{background:none;border:0;color:var(--ink-dim);font-size:.72rem;letter-spacing:.2em}
+  top:calc(env(safe-area-inset-top,0px) + 86px);z-index:45;width:min(88vw,370px);
+  background:linear-gradient(180deg,rgba(10,14,22,.95),rgba(8,11,18,.95));
+  border:1px solid rgba(174,185,204,.3);border-radius:18px;display:none;
+  box-shadow:0 24px 60px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.06);overflow:hidden}
+#phone.on{display:flex;flex-direction:column;max-height:72vh;animation:subirF .25s ease}
+@keyframes subirF{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+#phone header{display:flex;justify-content:space-between;align-items:center;padding:14px 18px 10px;
+  color:#d3dbe8;gap:10px}
+#phone header .hora{font:600 .9rem/1 ui-monospace,Menlo,monospace;letter-spacing:.14em;color:var(--amber-v)}
+#phone header .senal{font-size:.6rem;letter-spacing:.24em;color:var(--ink-dim)}
+#phone header button{background:none;border:0;color:var(--ink-dim);font-size:.68rem;letter-spacing:.2em;padding:6px}
+.notch{width:70px;height:5px;border-radius:3px;background:rgba(174,185,204,.18);margin:0 auto}
 .tabs{display:flex;border-bottom:1px solid var(--line)}
-.tabs button{flex:1;min-height:42px;background:none;border:0;color:var(--ink-dim);
-  font-size:.68rem;letter-spacing:.18em;text-transform:uppercase;border-bottom:2px solid transparent}
+.tabs button{flex:1;min-height:44px;background:none;border:0;color:var(--ink-dim);
+  font-size:.66rem;letter-spacing:.16em;text-transform:uppercase;border-bottom:2px solid transparent}
 .tabs button.on{color:var(--amber);border-bottom-color:var(--amber)}
 .tab-panel{display:none;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;
-  padding:12px 14px;max-height:46vh}
+  padding:12px 14px 16px;max-height:48vh}
 .tab-panel.on{display:block}
-.sms{margin-bottom:10px;padding:10px 12px;background:rgba(74,118,168,.08);border:1px solid rgba(74,118,168,.22);
-  border-radius:8px 8px 8px 2px}
-.sms .de{font-size:.6rem;letter-spacing:.22em;text-transform:uppercase;color:#8fb4d8;margin-bottom:4px}
+.sms{margin-bottom:10px;padding:11px 13px;background:rgba(74,118,168,.1);border:1px solid rgba(74,118,168,.25);
+  border-radius:12px 12px 12px 3px;max-width:88%}
+.sms .de{font-size:.58rem;letter-spacing:.22em;text-transform:uppercase;color:#8fb4d8;margin-bottom:5px}
 .sms .tx{font-size:.84rem;line-height:1.55;color:#c9d2e0}
-.pista{margin-bottom:10px;padding:10px 12px;background:rgba(201,161,94,.06);
-  border:1px solid rgba(201,161,94,.2);border-radius:8px}
-.pista .fuente{font-size:.58rem;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-dim);margin-bottom:4px}
+.sms.nuevo{animation:smsN .5s ease}
+@keyframes smsN{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+.pista{margin-bottom:10px;padding:11px 13px;background:rgba(201,161,94,.06);
+  border:1px solid rgba(201,161,94,.22);border-radius:10px}
+.pista .fuente{font-size:.58rem;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-dim);margin-bottom:5px}
 .pista .tx{font-size:.82rem;line-height:1.5;color:#c9d2e0}
-.pista .marca{display:flex;gap:8px;margin-top:8px}
-.pista .marca button{flex:1;min-height:34px;font-size:.6rem;letter-spacing:.16em;text-transform:uppercase;
-  border-radius:3px;background:transparent;border:1px solid var(--line);color:var(--ink-dim)}
+.pista .marca{display:flex;gap:8px;margin-top:9px}
+.pista .marca button{flex:1;min-height:36px;font-size:.6rem;letter-spacing:.16em;text-transform:uppercase;
+  border-radius:4px;background:transparent;border:1px solid var(--line);color:var(--ink-dim)}
 .pista .marca button.si.on{color:#8fd9a0;border-color:#8fd9a0;background:rgba(60,140,90,.12)}
 .pista .marca button.no.on{color:#d98f8f;border-color:#d98f8f;background:rgba(140,50,60,.12)}
-.vacio{padding:16px;text-align:center;font-size:.72rem;color:var(--ink-dim);letter-spacing:.18em}
-.calGrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:8px 0 14px}
-.calDia{position:relative;aspect-ratio:1;display:flex;align-items:center;justify-content:center;
-  border:1px solid var(--line);border-radius:4px;font:600 .8rem/1 ui-monospace,Menlo,monospace;color:var(--ink-dim)}
-.calDia.hoy{border-color:var(--amber);color:var(--amber);background:rgba(201,161,94,.12)}
-.calDia.muerto{border-color:var(--rojo);color:#d98f8f}
+.vacio{padding:18px;text-align:center;font-size:.72rem;color:var(--ink-dim);letter-spacing:.18em}
+.calGrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:6px 0 12px}
+.calDia{position:relative;aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  border:1px solid var(--line);border-radius:6px;font:600 .8rem/1 ui-monospace,Menlo,monospace;color:var(--ink-dim)}
+.calDia .luna{font-size:.5rem;opacity:.6}
+.calDia.hoy{border-color:var(--amber);color:var(--amber-v);background:rgba(201,161,94,.12);box-shadow:0 0 10px rgba(201,161,94,.15)}
+.calDia.muerto{border-color:var(--rojo)}
+.calDia.muerto::after{content:"✝";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  color:rgba(217,143,143,.8);font-size:.9rem;background:rgba(2,3,10,.55);border-radius:5px}
 .calDia.pasado{opacity:.35}
 
-/* ---------- MOCHILA / INVENTARIO ---------- */
-#inv{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 70px);
-  z-index:44;width:min(94vw,560px);background:var(--panel);border:1px solid var(--line);border-radius:5px;
-  display:none;flex-direction:column;padding:14px 16px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-#inv.on{display:flex}
-#inv h3{font-family:var(--serif);letter-spacing:.24em;font-weight:500;color:#d3dbe8;font-size:1.02rem;margin-bottom:4px}
-#inv .sub{font-size:.62rem;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-dim);margin-bottom:12px}
-#invGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
-.slotInv{min-height:74px;border:1px solid var(--line);border-radius:3px;padding:8px 6px;text-align:center;
-  background:rgba(174,185,204,.04);color:var(--ink);font-size:.66rem;line-height:1.35;
-  display:flex;flex-direction:column;justify-content:center;gap:4px;transition:border-color .25s,background .25s}
-.slotInv.sel{border-color:var(--amber);background:rgba(201,161,94,.14)}
-.slotInv .ico{font-family:var(--serif);font-size:1.18rem;color:#cfd8e6}
-.slotInv.sello .ico{color:var(--amber)}
+/* ---------- MOCHILA ---------- */
+#inv{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 82px);
+  z-index:44;width:min(94vw,580px);background:var(--panel);border:1px solid var(--line);border-radius:6px;
+  display:none;flex-direction:column;padding:16px 18px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  box-shadow:0 20px 50px rgba(0,0,0,.6)}
+#inv.on{display:flex;animation:subirF .25s ease}
+#inv h3{font-family:var(--serif);letter-spacing:.24em;font-weight:500;color:#d3dbe8;font-size:1.02rem}
+#inv .sub{font-size:.62rem;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-dim);margin:4px 0 12px}
+#invGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.slotInv{min-height:82px;border:1px solid var(--line);border-radius:4px;padding:8px 6px;text-align:center;
+  background:rgba(174,185,204,.04);color:var(--ink);font-size:.64rem;line-height:1.3;
+  display:flex;flex-direction:column;justify-content:center;gap:5px;transition:border-color .25s,background .25s}
+.slotInv.sel{border-color:var(--amber);background:rgba(201,161,94,.16);box-shadow:0 0 12px rgba(201,161,94,.2)}
+.slotInv .ico{font-family:var(--serif);font-size:1.24rem;color:#cfd8e6}
+.slotInv.sello .ico{color:var(--amber-v)}
 .slotInv.llave .ico{color:#8fd9a0}
-.slotInv .tipo{font-size:.52rem;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-dim)}
-#invMsg{min-height:1.4em;margin-top:10px;font-size:.72rem;color:var(--amber);letter-spacing:.08em}
+.slotInv .tipo{font-size:.5rem;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-dim)}
+#invMsg{min-height:1.5em;margin-top:10px;font-size:.74rem;color:var(--amber);letter-spacing:.06em;line-height:1.5}
 
 /* ---------- BOCADILLO DE ESPÍRITU ---------- */
-#burbuja{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 90px);
-  z-index:46;width:min(90vw,520px);display:none;background:linear-gradient(180deg,rgba(12,18,30,.9),rgba(10,14,24,.9));
-  border:1px solid rgba(143,180,216,.35);border-radius:10px;padding:14px 18px;
-  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#burbuja{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 104px);
+  z-index:46;width:min(90vw,540px);display:none;background:linear-gradient(180deg,rgba(12,18,30,.92),rgba(10,14,24,.92));
+  border:1px solid rgba(143,180,216,.4);border-radius:12px;padding:16px 20px;
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 0 24px rgba(74,118,168,.15)}
 #burbuja.on{display:block;animation:subirB .3s ease}
-@keyframes subirB{from{opacity:0;transform:translateX(-50%) translateY(8px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
-#burbuja .quien{font-size:.6rem;letter-spacing:.3em;text-transform:uppercase;color:#8fb4d8;margin-bottom:6px}
-#burbuja .que{font-family:var(--serif);font-size:clamp(.9rem,2.6vw,1.06rem);line-height:1.65;color:#c9d2e0}
-#burbuja .cerrar{margin-top:10px;display:flex;justify-content:flex-end}
+@keyframes subirB{from{opacity:0;transform:translateX(-50%) translateY(10px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+#burbuja .quien{font-size:.6rem;letter-spacing:.3em;text-transform:uppercase;color:#8fb4d8;margin-bottom:7px}
+#burbuja .que{font-family:var(--serif);font-size:clamp(.92rem,2.6vw,1.08rem);line-height:1.65;color:#c9d2e0}
+#burbuja .fila{margin-top:12px;display:flex;gap:10px;justify-content:flex-end}
+#burbuja .fila .btn-soft{min-height:40px;padding:8px 18px;font-size:.62rem}
 
-/* ---------- AVISOS (toast) ---------- */
-#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 86px);transform:translateX(-50%);
-  z-index:47;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:3px;
-  padding:10px 20px;font-size:.72rem;letter-spacing:.12em;color:#d3dbe8;opacity:0;transition:opacity .5s;
-  max-width:86vw;text-align:center;line-height:1.5}
+/* ---------- LECTOR DE DOCUMENTOS ---------- */
+#lector{position:fixed;inset:0;z-index:55;display:none;align-items:center;justify-content:center;
+  background:rgba(2,3,10,.72);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);padding:24px}
+#lector.on{display:flex}
+#lector .papel{max-width:min(88vw,460px);max-height:78vh;overflow-y:auto;touch-action:pan-y;
+  background:linear-gradient(180deg,#d8cdb4,#cfc3a6);color:#2c2419;border-radius:3px;
+  padding:28px 30px;box-shadow:0 30px 70px rgba(0,0,0,.8);transform:rotate(-.6deg)}
+#lector .papel h4{font-family:var(--serif);letter-spacing:.2em;font-size:.8rem;margin-bottom:14px;color:#4a3c28}
+#lector .papel p{font-family:var(--serif);font-size:clamp(.95rem,2.8vw,1.1rem);line-height:1.8;margin-bottom:12px;white-space:pre-line}
+#lector .papel button{margin-top:10px;display:block;width:100%;min-height:44px;background:rgba(44,36,25,.1);
+  border:1px solid rgba(44,36,25,.4);border-radius:3px;color:#2c2419;font-size:.7rem;letter-spacing:.22em;text-transform:uppercase}
+
+/* ---------- AVISO DE DÍA ---------- */
+#diaOverlay{position:fixed;inset:0;z-index:54;display:none;align-items:center;justify-content:center;
+  flex-direction:column;gap:10px;pointer-events:none;text-align:center;
+  background:radial-gradient(ellipse at center,rgba(2,3,10,.55),rgba(2,3,10,.85))}
+#diaOverlay.on{display:flex;animation:diaFade 3.6s ease forwards}
+@keyframes diaFade{0%{opacity:0}12%{opacity:1}80%{opacity:1}100%{opacity:0}}
+#diaOverlay .diaNum{font-family:var(--serif);font-size:clamp(2.2rem,9vw,4.4rem);letter-spacing:.18em;
+  color:#d3dbe8;text-shadow:0 0 40px rgba(201,161,94,.4)}
+#diaOverlay .diaSub{font-size:.72rem;letter-spacing:.4em;text-indent:.4em;text-transform:uppercase;color:var(--amber)}
+#diaOverlay.malo .diaNum{color:#c98a8a;text-shadow:0 0 40px rgba(142,36,48,.5)}
+#diaOverlay.malo .diaSub{color:#d98f8f}
+
+/* ---------- TUTORIAL ---------- */
+#tuto{position:fixed;inset:0;z-index:55;display:none;align-items:center;justify-content:center;
+  background:rgba(2,3,10,.78);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);padding:20px}
+#tuto.on{display:flex}
+#tuto .card{width:min(92vw,540px);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:22px 24px}
+#tuto h3{font-family:var(--serif);letter-spacing:.22em;font-weight:500;color:#d3dbe8;font-size:1.2rem;text-align:center;margin-bottom:16px}
+#tuto .rejilla{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:18px}
+#tuto .celda{border:1px solid var(--line);border-radius:5px;padding:12px;text-align:center}
+#tuto .celda .ic{font-size:1.3rem;margin-bottom:6px;color:var(--amber-v)}
+#tuto .celda b{display:block;font-size:.64rem;letter-spacing:.2em;text-transform:uppercase;color:var(--ink);margin-bottom:5px}
+#tuto .celda p{font-size:.7rem;line-height:1.5;color:var(--ink-dim)}
+
+/* ---------- TOAST ---------- */
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 92px);transform:translateX(-50%);
+  z-index:47;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--amber);
+  border-radius:3px;padding:11px 20px;font-size:.74rem;letter-spacing:.1em;color:#d3dbe8;opacity:0;
+  transition:opacity .5s;max-width:86vw;text-align:center;line-height:1.55;
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 #toast.on{opacity:1}
-
 #hint{position:fixed;top:56%;left:0;right:0;z-index:9;pointer-events:none;text-align:center;
   font-size:.68rem;letter-spacing:.34em;text-indent:.34em;text-transform:uppercase;
   color:rgba(105,119,141,.9);text-shadow:0 1px 4px #000;transition:opacity 2.5s ease}
 #hint.gone{opacity:0}
-
 #loading{position:fixed;inset:0;z-index:70;background:var(--bg);display:flex;align-items:center;
   justify-content:center;flex-direction:column;gap:18px;transition:opacity 1s ease}
 #loading.off{opacity:0;pointer-events:none}
@@ -297,13 +350,13 @@ button{font-family:var(--sans);cursor:pointer;-webkit-appearance:none;appearance
 #nogl{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;
   background:var(--bg);text-align:center;padding:24px;font-size:.9rem;line-height:1.8;color:var(--ink-dim)}
 #nogl.show{display:flex}
-
 @media (max-height:540px){
   .screen{padding-top:calc(env(safe-area-inset-top,0px) + 2.5vh);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 1.5vh)}
   .game-title{margin:6px 0 8px}
   .intro-card{padding-top:14px;padding-bottom:12px}
   .intro-text{min-height:2.6em;line-height:1.6}
   #phone{top:calc(env(safe-area-inset-top,0px) + 70px)}
+  #tuto .rejilla{grid-template-columns:repeat(3,1fr)}
 }
 </style>
 </head>
@@ -313,26 +366,29 @@ button{font-family:var(--sans);cursor:pointer;-webkit-appearance:none;appearance
 <div id="touch" aria-hidden="true"></div>
 <div class="vinetas" aria-hidden="true"></div>
 <div id="monoFx" aria-hidden="true"></div>
+<div id="monoRaspa" aria-hidden="true"></div>
 <div id="heartFx" aria-hidden="true"></div>
 <div id="mareoFx" aria-hidden="true"></div>
 <div id="dark" aria-hidden="true"></div>
 <div id="darkText" aria-hidden="true">…</div>
 
-<!-- ==================== HUD DEL JUEGO ==================== -->
+<!-- ==================== HUD ==================== -->
 <div id="hud">
   <div id="badgeDia" class="badge">Día 1 · 09:00</div>
   <div id="badgeBpm" class="badge">♥ 72 BPM</div>
+  <div id="bpmBar"><div id="bpmFill"></div></div>
   <div id="badgeObj" class="badge">Sellos 0/7</div>
+  <div id="objetivo">Encuentra el colgante de la pared</div>
 
   <div class="tools">
-    <button id="btnMono" class="tool" type="button"><span class="mini">◍</span>Monóculo</button>
+    <button id="btnMono" class="tool" type="button"><span class="mini">◍</span>Monóculo<div id="monoUso"><div id="monoUsoFill"></div></div></button>
     <button id="btnLinterna" class="tool" type="button"><span class="mini">☀</span>Linterna</button>
     <button id="btnInv" class="tool" type="button"><span class="mini">▤</span>Mochila</button>
     <button id="btnPhone" class="tool" type="button"><span class="mini">☏</span>Teléfono<span id="smsBadge" class="badgeN">0</span></button>
     <button id="btnPausa" class="tool" type="button"><span class="mini">❙❙</span>Pausa</button>
   </div>
 
-  <div id="joyBase"><div id="joyStick"></div></div>
+  <div id="joyBase"><div id="joyRing"></div><div id="joyStick"></div></div>
   <div id="reticle" aria-hidden="true"></div>
   <div id="ctxName" aria-hidden="true"></div>
   <button id="ctxBtn" type="button">Inspeccionar</button>
@@ -340,27 +396,29 @@ button{font-family:var(--sans);cursor:pointer;-webkit-appearance:none;appearance
 
 <div id="fps">FPS —</div>
 <div id="toast" aria-hidden="true"></div>
+<div id="diaOverlay"><div class="diaNum">DÍA 2</div><div class="diaSub">seis días restantes</div></div>
 
 <!-- ==================== TELÉFONO ==================== -->
 <div id="phone">
-  <header><span class="hora" id="phoneHora">09:00</span><span style="font-size:.6rem;letter-spacing:.3em;color:var(--ink-dim)">MÓVIL DE MARÍA</span><button id="phoneClose" type="button">CERRAR</button></header>
+  <header><span class="hora" id="phoneHora">09:00</span><span class="senal">☏ ¿? ¿?</span><button id="phoneClose" type="button">CERRAR</button></header>
+  <div class="notch"></div>
   <div class="tabs">
-    <button id="tabReloj" class="on" type="button">Reloj</button>
-    <button id="tabSms" type="button">Mensajes</button>
-    <button id="tabLibreta" type="button">Libreta</button>
+    <button id="tabReloj" class="on" type="button">☾ Reloj</button>
+    <button id="tabSms" type="button">✉ Mensajes</button>
+    <button id="tabLibreta" type="button">▤ Libreta</button>
   </div>
   <div id="panelReloj" class="tab-panel on">
     <div class="calGrid" id="calGrid"></div>
-    <p style="font-size:.72rem;line-height:1.7;color:var(--ink-dim)">Cada acción consume tiempo. Descansar en la cama avanza al día siguiente.</p>
+    <p style="font-size:.72rem;line-height:1.7;color:var(--ink-dim)">Cada acción consume tiempo. Descansar en la cama avanza al día siguiente. El día 7 es el último.</p>
   </div>
-  <div id="panelSms" class="tab-panel"><p class="vacio">Sin mensajes.</p></div>
+  <div id="panelSms" class="tab-panel"><p class="vacio">Sin mensajes. La red apenas llega hasta aquí…</p></div>
   <div id="panelLibreta" class="tab-panel"><p class="vacio">Sin pistas registradas.</p></div>
 </div>
 
 <!-- ==================== MOCHILA ==================== -->
 <div id="inv">
-  <h3>Mochila</h3>
-  <p class="sub">Toca dos objetos para combinarlos</p>
+  <h3>Mochila de María</h3>
+  <p class="sub">Toca dos objetos para combinarlos · el monóculo revela los malditos</p>
   <div id="invGrid"></div>
   <p id="invMsg"></p>
 </div>
@@ -369,7 +427,26 @@ button{font-family:var(--sans);cursor:pointer;-webkit-appearance:none;appearance
 <div id="burbuja">
   <p class="quien" id="bq">Espíritu</p>
   <p class="que" id="bx"></p>
-  <div class="cerrar"><button id="bClose" class="btn-soft" type="button">Cerrar</button></div>
+  <div class="fila">
+    <button id="bOtra" class="btn-soft" type="button">Seguir escuchando</button>
+    <button id="bClose" class="btn-soft" type="button">Marcharse</button>
+  </div>
+</div>
+
+<!-- ==================== LECTOR ==================== -->
+<div id="lector"><div class="papel"><h4 id="ltit">Documento</h4><p id="ltxt"></p><button id="lclose" type="button">Guardar y cerrar</button></div></div>
+
+<!-- ==================== TUTORIAL ==================== -->
+<div id="tuto">
+  <div class="card">
+    <h3>7 días para sobrevivir</h3>
+    <div class="rejilla">
+      <div class="celda"><div class="ic">⬅</div><b>Camina</b><p>Mitad izquierda: joystick táctil. Empújalo más para caminar más rápido.</p></div>
+      <div class="celda"><div class="ic">➡</div><b>Mira</b><p>Mitad derecha: desliza el dedo para girar la vista.</p></div>
+      <div class="celda"><div class="ic">◍</div><b>Interactúa</b><p>Centra la retícula en objetos brillantes y usa el botón ámbar.</p></div>
+    </div>
+    <button id="tutoOk" class="btn-primary" style="width:100%" type="button">Entendido</button>
+  </div>
 </div>
 
 <!-- ==================== MENÚ ==================== -->
@@ -398,7 +475,7 @@ button{font-family:var(--sans);cursor:pointer;-webkit-appearance:none;appearance
   </nav>
 </section>
 
-<!-- ==================== INTRO / PRÓLOGO ==================== -->
+<!-- ==================== INTRO ==================== -->
 <section class="screen" id="introUI">
   <div class="intro-card" id="card">
     <p class="chapter" id="chapter">Umbral · i</p>
@@ -409,20 +486,20 @@ button{font-family:var(--sans);cursor:pointer;-webkit-appearance:none;appearance
     </div>
   </div>
 </section>
-<div id="topBar">
-  <button id="btnSkip" class="btn-soft" type="button">Saltar intro</button>
-</div>
+<div id="topBar"><button id="btnSkip" class="btn-soft" type="button">Saltar intro</button></div>
 
 <!-- ==================== PAUSA ==================== -->
 <section class="screen" id="pauseUI">
   <div class="pause-card">
     <h2>Pausa</h2>
     <div class="fila">
-      <span class="ctl-label">Calidad gráfica</span>
-      <div class="seg" id="segQuality2">
-        <button type="button" data-q="baja">Baja</button>
-        <button type="button" data-q="media" class="on">Media</button>
-        <button type="button" data-q="alta">Alta</button>
+      <div class="ctl-wrap">
+        <span class="ctl-label">Calidad gráfica</span>
+        <div class="seg" id="segQuality2">
+          <button type="button" data-q="baja">Baja</button>
+          <button type="button" data-q="media" class="on">Media</button>
+          <button type="button" data-q="alta">Alta</button>
+        </div>
       </div>
     </div>
     <div class="fila">
@@ -439,7 +516,7 @@ button{font-family:var(--sans);cursor:pointer;-webkit-appearance:none;appearance
     <div class="ornament" id="finOrn">— · VII · —</div>
     <h2 class="fin-titulo" id="finTitulo"></h2>
     <p class="fin-texto" id="finTexto"></p>
-    <p class="fin-stats" id="finStats"></p>
+    <div class="fin-stats" id="finStats"></div>
     <button id="btnOtraVez" class="btn-primary" type="button">Jugar otra vez</button>
   </div>
 </section>
@@ -453,54 +530,54 @@ button{font-family:var(--sans);cursor:pointer;-webkit-appearance:none;appearance
 
 <script>
 /* =========================================================================
-   7 DAYS WITH SPIRITS · Parte 1 — NÚCLEO (motor, estados, audio, calidad)
+   7 DAYS WITH SPIRITS v2 · Parte 1 — NÚCLEO (motor, audio, calidad, HUD)
    ========================================================================= */
 (function () {
 'use strict';
 
 if (!window.THREE) { document.getElementById('nogl').classList.add('show'); return; }
 
-/* ---------- Utilidades ---------- */
 var $ = function (id) { return document.getElementById(id); };
 function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
 function lerp(a, b, k) { return a + (b - a) * k; }
 
-/* ---------- Referencias DOM ---------- */
 var elCanvas = $('scene'), elTouch = $('touch'), elFps = $('fps'), elHint = $('hint');
 var menuUI = $('menuUI'), introUI = $('introUI'), endUI = $('endUI'), pauseUI = $('pauseUI');
 var btnStart = $('btnStart'), btnAudio = $('btnAudio'), segQ = $('segQuality'), segQ2 = $('segQuality2');
 var card = $('card'), chapter = $('chapter'), texto = $('texto'), dots = $('dots');
 var darkVeil = $('dark'), darkText = $('darkText');
 var hud = $('hud'), badgeDia = $('badgeDia'), badgeBpm = $('badgeBpm'), badgeObj = $('badgeObj');
+var objetivo = $('objetivo');
 var btnMono = $('btnMono'), btnLinterna = $('btnLinterna'), btnInv = $('btnInv'), btnPhone = $('btnPhone'), btnPausa = $('btnPausa');
-var monoFx = $('monoFx'), heartFx = $('heartFx'), mareoFx = $('mareoFx');
+var monoFx = $('monoFx'), monoRaspa = $('monoRaspa'), heartFx = $('heartFx'), mareoFx = $('mareoFx');
+var monoUso = $('monoUso'), monoUsoFill = $('monoUsoFill');
+var bpmFill = $('bpmFill'), diaOverlay = $('diaOverlay');
 var phone = $('phone'), inv = $('inv'), burbuja = $('burbuja'), toast = $('toast');
 var reticle = $('reticle'), ctxBtn = $('ctxBtn'), ctxName = $('ctxName');
 
-/* ---------- Estado global del juego ---------- */
+/* ---------- Estado global ---------- */
 window.G = {
-  estado: 'menu',          /* menu | intro | juego | fin | pausa */
-  calidad: 'media',
-  dia: 1, minuto: 9 * 60,  /* reloj interno: minutos del día (09:00) */
+  estado: 'menu', calidad: 'media',
+  dia: 1, minuto: 9 * 60,
   bpm: 72,
-  mono: false, monoSegundos: 0,
+  mono: false, monoSegundos: 0, tieneMono: false,
   linterna: false,
-  sellos: 0,                /* objetos misteriosos colocados en la mesa ritual */
-  inv: [],                  /* inventario: {id, nombre, tipo, ico} */
-  selA: null,               /* slot seleccionado para combinar */
-  finIntro: false,
-  pausaPrev: 'juego'
+  sellos: 0, sellosIds: [],
+  inv: [], selA: null,
+  finIntro: false, pausaPrev: 'juego',
+  tutorialVisto: false,
+  maloCamino: false,
+  _smsFlags: {}
 };
 
-/* ---------- Perfiles de calidad ---------- */
+/* ---------- Calidad ---------- */
 var PERF = {
-  baja:  { dpr: 1, particulas: 0.3, bruma: false, sombras: false },
-  media: { dpr: Math.min(window.devicePixelRatio || 1, 1.5), particulas: 0.7, bruma: true, sombras: false },
-  alta:  { dpr: Math.min(window.devicePixelRatio || 1, 2), particulas: 1.0, bruma: true, sombras: true }
+  baja:  { dpr: 1, particulas: 0.3, bruma: false },
+  media: { dpr: Math.min(window.devicePixelRatio || 1, 1.5), particulas: 0.7, bruma: true },
+  alta:  { dpr: Math.min(window.devicePixelRatio || 1, 2), particulas: 1.0, bruma: true }
 };
 var perfil = PERF.media;
 
-/* ---------- Renderer ---------- */
 var renderer;
 try {
   renderer = new THREE.WebGLRenderer({ canvas: elCanvas, antialias: true, powerPreference: 'high-performance' });
@@ -517,7 +594,7 @@ var camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHei
 camera.rotation.order = 'YXZ';
 scene.add(camera);
 
-/* ---------- Materiales base ---------- */
+/* ---------- Materiales ---------- */
 var COL = {
   muro: 0x3d4657, muroOsc: 0x2c3444, suelo: 0x2b2016, techo: 0x1b202c, zocalo: 0x232a38,
   puerta: 0x35281c, marco: 0x241d15, madera: 0x4a3626,
@@ -553,9 +630,9 @@ function texturaRadial(colorHex, alfa) {
 }
 
 /* =========================================================================
-   AUDIO PROCEDURAL (Web Audio API) — todo sintetizado
+   AUDIO PROCEDURAL v2 — con paneles por zona y lfos
    ========================================================================= */
-var audio = { ctx: null, master: null, activo: false, droneGains: [] };
+var audio = { ctx: null, master: null, activo: false };
 
 function fade(v) {
   if (!audio.ctx) return;
@@ -572,34 +649,31 @@ function crearAudio() {
   master.connect(ctx.destination);
   audio.master = master;
 
-  /* Sub grave + quinta desafinada */
   var o1 = ctx.createOscillator(); o1.type = 'sine'; o1.frequency.value = 55;
-  var g1 = ctx.createGain(); g1.gain.value = 0.42;
+  var g1 = ctx.createGain(); g1.gain.value = 0.4;
   o1.connect(g1); g1.connect(master); o1.start();
   var o2 = ctx.createOscillator(); o2.type = 'sine'; o2.frequency.value = 82.4;
-  var g2 = ctx.createGain(); g2.gain.value = 0.16;
+  var g2 = ctx.createGain(); g2.gain.value = 0.15;
   var l2 = ctx.createOscillator(); l2.frequency.value = 0.11;
-  var lg2 = ctx.createGain(); lg2.gain.value = 0.1;
+  var lg2 = ctx.createGain(); lg2.gain.value = 0.09;
   l2.connect(lg2); lg2.connect(g2.gain); l2.start();
   o2.connect(g2); g2.connect(master); o2.start();
 
-  /* Viento */
   var len = ctx.sampleRate * 2;
   var buf = ctx.createBuffer(1, len, ctx.sampleRate);
   var d = buf.getChannelData(0);
   for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
   var ruido = ctx.createBufferSource(); ruido.buffer = buf; ruido.loop = true;
   var bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 300; bp.Q.value = 1.5;
-  var g3 = ctx.createGain(); g3.gain.value = 0.09;
+  var g3 = ctx.createGain(); g3.gain.value = 0.08;
   var l3 = ctx.createOscillator(); l3.frequency.value = 0.07;
-  var lg3 = ctx.createGain(); lg3.gain.value = 0.06;
+  var lg3 = ctx.createGain(); lg3.gain.value = 0.05;
   l3.connect(lg3); lg3.connect(g3.gain); l3.start();
   ruido.connect(bp); bp.connect(g3); g3.connect(master); ruido.start();
 
-  /* Susurros: ruido agudo entrecortado muy tenue */
   var sus = ctx.createBufferSource(); sus.buffer = buf; sus.loop = true;
   var hs = ctx.createBiquadFilter(); hs.type = 'highpass'; hs.frequency.value = 3200;
-  var gs = ctx.createGain(); gs.gain.value = 0.0;
+  var gs = ctx.createGain(); gs.gain.value = 0;
   sus.connect(hs); hs.connect(gs); gs.connect(master); sus.start();
   audio.susurro = gs;
   setInterval(function () {
@@ -607,12 +681,11 @@ function crearAudio() {
     var t = ctx.currentTime;
     gs.gain.cancelScheduledValues(t);
     gs.gain.setValueAtTime(0.0001, t);
-    gs.gain.linearRampToValueAtTime(0.012 + Math.random() * 0.01, t + 0.4);
+    gs.gain.linearRampToValueAtTime(0.011 + Math.random() * 0.01, t + 0.4);
     gs.gain.linearRampToValueAtTime(0.0001, t + 1.6);
   }, 7300);
 }
 
-/* --- Efectos puntuales sintetizados --- */
 function fxTono(freq, freqFin, dur, vol, tipo) {
   if (!audio.ctx || !audio.activo) return;
   var ctx = audio.ctx, t = ctx.currentTime;
@@ -627,11 +700,12 @@ function fxTono(freq, freqFin, dur, vol, tipo) {
   o.start(t); o.stop(t + dur + 0.05);
 }
 audio.clic = function () { fxTono(1400, 900, 0.05, 0.12, 'square'); };
-audio.alerta = function () {          /* SMS: dos bip cortos */
+audio.paso = function () { fxTono(90 + Math.random() * 30, 60, 0.09, 0.05, 'triangle'); };
+audio.alerta = function () {
   fxTono(880, 880, 0.09, 0.1, 'sine');
   setTimeout(function () { fxTono(1170, 1170, 0.09, 0.1, 'sine'); }, 140);
 };
-audio.zumbido = function (on) {       /* monócolo: zumbido grave continuo */
+audio.zumbido = function (on) {
   if (!audio.ctx) return;
   if (on && !audio._zm) {
     var ctx = audio.ctx;
@@ -648,20 +722,11 @@ audio.zumbido = function (on) {       /* monócolo: zumbido grave continuo */
   }
 };
 audio.golpe = function () { fxTono(190, 64, 0.22, 0.5, 'triangle'); fxTono(1180, 1170, 0.5, 0.05, 'sine'); };
-audio.sello = function () {           /* colocar sello: campana apagada + coro */
-  fxTono(523, 523, 0.8, 0.12, 'sine');
-  fxTono(784, 784, 1.1, 0.09, 'sine');
-};
-audio.desbloqueo = function () {      /* puerta secreta: clac + arrastre grave */
-  fxTono(220, 90, 0.3, 0.3, 'square');
-  fxTono(70, 45, 1.4, 0.28, 'sawtooth');
-};
-audio.infarto = function () {
-  fxTono(52, 30, 2.2, 0.5, 'sine');
-  fxTono(44, 24, 2.8, 0.4, 'triangle');
-};
+audio.sello = function () { fxTono(523, 523, 0.8, 0.12, 'sine'); fxTono(784, 784, 1.1, 0.09, 'sine'); };
+audio.desbloqueo = function () { fxTono(220, 90, 0.3, 0.3, 'square'); fxTono(70, 45, 1.4, 0.28, 'sawtooth'); };
+audio.infarto = function () { fxTono(52, 30, 2.2, 0.5, 'sine'); fxTono(44, 24, 2.8, 0.4, 'triangle'); };
+audio.espLamento = function () { fxTono(310 + Math.random() * 120, 180, 1.8, 0.06, 'sine'); };
 
-/* --- Latido cardíaco dinámico según BPM real del juego --- */
 audio.latido = function () {
   if (!audio.ctx || !audio.activo || G.estado !== 'juego') return;
   var vol = clamp(0.04 + (G.bpm - 70) / 260, 0.03, 0.3);
@@ -700,7 +765,7 @@ window.addEventListener('touchstart', function unlock() {
 }, { passive: true });
 
 /* =========================================================================
-   CALIDAD / REDIMENSIÓN / FPS
+   CALIDAD / FPS / TOAST
    ========================================================================= */
 var aplicarExtras = [];
 function aplicarPerfil() {
@@ -740,7 +805,6 @@ function ticFps(now) {
   }
 }
 
-/* ---------- Toast ---------- */
 var toastTimer = null;
 function avisar(msg, dur) {
   toast.textContent = msg;
@@ -748,74 +812,96 @@ function avisar(msg, dur) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(function () { toast.classList.remove('on'); }, dur || 2600);
 }
+function ponerObjetivo(txt) {
+  objetivo.textContent = txt;
+  objetivo.style.opacity = 0;
+  objetivo.style.transition = 'none';
+  void objetivo.offsetWidth;
+  objetivo.style.transition = 'opacity 1s';
+  objetivo.style.opacity = 1;
+}
+function anunciarDia(dia, restantes) {
+  var ov = diaOverlay;
+  ov.querySelector('.diaNum').textContent = 'DÍA ' + dia;
+  ov.querySelector('.diaSub').textContent = restantes;
+  ov.classList.toggle('malo', dia >= 6);
+  ov.classList.remove('on');
+  void ov.offsetWidth;
+  ov.classList.add('on');
+  setTimeout(function () { ov.classList.remove('on'); }, 3800);
+}
+
+/* ---------- Leedor de documentos ---------- */
+function leerDocumento(titulo, cuerpo) {
+  $('ltit').textContent = titulo;
+  $('ltxt').textContent = cuerpo;
+  $('lector').classList.add('on');
+  audio.clic();
+}
+$('lclose').addEventListener('click', function () { $('lector').classList.remove('on'); });
 
 /* =========================================================================
-   7 DAYS WITH SPIRITS · Parte 2 — EL MUNDO (casa de 5 zonas + exterior)
+   7 DAYS WITH SPIRITS v2 · Parte 2 — MUNDO (casa, luces, sangre, sótano)
    ========================================================================= */
-
-/* ---------- Plano de la casa (coordenadas del mundo) ----------
-   Recibidor:  x∈[-4,4]   z∈[-4,4]    (entrada al sur por z=4)
-   Pasillo:    x∈[-1,4.2] z∈[-12,-4]  (corredor hacia el norte)
-   Dormitorio: x∈[1,4.2]  z∈[-16,-12] (derecha del pasillo, al fondo este)
-   Estudio:    x∈[-4,-1] z∈[-16,-12] (izquierda del pasillo: mesa ritual)
-   Biblioteca: x∈[-4,-1] z∈[-12,-4]   (oeste del pasillo)
-   Sótano:     bajo el estudio; sala secreta tras la biblioteca.
-   La "mesita ritual" está en el ESTUDIO: allí se colocan los 7 sellos.   */
 
 var mundo = new THREE.Group();
 scene.add(mundo);
 scene.fog = new THREE.FogExp2(0x060910, 0.055);
 
-/* Materiales del mundo */
 var mSuelo = mat(0x2b2016), mSueloP = mat(0x241d14), mMuro = mat(COL.muro), mMuroO = mat(COL.muroOsc),
-    mTecho = mat(COL.techo), mZoc = mat(COL.zocalo), mPuerta = mat(COL.puerta), mMarco = mat(COL.marco),
+    mTecho = mat(COL.techo), mMarco = mat(COL.marco), mPuerta = mat(COL.puerta),
     mMadera = mat(COL.madera), mMaderaO = mat(0x3a2a1c), mRitual = mat(0x1c1520);
 
-/* ---------- Suelos y techos por zona ---------- */
 function planoSuelo(w, h, x, z, m) {
   var s = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m);
   s.rotation.x = -Math.PI / 2; s.position.set(x, 0, z);
   mundo.add(s); return s;
 }
-planoSuelo(8, 8, 0, 0, mSuelo);            /* recibidor */
-planoSuelo(5.2, 8, 1.6, -8, mSueloP);      /* pasillo */
-planoSuelo(5.2, 4, 2.6, -14, mSuelo);      /* dormitorio */
-planoSuelo(5.2, 4, -2.6, -14, mSueloP);    /* estudio */
-planoSuelo(5.2, 8, -2.6, -8, mSuelo);      /* biblioteca */
-planoSuelo(5.2, 4, -2.6, -20.5, mat(0x1a1410)); /* sótano (bajo estudio, más hondo) */
-var techoBaso = 3.1, altoSotano = 0;
-
 function planoTecho(w, h, x, z, y) {
   var t = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mTecho);
   t.rotation.x = Math.PI / 2; t.position.set(x, y, z);
   mundo.add(t);
 }
+function muro(w, x, y, z, m) {
+  var s = new THREE.Mesh(new THREE.BoxGeometry(w, 3.1, 0.24), m || mMuro);
+  s.position.set(x, y == null ? 1.55 : y, z);
+  mundo.add(s); return s;
+}
+function muroZ(h, x, z, m) {
+  var s = new THREE.Mesh(new THREE.BoxGeometry(0.24, 3.1, h), m || mMuro);
+  s.position.set(x, 1.55, z);
+  mundo.add(s); return s;
+}
+
+/* ===== SUELOS Y TECHOS ===== */
+planoSuelo(8, 8, 0, 0, mSuelo);              /* recibidor */
+planoSuelo(5.2, 8, 1.6, -8, mSueloP);         /* pasillo */
+planoSuelo(5.2, 4, 2.6, -14, mSuelo);         /* dormitorio */
+planoSuelo(5.2, 4, -2.6, -14, mSueloP);       /* estudio */
+planoSuelo(5.2, 8, -2.6, -8, mSuelo);         /* biblioteca */
+var techoBaso = 3.1;
 planoTecho(8.2, 8.2, 0, 0, techoBaso);
 planoTecho(5.4, 8.2, 1.6, -8, techoBaso);
 planoTecho(5.4, 4.2, 2.6, -14, techoBaso);
 planoTecho(5.4, 4.2, -2.6, -14, techoBaso);
 planoTecho(5.4, 8.2, -2.6, -8, techoBaso);
 
-/* Muros: cada muro es caja delgada; altura 3.1, grosor 0.24 */
-function muro(w, x, y, z, ry, m) {
-  var s = new THREE.Mesh(new THREE.BoxGeometry(w, 3.1, 0.24), m || mMuro);
-  if (ry) s.rotation.y = ry;
-  s.position.set(x, y == null ? 1.55 : y, z);
-  mundo.add(s); return s;
-}
-function muroZ(h, x, z, m) {   /* muro en eje Z (lateral): w=h a lo largo de z */
-  var s = new THREE.Mesh(new THREE.BoxGeometry(0.24, 3.1, h), m || mMuro);
-  s.position.set(x, 1.55, z);
-  mundo.add(s); return s;
-}
+/* ===== MUROS ===== */
+muro(8.2, 0, 1.55, -4.1, 0, mMuroO);          /* norte recibidor */
+muroZ(8.2, -4.1, 0);                          /* oeste recibidor */
+muroZ(8.2, 4.1, 0);                           /* este recibidor */
+muro(8.2, 0, 1.55, 4.1, 0);                   /* sur recibidor (tapiado) */
+muroZ(8.2, -1.1, -8);                         /* oeste pasillo */
+muroZ(8.2, 4.1, -8);                          /* este pasillo */
+muro(5.2, 2.6, 1.55, -16.1, 0, mMuroO);       /* norte dormitorio */
+muroZ(4.2, 1.1, -14);                         /* oeste dormitorio */
+muro(5.2, 2.6, 1.55, -11.9, 0);               /* sur dormitorio */
+muro(5.2, -2.6, 1.55, -16.1, 0, mMuroO);      /* norte estudio */
+muroZ(4.2, -4.1, -14);                        /* oeste estudio */
+muro(5.2, -2.6, 1.55, -11.9, 0);              /* sur estudio */
+muroZ(8.2, -4.1, -8);                         /* oeste biblioteca */
 
-/* ===== RECIBIDOR ===== */
-muro(8.2, 0, 1.55, -4.1, 0, mMuroO);          /* norte (hueco puerta pasillo) */
-muroZ(8.2, -4.1, 0);                            /* oeste */
-muroZ(8.2, 4.1, 0);                            /* este */
-muro(8.2, 0, 1.55, 4.1, 0);                    /* sur con hueco entrada (visual) */
-
-/* Chimenea apagada en el recibidor (norte-oeste) */
+/* ===== RECIBIDOR: chimenea, cuadros, banco ===== */
 (function () {
   var g = new THREE.Group();
   var cuerpo = new THREE.Mesh(new THREE.BoxGeometry(1.6, 2.4, 0.5), mat(0x3a3a40));
@@ -824,11 +910,22 @@ muro(8.2, 0, 1.55, 4.1, 0);                    /* sur con hueco entrada (visual)
   hogar.position.set(0, 0.62, 0.28); g.add(hogar);
   var repisa = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.12, 0.6), mMarco);
   repisa.position.set(0, 2.42, 0.08); g.add(repisa);
+  var cande = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, 0.3, 6), mat(0x8a7a55));
+  cande.position.set(-0.5, 2.65, 0.08); g.add(cande);
   g.position.set(-2.2, 0, -3.85);
   mundo.add(g);
+
+  var banco = new THREE.Group();
+  var asiento = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.14, 0.5), mat(0x3c3244));
+  asiento.position.y = 0.44; banco.add(asiento);
+  [[-0.6, -0.18], [0.6, -0.18], [-0.6, 0.18], [0.6, 0.18]].forEach(function (p) {
+    var pata = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.38, 0.08), mMadera);
+    pata.position.set(p[0], 0.19, p[1]); banco.add(pata);
+  });
+  banco.position.set(2.6, 0, -2.2);
+  mundo.add(banco);
 })();
 
-/* Cuadros torcidos del recibidor */
 [[-3.95, 1.9, -1.5, 0.03], [3.95, 1.75, 1.6, -0.05], [-3.95, 1.8, 1.8, 0.04]].forEach(function (q) {
   var marco = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.62, 0.5), mMarco);
   marco.position.set(q[0], q[1], q[2]);
@@ -841,16 +938,7 @@ muro(8.2, 0, 1.55, 4.1, 0);                    /* sur con hueco entrada (visual)
   mundo.add(lienzo);
 });
 
-/* ===== PASILLO ===== */
-muroZ(8.2, -1.1, -8);                          /* oeste del pasillo (hueco biblioteca) */
-muroZ(8.2, 4.1, -8);                           /* este del pasillo (hueco dormitorio arriba) */
-
-/* ===== DORMITORIO (2.6,-14) ===== */
-muro(5.2, 2.6, 1.55, -16.1, 0, mMuroO);       /* norte */
-muroZ(4.2, 1.1, -14);                          /* oeste con hueco puerta */
-muro(5.2, 2.6, 1.55, -11.9, 0);               /* sur */
-
-/* Cama + mesita con nota + armario */
+/* ===== DORMITORIO ===== */
 var cama, mesita, armario;
 (function () {
   cama = new THREE.Group();
@@ -874,6 +962,8 @@ var cama, mesita, armario;
     var pata = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.5, 0.05), mMadera);
     pata.position.set(p[0], 0.25, p[1]); mesita.add(pata);
   });
+  var cajon = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.12, 0.35), mMaderaO);
+  cajon.position.y = 0.32; mesita.add(cajon);
   mesita.position.set(2.2, 0, -15.7);
   mundo.add(mesita);
 
@@ -883,17 +973,25 @@ var cama, mesita, armario;
   for (var i = 0; i < 2; i++) {
     var hojaA = new THREE.Mesh(new THREE.BoxGeometry(0.56, 2.05, 0.05), mMadera);
     hojaA.position.set(i ? 0.3 : -0.3, 1.06, 0.32); armario.add(hojaA);
+    var tirador = new THREE.Mesh(new THREE.SphereGeometry(0.025, 6, 5), mat(0x8a7a55));
+    tirador.position.set(i ? 0.12 : -0.12, 1.05, 0.36); armario.add(tirador);
   }
   armario.position.set(1.6, 0, -12.5);
+  armario.rotation.y = 0.08;
   mundo.add(armario);
+
+  var espejoPared = new THREE.Group();
+  var aro = new THREE.Mesh(new THREE.BoxGeometry(0.72, 1.6, 0.06), mMarco);
+  aro.position.set(0, 1.1, 0); espejoPared.add(aro);
+  var vidrio = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 1.46), new THREE.MeshBasicMaterial({ color: 0x1c2734 }));
+  vidrio.position.set(0, 1.1, 0.035); espejoPared.add(vidrio);
+  espejoPared.position.set(3.95, 0, -13.3);
+  espejoPared.rotation.y = -Math.PI / 2;
+  mundo.add(espejoPared);
 })();
 
-/* ===== ESTUDIO del espiritista (-2.6,-14): escritorio, libros, MESA RITUAL ===== */
-muro(5.2, -2.6, 1.55, -16.1, 0, mMuroO);      /* norte */
-muroZ(4.2, -4.1, -14);                         /* oeste */
-muro(5.2, -2.6, 1.55, -11.9, 0);               /* sur con hueco puerta */
-
-var escritorio, mesaRitual, sillasRituales = [];
+/* ===== ESTUDIO: escritorio + MESA RITUAL ===== */
+var escritorio, mesaRitual;
 (function () {
   escritorio = new THREE.Group();
   var tap = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.07, 0.8), mMadera);
@@ -902,26 +1000,30 @@ var escritorio, mesaRitual, sillasRituales = [];
     var pata = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.78, 0.07), mMadera);
     pata.position.set(p[0], 0.39, p[1]); escritorio.add(pata);
   });
+  var tintero = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.12, 7), mat(0x1c2738));
+  tintero.position.set(-0.5, 0.87, 0.1); escritorio.add(tintero);
   escritorio.position.set(-2.6, 0, -15.6);
   mundo.add(escritorio);
 
-  /* Mesa ritual: círculo de madera oscura con 7 huecos, frente al escritorio */
   mesaRitual = new THREE.Group();
   var tablero = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.07, 12), mRitual);
   tablero.position.y = 0.82; mesaRitual.add(tablero);
   var pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.34, 0.8, 8), mat(0x241a1e));
   pedestal.position.y = 0.4; mesaRitual.add(pedestal);
-  /* 7 marcadores en anillo */
+  var anillo = new THREE.Mesh(new THREE.RingGeometry(0.85, 1.0, 24), mat(0x39323e));
+  anillo.rotation.x = -Math.PI / 2; anillo.position.y = 0.012;
+  mesaRitual.add(anillo);
+  mesaRitual._marcas = [];
   for (var i = 0; i < 7; i++) {
     var a = (i / 7) * Math.PI * 2;
     var marca = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.04, 7), mat(0x39323e));
     marca.position.set(Math.cos(a) * 0.58, 0.87, Math.sin(a) * 0.58);
     mesaRitual.add(marca);
+    mesaRitual._marcas.push(marca);
   }
   mesaRitual.position.set(-2.6, 0, -13.4);
   mundo.add(mesaRitual);
 
-  /* sillas alrededor de la mesa */
   [0.35, 1.35, 2.4, 3.5, 4.5].forEach(function (ang, i) {
     var s = new THREE.Group();
     var asiento = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.06, 0.42), mMaderaO);
@@ -930,13 +1032,13 @@ var escritorio, mesaRitual, sillasRituales = [];
     resp.position.set(0, 0.72, -0.2); s.add(resp);
     s.position.set(mesaRitual.position.x + Math.cos(ang) * 1.15, 0, mesaRitual.position.z + Math.sin(ang) * 1.15);
     s.rotation.y = -ang + Math.PI / 2;
-    mundo.add(s); sillasRituales.push(s);
+    if (i === 2) { s.rotation.z = Math.PI * 0.47; s.position.y = 0.2; }
+    mundo.add(s);
   });
 
-  /* estantes de libros del estudio */
   for (var e = 0; e < 2; e++) {
     var est = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1.6, 1.8), mMaderaO);
-    est.position.set(-3.85, 0.8 + e * 0.0, -13.4 + e * 1.9);
+    est.position.set(-3.85, 0.8, -13.4 + e * 1.9);
     mundo.add(est);
     for (var l = 0; l < 6; l++) {
       var libro = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.24, 0.1), mat([0x4a1f22, 0x2c3444, 0x3a2a1c][l % 3]));
@@ -946,10 +1048,7 @@ var escritorio, mesaRitual, sillasRituales = [];
   }
 })();
 
-/* ===== BIBLIOTECA (-2.6,-8): estanterías + mensaje en sangre ===== */
-muroZ(8.2, -4.1, -8);                          /* oeste */
-muro(5.2, -2.6, 1.55, -11.9, 0);               /* sur */
-/* pared este de la biblioteca = estantería que oculta la SALA SECRETA */
+/* ===== BIBLIOTECA ===== */
 var estanteria, estanteriaCerrada = true;
 (function () {
   estanteria = new THREE.Group();
@@ -965,19 +1064,25 @@ var estanteria, estanteriaCerrada = true;
     }
   }
   estanteria.position.set(-1.12, 0, -8);
-  estanteria.rotation.y = Math.PI / 2;      /* frente hacia el oeste (biblioteca) */
+  estanteria.rotation.y = Math.PI / 2;
   mundo.add(estanteria);
 })();
 
-/* SALA SECRETA detrás de la estantería: x∈[-4.1,-1.6], z∈[-9.7,-6.3] */
-muroZ(3.6, -4.1, -8);                          /* oeste de la secreta */
-muro(2.6, -2.85, 1.55, -9.85, 0, mMuroO);      /* norte */
-muro(2.6, -2.85, 1.55, -6.15, 0, mMuroO);     /* sur */
+/* SALA SECRETA */
 planoSuelo(2.6, 3.6, -2.85, -8, mat(0x1a1410));
 planoTecho(2.8, 3.8, -2.85, -8, 2.7);
+(function () {
+  var n = muro(2.6, -2.85, 1.17, -9.85, mMuroO); n.scale.y = 0.76;
+  var s = muro(2.6, -2.85, 1.17, -6.15, mMuroO); s.scale.y = 0.76;
+  var ped = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.4, 0.9, 8), mat(0x39323e));
+  ped.position.set(-2.85, 0.45, -8);
+  mundo.add(ped);
+  var cuenco = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.1, 0.12, 8), mat(0x241a1e));
+  cuenco.position.set(-2.85, 0.95, -8);
+  mundo.add(cuenco);
+})();
 
-/* ===== SÓTANO bajo el estudio: escalera y sala sellada ===== */
-/* hueco en el suelo del estudio (-3.2,-15.4) con escalera descendente */
+/* ===== SÓTANO ===== */
 (function () {
   var escalera = new THREE.Group();
   for (var i = 0; i < 7; i++) {
@@ -987,7 +1092,6 @@ planoTecho(2.8, 3.8, -2.85, -8, 2.7);
   }
   escalera.position.set(-3.2, 0.07, -15.0);
   mundo.add(escalera);
-  /* paredes del sótano: x∈[-4.6,-1.8], z∈[-22.5,-18.5], y de -1.12 a 0.4 */
   var mS = mat(0x26222c);
   function muroSot(w, x, y, z) {
     var s = new THREE.Mesh(new THREE.BoxGeometry(w, 1.9, 0.24), mS);
@@ -1003,9 +1107,29 @@ planoTecho(2.8, 3.8, -2.85, -8, 2.7);
   muroSotZ(4.0, -1.8, -20.5);
   planoSuelo(3.0, 4.0, -3.2, -20.5, mat(0x16131a)).position.y = -1.6;
   planoTecho(3.2, 4.2, -3.2, -20.5, 0.28);
+  var cadena = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.8, 4), mat(0x555a60));
+  cadena.position.set(-3.9, -1.2, -19.2);
+  mundo.add(cadena);
 })();
 
-/* ===== PUERTAS visuales (hojas entreabiertas) ===== */
+/* ===== PUERTAS ===== */
+function jambas(x, z, ancho) {
+  var j1 = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.2, 0.4), mMarco);
+  j1.position.set(x - ancho / 2 + 0.12, 1.1, z); mundo.add(j1);
+  var j2 = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.2, 0.4), mMarco);
+  j2.position.set(x + ancho / 2 - 0.12, 1.1, z); mundo.add(j2);
+  var d = new THREE.Mesh(new THREE.BoxGeometry(ancho, 0.3, 0.24), mMarco);
+  d.position.set(x, 2.3, z); mundo.add(d);
+}
+jambas(0, -4.05, 3.4);
+jambas(2.95, -11.95, 2.4);
+jambas(0.3, -11.95, 1.6);
+(function () {
+  var j1 = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.2, 0.4), mMarco); j1.position.set(-1.12, 1.1, -6.3); mundo.add(j1);
+  var j2 = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.2, 0.4), mMarco); j2.position.set(-1.12, 1.1, -3.4); mundo.add(j2);
+  var d = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.3, 3.3), mMarco); d.position.set(-1.12, 2.3, -4.85); mundo.add(d);
+})();
+
 function hojaPuerta(x, z, ry) {
   var g = new THREE.Group();
   var hoja = new THREE.Mesh(new THREE.BoxGeometry(0.92, 2.05, 0.07), mPuerta);
@@ -1015,30 +1139,12 @@ function hojaPuerta(x, z, ry) {
   g.position.set(x, 0, z); g.rotation.y = ry;
   mundo.add(g); return g;
 }
-/* recibidor → pasillo */
-(function () { var j = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.2, 0.4), mMarco); j.position.set(-1.7, 1.1, -4.05); mundo.add(j);
-                var j2 = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.2, 0.4), mMarco); j2.position.set(1.7, 1.1, -4.05); mundo.add(j2);
-                var d = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.3, 0.24), mMarco); d.position.set(0, 2.3, -4.05); mundo.add(d); })();
 hojaPuerta(-0.9, -4.05, -0.5);
-/* pasillo → dormitorio */
-(function () { var j = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.2, 0.4), mMarco); j.position.set(1.9, 1.1, -11.95); mundo.add(j);
-                var j2 = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.2, 0.4), mMarco); j2.position.set(4.0, 1.1, -11.95); mundo.add(j2);
-                var d = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.3, 0.24), mMarco); d.position.set(2.95, 2.3, -11.95); mundo.add(d); })();
 hojaPuerta(2.0, -11.95, -0.42);
-/* pasillo → estudio */
-(function () { var j = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.2, 0.4), mMarco); j.position.set(-0.35, 1.1, -11.95); mundo.add(j);
-                var j2 = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.2, 0.4), mMarco); j2.position.set(1.0, 1.1, -11.95); mundo.add(j2);
-                var d = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.3, 0.24), mMarco); d.position.set(0.3, 2.3, -11.95); mundo.add(d); })();
 hojaPuerta(0.1, -11.95, 0.5);
-/* pasillo → biblioteca (hueco en muro oeste del pasillo, z=-5.5) */
-(function () { var j = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.2, 0.4), mMarco); j.position.set(-1.12, 1.1, -6.3); mundo.add(j);
-                var j2 = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.2, 0.4), mMarco); j2.position.set(-1.12, 1.1, -3.4); mundo.add(j2);
-                var d = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.3, 3.3), mMarco); d.position.set(-1.12, 2.3, -4.85); mundo.add(d); })();
 hojaPuerta(-1.12, -5.6, Math.PI / 2 + 0.35);
-/* estudio → sótano (hueco de escalera) */
-(function () { var t = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.06, 0.2), mMarco); t.position.set(-3.2, 0.4, -15.7); mundo.add(t); })();
 
-/* ===== LÁMPARAS DE ACEITE FIJAS (luz ámbar tenue por zonas) ===== */
+/* ===== LÁMPARAS ===== */
 var lamparas = [];
 function lamparaFija(x, y, z, intensidad) {
   var g = new THREE.Group();
@@ -1055,19 +1161,18 @@ function lamparaFija(x, y, z, intensidad) {
   lamparas.push({ luz: luz, halo: halo, base: intensidad });
   return g;
 }
-lamparaFija(-3.6, 2.2, -1.5, 0.8);    /* recibidor oeste */
-lamparaFija(3.6, 2.2, 1.8, 0.7);      /* recibidor este */
-lamparaFija(3.8, 2.2, -8.5, 0.75);    /* pasillo */
-lamparaFija(3.5, 2.2, -14.6, 0.8);    /* dormitorio */
-lamparaFija(-3.9, 2.2, -15.5, 0.7);   /* estudio */
-lamparaFija(-3.9, 2.2, -8.0, 0.7);    /* biblioteca */
-lamparaFija(-2.0, 1.9, -7.0, 0.6);    /* sala secreta */
+lamparaFija(-3.6, 2.2, -1.5, 0.8);
+lamparaFija(3.6, 2.2, 1.8, 0.7);
+lamparaFija(3.8, 2.2, -8.5, 0.75);
+lamparaFija(3.5, 2.2, -14.6, 0.8);
+lamparaFija(-3.9, 2.2, -15.5, 0.7);
+lamparaFija(-3.9, 2.2, -8.0, 0.7);
+lamparaFija(-2.0, 1.9, -7.0, 0.6);
 
-/* Luz base tenue */
 mundo.add(new THREE.AmbientLight(0x1f2937, 0.55));
 mundo.add(new THREE.HemisphereLight(0x2a3a55, 0x0a0c12, 0.22));
 
-/* ===== POLVO EN SUSPENSIÓN ===== */
+/* ===== POLVO ===== */
 var POLVO_N = 160;
 var posBase, posAttr, vel = [];
 (function () {
@@ -1089,7 +1194,7 @@ var posBase, posAttr, vel = [];
   aplicarExtras.push(function () { polvo.geometry.setDrawRange(0, Math.floor(POLVO_N * perfil.particulas)); });
 })();
 
-/* ===== MENSAJES EN SANGRE en las paredes ===== */
+/* ===== MENSAJES EN SANGRE ===== */
 function texturaSangre(lineas) {
   var cv = document.createElement('canvas'); cv.width = 256; cv.height = 128;
   var ctx = cv.getContext('2d');
@@ -1098,71 +1203,69 @@ function texturaSangre(lineas) {
   ctx.fillStyle = 'rgba(128,20,26,0.92)';
   ctx.textAlign = 'center';
   lineas.forEach(function (l, i) { ctx.fillText(l, 128, 42 + i * 34); });
-  var t = new THREE.CanvasTexture(cv);
-  return t;
+  return new THREE.CanvasTexture(cv);
 }
-/* mensajes visibles siempre (biblioteca) */
 (function () {
   var m = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.75),
     new THREE.MeshBasicMaterial({ map: texturaSangre(['NO CONFÍES', 'EN TODOS']), transparent: true }));
   m.position.set(-4.0, 1.7, -8); m.rotation.y = Math.PI / 2;
   mundo.add(m);
 })();
-/* mensaje oculto: solo con monóculo (pasillo) */
-var mensajeOculto1 = (function () {
+var mensajesOcultos = [];
+[[['EL SÉPTIMO', 'DUERME ABAJO'], 4.0, 1.75, -9.2, -Math.PI / 2],
+ [['LA MADERA', 'ABRE LA PARED'], -1.24, 1.75, -8.9, -Math.PI / 2],
+ [['EL FRÍO Y', 'LO GRABADO'], -3.98, 1.7, -13.8, Math.PI / 2]].forEach(function (q) {
   var m = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 0.9),
-    new THREE.MeshBasicMaterial({ map: texturaSangre(['EL SÉPTIMO', 'DUERME ABAJO']), transparent: true, opacity: 0 }));
-  m.position.set(4.0, 1.75, -9.2); m.rotation.y = -Math.PI / 2;
+    new THREE.MeshBasicMaterial({ map: texturaSangre(q[0]), transparent: true, opacity: 0 }));
+  m.position.set(q[1], q[2], q[3]); m.rotation.y = q[4];
   mundo.add(m);
-  return m;
-})();
-var mensajeOculto2 = (function () {
-  var m = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 0.9),
-    new THREE.MeshBasicMaterial({ map: texturaSangre(['LA MADERA', 'ABRE LA PARED']), transparent: true, opacity: 0 }));
-  m.position.set(-1.12 - 0.13, 1.75, -8.9); m.rotation.y = -Math.PI / 2;
-  mundo.add(m);
-  return m;
-})();
+  mensajesOcultos.push(m);
+});
 
 /* =========================================================================
-   7 DAYS WITH SPIRITS · Parte 3 — OBJETOS, ESPÍRITUS, LINTERNA, MONÓCULO 3D
+   7 DAYS WITH SPIRITS v2 · Parte 3 — OBJETOS, ESPÍRITUS v2, LINTERNA, COLISIONES
    ========================================================================= */
 
-/* ---------- Definición de los 7 OBJETOS MISTERIOSOS (sellos) ---------- */
+/* ---------- Definición de objetos ---------- */
 var OBJETOS = [
-  { id: 'monoculo', nombre: 'Monóculo agrietado', tipo: 'maldito', ico: '◍', zona: 'recibidor', pos: [0, 1.62, -3.6],
-    desc: 'Un monóculo de latón casi agrietado, colgado junto a la puerta.', obligatorio: false, esSello: false },
-  { id: 'llave_sotano', nombre: 'Llama oxidada del sótano', tipo: 'llave', ico: '⚿', zona: 'recibidor', pos: [2.8, 0.9, -1.2],
-    desc: 'Una llama pesada bajo la escalera del recibidor.', esSello: false, cond: function () { return G.inv.indexOf('media_esfera') >= 0; } },
-  { id: 'nota', nombre: 'Nota de la mesita', tipo: 'doc', ico: '✉', zona: 'dormitorio', pos: [2.2, 0.56, -15.7],
+  { id: 'monoculo', nombre: 'Monóculo agrietado', tipo: 'maldito', ico: '◍',
+    zona: 'recibidor', pos: [-3.9, 1.62, -2.6],
+    desc: 'Un monóculo de latón casi agrietado, colgado de la pared oeste.' },
+  { id: 'nota', nombre: 'Nota de la mesita', tipo: 'doc', ico: '✉',
+    zona: 'dormitorio', pos: [2.2, 0.56, -15.7],
     desc: 'Un papel doblado sobre la mesita de noche.' },
-
-  /* sellos 1-5 por la casa */
-  { id: 'sello_1', nombre: 'Sello I · Moneda de plomo', tipo: 'sello', ico: 'I', zona: 'biblioteca', pos: [-3.6, 0.55, -7.0],
+  { id: 'llave_sotano', nombre: 'Llave oxidada del sótano', tipo: 'llave', ico: '⚿',
+    zona: 'recibidor', pos: [2.6, 0.52, -2.2],
+    desc: 'Una llave pesada bajo el banco del recibidor.' },
+  { id: 'sello_1', nombre: 'Sello I · Moneda de plomo', tipo: 'sello', ico: 'I',
+    zona: 'biblioteca', pos: [-3.6, 0.55, -7.0],
     desc: 'Moneda romana de plomo entre los libros.', esSello: true },
-  { id: 'sello_2', nombre: 'Sello II · Vela negra', tipo: 'sello', ico: 'II', zona: 'estudio', pos: [-2.0, 0.85, -15.6],
+  { id: 'sello_2', nombre: 'Sello II · Vela negra', tipo: 'sello', ico: 'II',
+    zona: 'estudio', pos: [-2.0, 0.85, -15.6],
     desc: 'Vela negra consumida sobre el escritorio.', esSello: true },
-  { id: 'sello_3', nombre: 'Sello III · Cuchillo ritual', tipo: 'sello', ico: 'III', zona: 'dormitorio', pos: [3.3, 0.68, -13.8],
+  { id: 'sello_3', nombre: 'Sello III · Cuchillo ritual', tipo: 'sello', ico: 'III',
+    zona: 'dormitorio', pos: [3.3, 0.06, -13.8],
     desc: 'Cuchillo curvo bajo la cama.', esSello: true },
-  { id: 'sello_4', nombre: 'Sello IV · Espejo de mano', tipo: 'sello', ico: 'IV', zona: 'secreta', pos: [-3.3, 0.55, -7.2],
+  { id: 'sello_4', nombre: 'Sello IV · Espejo de mano', tipo: 'sello', ico: 'IV',
+    zona: 'secreta', pos: [-3.3, 0.55, -7.2],
     desc: 'Espejo de mano empañado en la sala secreta.', esSello: true },
-  { id: 'sello_5', nombre: 'Sello V · Hueso atado', tipo: 'sello', ico: 'V', zona: 'sotano', pos: [-4.0, -1.3, -21.5],
+  { id: 'sello_5', nombre: 'Sello V · Hueso atado', tipo: 'sello', ico: 'V',
+    zona: 'sotano', pos: [-4.0, -1.3, -21.5],
     desc: 'Un hueso atado con cinta roja en el sótano.', esSello: true },
-
-  /* sellos 6-7: creados por COMBINACIÓN en el inventario */
-  { id: 'media_esfera', nombre: 'Media esfera fría', tipo: 'maldito', ico: '◔', zona: 'estudio', pos: [-3.4, 0.85, -15.6],
-    desc: 'Media esfera de vidrio azul, fría al tacto.', esSello: false },
-  { id: 'placa', nombre: 'Placa grabada', tipo: 'maldito', ico: '▤', zona: 'dormitorio', pos: [1.6, 1.2, -12.7],
-    desc: 'Placa de cobre grabada con siete muescas.', esSello: false },
+  { id: 'media_esfera', nombre: 'Media esfera fría', tipo: 'maldito', ico: '◔',
+    zona: 'estudio', pos: [-3.4, 0.86, -15.6],
+    desc: 'Media esfera de vidrio azul, fría al tacto.' },
+  { id: 'placa', nombre: 'Placa grabada', tipo: 'maldito', ico: '▤',
+    zona: 'dormitorio', pos: [1.6, 1.1, -12.7],
+    desc: 'Placa de cobre grabada con siete muescas, olvidada sobre el armario.' },
   { id: 'sello_6', nombre: 'Sello VI · Orbe de cristal', tipo: 'sello', ico: 'VI', esSello: true, seCre: true,
     desc: 'Se crea combinando la media esfera con la placa.' },
   { id: 'sello_7', nombre: 'Sello VII · Reloj sin agujas', tipo: 'sello', ico: 'VII', esSello: true, seCre: true,
-    desc: 'Se revela con el monóculo en el sótano, sobre el altar.' }
+    desc: 'Se revela con el monóculo sobre el altar del sótano.' }
 ];
 
-/* ---------- Mallas 3D de cada objeto (visibles en el mundo) ---------- */
-var mallasObjetos = {};   /* id -> {mesh, def} */
-
+/* ---------- Mallas de objetos ---------- */
+var mallasObjetos = {};
 function mallaObjeto(def) {
   var g = new THREE.Group();
   switch (def.id) {
@@ -1171,28 +1274,35 @@ function mallaObjeto(def) {
       g.add(aro);
       var cristal = new THREE.Mesh(new THREE.CircleGeometry(0.085, 12), new THREE.MeshBasicMaterial({ color: 0x3a5a8a, transparent: true, opacity: 0.55 }));
       cristal.position.z = 0.005; g.add(cristal);
-      var cadena = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.35, 4), mat(0x8a7a55));
-      cadena.position.y = -0.25; g.add(cadena);
-      break;
-    case 'llave_sotano':
-      var tallo = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.24, 0.03), mat(0x6f6a55));
-      g.add(tallo);
-      var cabeza = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.015, 6, 8), mat(0x6f6a55));
-      cabeza.position.y = 0.16; g.add(cabeza);
+      var cadena = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.3, 4), mat(0x8a7a55));
+      cadena.position.y = -0.22; g.add(cadena);
+      var gancho = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.04, 0.04), mat(0x8a7a55));
+      gancho.position.y = 0.11; g.add(gancho);
       break;
     case 'nota':
       var papel = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.12), mat(0xcfd8e6));
       papel.rotation.x = -Math.PI / 2; papel.position.y = 0.03; g.add(papel);
       break;
+    case 'llave_sotano':
+      var tallo = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.24, 0.03), mat(0x6f6a55));
+      tallo.rotation.z = Math.PI / 2; g.add(tallo);
+      var cabeza = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.015, 6, 8), mat(0x6f6a55));
+      cabeza.position.x = 0.14; g.add(cabeza);
+      var dientes = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.04, 0.03), mat(0x6f6a55));
+      dientes.position.x = -0.1; g.add(dientes);
+      break;
     case 'sello_1':
       var moneda = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.015, 10), mat(0x555a60));
       moneda.rotation.x = Math.PI / 2; g.add(moneda);
+      var reli = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.008, 4, 10), mat(0x454a52));
+      reli.position.z = 0.01; g.add(reli);
       break;
     case 'sello_2':
       var vela = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.22, 8), mat(0x14121a));
       vela.position.y = 0.1; g.add(vela);
       var llama = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.05, 6), new THREE.MeshBasicMaterial({ color: 0x4a76a8 }));
       llama.position.y = 0.24; g.add(llama);
+      g.userData.flicker = llama;
       break;
     case 'sello_3':
       var hojaC = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.02, 0.05), mat(0x707885));
@@ -1205,47 +1315,61 @@ function mallaObjeto(def) {
       g.add(aroE);
       var vid = new THREE.Mesh(new THREE.CircleGeometry(0.065, 10), new THREE.MeshBasicMaterial({ color: 0x8fb4d8, transparent: true, opacity: 0.6 }));
       vid.position.z = 0.005; g.add(vid);
+      var mangoE = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.12, 0.03), mat(0x8a7a55));
+      mangoE.position.y = -0.12; g.add(mangoE);
       break;
     case 'sello_5':
       var hueso = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.24, 6), mat(0xb8ad96));
       hueso.rotation.z = Math.PI / 2; g.add(hueso);
+      [(-0.13), (0.13)].forEach(function (x) {
+        var nudo = new THREE.Mesh(new THREE.SphereGeometry(0.035, 5, 4), mat(0xb8ad96));
+        nudo.position.x = x; g.add(nudo);
+      });
       var cinta = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.012, 5, 8), mat(0x8e2430));
       cinta.rotation.y = Math.PI / 2; g.add(cinta);
       break;
     case 'media_esfera':
       var med = new THREE.Mesh(new THREE.SphereGeometry(0.09, 9, 6, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x4a76a8, transparent: true, opacity: 0.7 }));
       g.add(med);
+      var baseM = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.02, 9), mat(0x2c3444));
+      g.add(baseM);
       break;
     case 'placa':
       var pl = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.02, 0.14), mat(0x8a6a45));
-      g.add(pl);
-      break;
-    default: /* sellos creados VI/VII solo en inventario */
+      pl.rotation.x = 0.3; g.add(pl);
+      for (var m7 = 0; m7 < 7; m7++) {
+        var mues = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.01, 0.01), mat(0x5a4530));
+        mues.position.set(-0.08 + m7 * 0.027, 0.014, 0.05);
+        g.add(mues);
+      }
       break;
   }
   return g;
 }
 
-/* Colocar los objetos del mundo en sus posiciones */
 OBJETOS.forEach(function (def) {
-  if (def.seCre) return;                      /* sellos creados no aparecen en el mundo */
+  if (def.seCre) return;
   var g = mallaObjeto(def);
-  if (!def.pos) return;
   g.position.fromArray(def.pos);
-  if (def.id === 'monoculo') g.rotation.y = Math.PI / 2;   /* colgado en pared oeste del recibidor */
+  if (def.id === 'monoculo') g.rotation.y = Math.PI / 2;
   if (def.id === 'placa') { g.rotation.z = 0.2; }
   mundo.add(g);
-  mallasObjetos[def.id] = { mesh: g, def: def };
-  /* aura azul si es maldito (visible solo con monóculo) */
+  mallasObjetos[def.id] = { mesh: g, def: def, cogido: false };
   if (def.tipo === 'maldito' || def.esSello) {
     var aura = new THREE.Sprite(new THREE.SpriteMaterial({ map: texturaRadial(0x4a76a8, 0.5), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
     aura.scale.set(0.55, 0.55, 1);
     g.add(aura);
     mallasObjetos[def.id].aura = aura;
+    /* halo tenue permanente para sellos no malditos: guías visuales */
+    if (def.esSello) {
+      var guia = new THREE.Sprite(new THREE.SpriteMaterial({ map: texturaRadial(0xc9a15e, 0.35), transparent: true, opacity: 0.16, depthWrite: false, blending: THREE.AdditiveBlending }));
+      guia.scale.set(0.4, 0.4, 1);
+      g.add(guia);
+    }
   }
 });
 
-/* ---------- Sello VII en el sótano: altar oculto ---------- */
+/* ---------- Altar del sótano (revela sello VII) ---------- */
 var altarSotano;
 (function () {
   altarSotano = new THREE.Group();
@@ -1255,16 +1379,24 @@ var altarSotano;
   caja.position.y = 0.66; altarSotano.add(caja);
   var tapa = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.05, 0.34), mat(0x241a1e));
   tapa.position.y = 0.84; altarSotano.add(tapa);
+  var velaA = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.2, 7), mat(0x14121a));
+  velaA.position.set(-0.55, 0.6, 0); altarSotano.add(velaA);
+  var llamaA = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.045, 6), new THREE.MeshBasicMaterial({ color: 0x4a76a8 }));
+  llamaA.position.set(-0.55, 0.73, 0); altarSotano.add(llamaA);
   altarSotano.position.set(-2.2, -1.6, -21.0);
   mundo.add(altarSotano);
 })();
 
-/* ---------- ESPÍRITUS: siluetas low poly translúcidas ---------- */
+/* =========================================================================
+   ESPÍRITUS v2 — siluetas articuladas: torso cónico + cabeza + brazos
+   flotantes + falda desgarrada + halo; hostiles con núcleo rojo.
+   ========================================================================= */
 var ESPIRITUS = [
   { id: 'elContable', nombre: 'El Contable', zona: 'biblioteca', pos: [-3.4, 0, -9.2], hostil: false,
     veraz: true, apareceDia: 1,
     frases: ['El tercer sello duerme bajo la cama del dormitorio. Lo vi con mis ojos… antes de que me tocaran.',
-             'Yo anotaba las cuentas. Sé dónde guardaba cada sello.'] },
+             'Yo anotaba las cuentas. Sé dónde guardaba cada sello.',
+             'La mesa ritual tiene siete huecos. Nosotros solo llenamos cinco.'] },
   { id: 'laCantora', nombre: 'La Cantora', zona: 'recibidor', pos: [2.6, 0, -1.5], hostil: false,
     veraz: false, apareceDia: 1,
     frases: ['El sello que buscas está en el jardín, bajo el olmo. Corre, se hace tarde…',
@@ -1272,7 +1404,7 @@ var ESPIRITUS = [
   { id: 'elGranjero', nombre: 'El Granjero', zona: 'estudio', pos: [-3.4, 0, -14.6], hostil: false,
     veraz: true, apareceDia: 2,
     frases: ['Combinad lo frío con lo grabado. Así se forja el sexto sello. Yo no llegué a probarlo.',
-             'La mesa ritual tiene siete huecos. Nosotros solo llenamos cinco.'] },
+             'La llave del sótano nunca estuvo en el sótano: la perdimos arriba, junto al banco.'] },
   { id: 'elNiño', nombre: 'El Niño Pálido', zona: 'pasillo', pos: [1.8, 0, -9.0], hostil: true,
     veraz: false, apareceDia: 3,
     frases: ['Juguemos en el sótano. Baja sin luz. Baja despacio.',
@@ -1281,103 +1413,158 @@ var ESPIRITUS = [
     veraz: true, apareceDia: 4,
     frases: ['El séptimo sello no se encuentra: se revela. Mira la caja del sótano con el cristal del muerto.',
              'Descansa, María. Yo velo tu sueño. Aunque no me veas, velo.'] },
-  { id: 'elHerrero', nombre: 'El Herrero Hostil', zona: 'secreta', pos: [-2.6, 0, -7.6], hostil: true,
+  { id: 'elHerrero', nombre: 'El Herrero', zona: 'secreta', pos: [-2.6, 0, -7.6], hostil: true,
     veraz: false, apareceDia: 5,
     frases: ['La casa es mía. Los sellos son míos. Vuelve al porche mientras puedas caminar.',
              'Rompe los sellos en la chimenea y todo terminará. ¡Terminará con tu nombre!'] }
 ];
 
 var mallasEspiritus = {};
-ESPIRITUS.forEach(function (esp) {
+function crearEspiritu(esp) {
   var g = new THREE.Group();
-  var mMat = new THREE.MeshBasicMaterial({ color: esp.hostil ? 0x4a76a8 : 0x8fb4d8, transparent: true, opacity: 0.32, depthWrite: false });
-  var cuerpo = new THREE.Mesh(new THREE.ConeGeometry(0.34, 1.25, 7), mMat);
-  cuerpo.position.y = 0.62; g.add(cuerpo);
-  var cabeza = new THREE.Mesh(new THREE.SphereGeometry(0.16, 7, 6), mMat.clone());
-  cabeza.position.y = 1.42; g.add(cabeza);
-  var halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: texturaRadial(esp.hostil ? 0x4a76a8 : 0x8fb4d8, 0.4), transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending }));
-  halo.scale.set(1.6, 2.2, 1); halo.position.y = 0.9; g.add(halo);
+  var color = esp.hostil ? 0x4a76a8 : 0x8fb4d8;
+  var mMat = new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: 0.3, depthWrite: false });
+  var mMatH = mMat.clone();
+
+  /* torso: cono invertado facetado */
+  var torso = new THREE.Mesh(new THREE.ConeGeometry(0.34, 1.3, 7), mMat);
+  torso.position.y = 0.65; g.add(torso);
+  /* falda desgarrada: 5 prismas alrededor */
+  for (var i = 0; i < 5; i++) {
+    var a = (i / 5) * Math.PI * 2;
+    var franja = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.5, 4), mMat);
+    franja.position.set(Math.cos(a) * 0.2, 0.22, Math.sin(a) * 0.2);
+    franja.scale.y = 0.8 + (i % 2) * 0.35;
+    g.add(franja);
+  }
+  /* cabeza con capucha + rostro vacío */
+  var cabeza = new THREE.Group();
+  var hood = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.3, 7), mMatH);
+  hood.position.y = 0.06; cabeza.add(hood);
+  var cara = new THREE.Mesh(new THREE.CircleGeometry(0.09, 7), new THREE.MeshBasicMaterial({ color: 0x0a0f1e, transparent: true, opacity: 0.85 }));
+  cara.position.set(0, 0.02, 0.13); cabeza.add(cara);
+  var ojoL = new THREE.Mesh(new THREE.SphereGeometry(0.02, 4, 3), new THREE.MeshBasicMaterial({ color: esp.hostil ? 0xd98f8f : 0x8fb4d8 }));
+  ojoL.position.set(-0.035, 0.04, 0.14); cabeza.add(ojoL);
+  var ojoR = ojoL.clone(); ojoR.position.x = 0.035; cabeza.add(ojoR);
+  cabeza.position.y = 1.5; g.add(cabeza);
+
+  /* brazos flotantes: cilindros que se separan del cuerpo */
+  var brazoL = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.035, 0.55, 5), mMat);
+  brazoL.position.set(-0.42, 0.85, 0); brazoL.rotation.z = 0.42; g.add(brazoL);
+  var brazoR = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.035, 0.55, 5), mMat);
+  brazoR.position.set(0.42, 0.85, 0); brazoR.rotation.z = -0.42; g.add(brazoR);
+  /* manos espectralizadas */
+  var manoL = new THREE.Mesh(new THREE.SphereGeometry(0.06, 5, 4), mMat);
+  manoL.position.set(-0.55, 0.6, 0); g.add(manoL);
+  var manoR = manoL.clone(); manoR.position.x = 0.55; g.add(manoR);
+
+  /* núcleo interior para hostiles */
+  var nucleo = null;
+  if (esp.hostil) {
+    nucleo = new THREE.Mesh(new THREE.SphereGeometry(0.12, 6, 5), new THREE.MeshBasicMaterial({ color: 0x8e2430, transparent: true, opacity: 0.6 }));
+    nucleo.position.y = 0.8; g.add(nucleo);
+  }
+
+  /* halo + halo de suelo */
+  var halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: texturaRadial(color, 0.4), transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending }));
+  halo.scale.set(1.7, 2.4, 1); halo.position.y = 1.0; g.add(halo);
+  var sueloHalo = new THREE.Mesh(new THREE.RingGeometry(0.25, 0.55, 16), new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: 0.22, side: THREE.DoubleSide }));
+  sueloHalo.rotation.x = -Math.PI / 2; sueloHalo.position.y = 0.02; g.add(sueloHalo);
+
   g.position.fromArray(esp.pos);
   g.visible = false;
   mundo.add(g);
-  mallasEspiritus[esp.id] = { mesh: g, mat: mMat, halo: halo, cabeza: cabeza, def: esp };
+  return { mesh: g, mat: mMat, matH: mMatH, halo: halo, sueloHalo: sueloHalo, cabeza: cabeza,
+           brazoL: brazoL, brazoR: brazoR, manos: [manoL, manoR], nucleo: nucleo,
+           torso: torso, def: esp, bornAt: 0, opacity: 0 };
+}
+ESPIRITUS.forEach(function (esp) {
+  mallasEspiritus[esp.id] = crearEspiritu(esp);
 });
 
-/* ---------- LINTERNA: SpotLight en primera persona ---------- */
+/* ---------- LINTERNA ---------- */
 var linterna = new THREE.SpotLight(0xe8d5b0, 0, 14, 0.5, 0.45, 1.4);
-linterna.position.set(0, 0, 0);
+linterna.position.set(0.1, -0.1, 0);
 camera.add(linterna);
 var linteTarget = new THREE.Object3D();
 linteTarget.position.set(0, 0, -4);
 camera.add(linteTarget);
 linterna.target = linteTarget;
 
-/* ---------- MONÓCULO 3D: filtro de color de la escena ---------- */
-/* (efecto visual de auras azules sobre objetos malditos ya en mundo) */
+/* luz fría del monóculo */
 var luzMono = new THREE.PointLight(0x4a76a8, 0, 5, 2);
 camera.add(luzMono);
 
-/* ---------- COLISIONES: AABB estáticas de muros y muebles ---------- */
-/* lista de cajas {minX,maxX,minZ,maxZ} que bloquean el movimiento */
+/* ---------- COLISIONES (AABB) ---------- */
 var colisiones = [];
 function addCol(x1, z1, x2, z2) { colisiones.push({ x1: x1, z1: z1, x2: x2, z2: z2 }); }
 
-/* perímetro recibidor */
-addCol(-4.3, -4.3, 4.3, -3.9);      /* muro norte recibidor (con hueco pasillo x∈[-0.9,0.9]) */
-addCol(-4.3, -4.3, -3.9, 4.3);      /* oeste */
-addCol(3.9, -4.3, 4.3, 4.3);        /* este */
-addCol(-4.3, 3.9, 4.3, 4.3);        /* sur (entrada cerrada) */
-/* pasillo z∈[-12,-4] */
-addCol(-1.3, -12, -0.9, -4.3);      /* oeste con hueco biblioteca z∈[-6,-3.8] */
-addCol(-1.3, -6.0, -0.9, -3.8);     /* (hueco abierto, sin caja) */
-addCol(3.9, -12, 4.3, -4.3);        /* este pasillo (hueco dormitorio z∈[-12.6,-11.6]) */
+/* perímetro recibidor (hueco norte x∈[-0.9,0.9] hacia pasillo) */
+addCol(-4.3, -4.3, -0.9, -3.9);
+addCol(0.9, -4.3, 4.3, -3.9);
+addCol(-4.3, -4.3, -3.9, 4.3);
+addCol(3.9, -4.3, 4.3, 4.3);
+addCol(-4.3, 3.9, 4.3, 4.3);
+/* pasillo */
+addCol(-1.3, -12, -0.9, -6.2);       /* oeste, hueco biblioteca z∈[-6.2,-3.8] */
+addCol(-1.3, -3.9, -0.9, -3.7);
+addCol(3.9, -12, 4.3, -4.3);         /* este con hueco dormitorio z∈[-12.6,-11.6] */
 /* dormitorio */
-addCol(1.0, -16.3, 4.3, -15.9);     /* norte */
-addCol(1.0, -16.3, 1.4, -12.0);     /* oeste con hueco puerta z∈[-12.7,-11.7] */
-addCol(1.0, -11.9, 4.3, -11.5);     /* sur dormitorio */
+addCol(1.0, -16.3, 4.3, -15.9);
+addCol(1.0, -16.3, 1.4, -12.7);
+addCol(1.0, -11.9, 4.3, -11.5);
 /* estudio */
-addCol(-4.3, -16.3, -0.9, -15.9);   /* norte */
-addCol(-4.3, -16.3, -3.9, -12.0);   /* oeste */
-addCol(-1.3, -11.9, -0.9, -11.5);  /* sur con hueco */
-/* biblioteca: oeste + norte + sur */
+addCol(-4.3, -16.3, -0.9, -15.9);
+addCol(-4.3, -16.3, -3.9, -12.0);
+addCol(-1.3, -11.9, -0.9, -11.5);
+/* biblioteca */
 addCol(-4.3, -12, -3.9, -4.0);
 addCol(-1.3, -12.2, -0.9, -11.8);
 /* muebles recibidor */
-addCol(-3.1, -4.0, -1.3, -3.6);     /* chimenea */
+addCol(-3.1, -4.0, -1.3, -3.6);
+addCol(1.9, -2.5, 3.3, -1.9);       /* banco */
 /* muebles dormitorio */
-addCol(2.6, -16.2, 4.0, -14.0);     /* cama */
-addCol(1.9, -16.0, 2.5, -15.4);     /* mesita */
-addCol(1.0, -12.9, 2.2, -12.1);     /* armario */
+addCol(2.6, -16.2, 4.0, -14.0);
+addCol(1.9, -16.0, 2.5, -15.4);
+addCol(1.0, -12.9, 2.2, -12.1);
 /* muebles estudio */
-addCol(-3.45, -16.0, -1.75, -15.2); /* escritorio */
-addCol(-3.4, -14.3, -1.8, -12.5);  /* mesa ritual (círculo aproximado) */
-addCol(-4.0, -14.4, -3.7, -12.4);  /* estantes */
+addCol(-3.45, -16.0, -1.75, -15.2);
+addCol(-3.4, -14.3, -1.8, -12.5);
+addCol(-4.0, -14.4, -3.7, -12.4);
 /* biblioteca: estantería este */
 addCol(-1.35, -9.8, -0.9, -6.2);
-/* sala secreta muros (cuando esté abierta se respetan) */
+/* sala secreta */
 addCol(-4.3, -10.0, -3.9, -6.0);
 addCol(-4.1, -10.0, -1.6, -9.6);
 addCol(-4.1, -6.4, -1.6, -6.0);
+/* pedestal secreta */
+addCol(-3.2, -8.4, -2.5, -7.6);
 /* sótano */
 addCol(-4.8, -22.6, -1.6, -22.2);
 addCol(-4.8, -18.8, -1.6, -18.4);
 addCol(-4.8, -22.6, -4.4, -18.4);
 addCol(-2.0, -22.6, -1.6, -18.4);
+/* altar sótano */
+addCol(-2.75, -21.35, -1.65, -20.65);
 
 function libreDeColisiones(x, z) {
-  var R = 0.28;                       /* radio de María */
+  var R = 0.28;
   for (var i = 0; i < colisiones.length; i++) {
     var c = colisiones[i];
     if (x + R > c.x1 && x - R < c.x2 && z + R > c.z1 && z - R < c.z2) return false;
   }
   return true;
 }
+/* quitar caja de colisión por rango exacto (para abrir la estantería) */
+function quitarCol(x1, z1) {
+  colisiones = colisiones.filter(function (c) { return !(c.x1 === x1 && c.z1 === z1); });
+}
 
 /* =========================================================================
-   7 DAYS WITH SPIRITS · Parte 4 — SISTEMAS (tiempo, BPM, teléfono, mochila)
+   7 DAYS WITH SPIRITS v2 · Parte 4 — SISTEMAS (tiempo, BPM, SMS, mochila)
    ========================================================================= */
 
-/* ---------- Reloj y calendario ---------- */
+/* ---------- Reloj ---------- */
 function horaStr() {
   var h = Math.floor(G.minuto / 60) % 24, m = G.minuto % 60;
   return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m;
@@ -1387,13 +1574,13 @@ function refrescarBadges() {
   badgeBpm.textContent = '♥ ' + Math.round(G.bpm) + ' BPM';
   badgeObj.textContent = 'Sellos ' + G.sellos + '/7';
   $('phoneHora').textContent = horaStr();
+  var p = clamp((G.bpm - 70) / 68, 0, 1);
+  bpmFill.style.width = (12 + p * 88) + '%';
+  bpmFill.style.background = p > 0.66 ? '#d98f8f' : (p > 0.33 ? '#c9a15e' : '#7a8aa0');
   pintarCalendario();
 }
-
-/* Calendario 7 días */
 function pintarCalendario() {
   var grid = $('calGrid');
-  if (!grid) return;
   var hijos = grid.querySelectorAll('.calDia');
   if (hijos.length === 7) {
     hijos.forEach(function (d, i) {
@@ -1411,7 +1598,8 @@ function pintarCalendario() {
   }
 }
 
-/* ---------- Avance del tiempo por acciones ---------- */
+/* ---------- Tiempo ---------- */
+var avanzando = false;
 function avanzarMinutos(min) {
   G.minuto += min;
   while (G.minuto >= 24 * 60) { G.minuto -= 24 * 60; nuevoDia(); }
@@ -1421,27 +1609,31 @@ function avanzarMinutos(min) {
 function nuevoDia() {
   G.dia++;
   if (G.dia > 7) { finalMalo('tiempo'); return; }
-  G.minuto = 8 * 60;      /* cada día amanece a las 08:00 */
-  avisar('DÍA ' + G.dia + ' — ' + (8 - G.dia) + ' día(s) restante(s)', 3200);
+  G.minuto = 8 * 60;
+  G.monoSegundos = 0;
   audio.alerta();
+  var restantes = 'un día restante';
+  if (G.dia === 7) restantes = 'el último día';
+  else if (G.dia === 6) restantes = 'dos días restantes';
+  else restantes = (7 - G.dia) + ' días restantes';
+  anunciarDia(G.dia, restantes);
   refrescarBadges();
 }
-/* descasar en la cama: salta al día siguiente */
 function descansar() {
   if (G.estado !== 'juego') return;
   if (G.dia >= 7) { finalMalo('tiempo'); return; }
-  G.bpm = Math.max(72, G.bpm - 25);
+  G.bpm = Math.max(72, G.bpm - 28);
   G.monoSegundos = 0;
   avanzarMinutos(24 * 60 - G.minuto + 8 * 60);
+  avisar('Descansaste. Amanece un día nuevo.', 2800);
 }
 
-/* ---------- PULSO CARDÍACO (BPM) ---------- */
+/* ---------- BPM ---------- */
 function tickBpm(dt) {
   if (G.estado !== 'juego') return;
   var objetivo = 72;
-  objetivo += clamp(G.dia - 1, 0, 6) * 3.2;                       /* tensión por día */
-  if (G.mono) objetivo += clamp(G.monoSegundos * 1.6, 8, 55);     /* monóculo acumulado */
-  /* espíritus hostiles cercanos */
+  objetivo += clamp(G.dia - 1, 0, 6) * 3.2;
+  if (G.mono) objetivo += clamp(G.monoSegundos * 1.6, 8, 55);
   ESPIRITUS.forEach(function (e) {
     if (!e.hostil) return;
     var m = mallasEspiritus[e.id];
@@ -1450,44 +1642,47 @@ function tickBpm(dt) {
       if (d < 3.2) objetivo += (3.2 - d) * 14;
     }
   });
-  if (G.maloCamino) objetivo += 30;      /* marcador interno de peligro inmediato */
+  if (G.maloCamino) objetivo += 30;
+  if (G.linterna && !G.mono) objetivo -= 6;      /* la luz calma */
+  objetivo = Math.max(70, objetivo);
   G.bpm = lerp(G.bpm, objetivo, dt * 0.5);
   if (G.bpm > 138) { finalMalo('infarto'); return; }
 
-  /* latido audible + efecto visual según BPM */
-  var periodo = 60 / clamp(G.bpm, 60, 190);     /* s entre latidos */
+  var periodo = 60 / clamp(G.bpm, 60, 190);
   G._tLatido = (G._tLatido || 0) + dt;
   if (G._tLatido >= periodo) {
     G._tLatido = 0;
     audio.latido();
-    heartFx.classList.remove('on');
+    heartFx.classList.remove('on', 'rapido');
     void heartFx.offsetWidth;
-    if (G.bpm > 105) { heartFx.classList.add('rapido', 'on'); }
-    else if (G.bpm > 88) { heartFx.classList.add('on'); heartFx.classList.remove('rapido'); }
+    if (G.bpm > 105) heartFx.classList.add('rapido', 'on');
+    else if (G.bpm > 88) heartFx.classList.add('on');
   }
-  /* quitarse el monóculo con BPM alto lo baja despacio (ya en objetivo) */
-  if (!G.mono && G.bpm > 95) G.bpm = Math.max(72, G.bpm - dt * 2.2);
 }
 
-/* ---------- SMS Y LIBRETA (pistas con confianza) ---------- */
+/* ---------- SMS y Libreta ---------- */
 var SMS = [], PISTAS = [];
 function sms(de, tx) {
   SMS.push({ de: de, tx: tx });
-  renderSms();
+  renderSms(true);
   audio.alerta();
   $('smsBadge').textContent = SMS.length;
   $('smsBadge').classList.add('on');
 }
-function renderSms() {
+function renderSms(animarUltimo) {
   var p = $('panelSms');
-  if (!SMS.length) { p.innerHTML = '<p class="vacio">Sin mensajes.</p>'; return; }
+  if (!SMS.length) { p.innerHTML = '<p class="vacio">Sin mensajes. La red apenas llega hasta aquí…</p>'; return; }
   var html = '';
-  SMS.forEach(function (m) {
-    html += '<div class="sms"><div class="de">' + m.de + '</div><div class="tx">' + m.tx + '</div></div>';
+  SMS.forEach(function (m, i) {
+    html += '<div class="sms' + (animarUltimo && i === SMS.length - 1 ? ' nuevo' : '') + '"><div class="de">' + m.de + '</div><div class="tx">' + m.tx + '</div></div>';
   });
   p.innerHTML = html;
 }
 function pista(fuente, tx, confia) {
+  /* evita duplicar la misma pista */
+  for (var i = 0; i < PISTAS.length; i++) {
+    if (PISTAS[i].tx === tx) return;
+  }
   PISTAS.push({ fuente: fuente, tx: tx, confia: confia == null ? null : confia });
   renderPistas();
 }
@@ -1506,12 +1701,14 @@ function renderPistas() {
 $('panelLibreta').addEventListener('click', function (e) {
   var b = e.target.closest('button');
   if (!b) return;
-  var i = parseInt(b.closest('.marca').dataset.i, 10);
-  PISTAS[i].confia = b.className.indexOf('si') >= 0;
+  var marca = b.closest('.marca');
+  if (!marca) return;
+  var i = parseInt(marca.dataset.i, 10);
+  PISTAS[i].confia = (b.className.indexOf('si') >= 0 && b.className.indexOf('on') < 0);
   renderPistas();
 });
 
-/* ---------- MOCHILA / INVENTARIO ---------- */
+/* ---------- Inventario ---------- */
 function renderInv() {
   var grid = $('invGrid');
   if (!G.inv.length) { grid.innerHTML = '<p class="vacio">Vacía.</p>'; return; }
@@ -1550,11 +1747,11 @@ function quitarObjeto(id) {
   renderInv();
 }
 
-/* ---------- COMBINACIONES de objetos malditos ---------- */
+/* ---------- Combinaciones ---------- */
 var RECETAS = [
-  { a: 'media_esfera', b: 'placa', out: 'sello_6', txt: 'Orbe de cristal forjado: la media esfera encaja en la placa como un corazón en su caja.',
-    abre: 'secreta' },
-  /* la llave del sótano no requiere combinación: se obtiene con la media esfera en el recibidor */
+  { a: 'media_esfera', b: 'placa', out: 'sello_6',
+    txt: 'La media esfera encaja en la placa como un corazón en su caja: has forjado el Sello VI.',
+    abre: 'secreta' }
 ];
 function intentarCombinar(a, b) {
   var msg = $('invMsg');
@@ -1571,6 +1768,7 @@ function intentarCombinar(a, b) {
       }
       avisar('Nuevo objeto: ' + nombreDe(r.out));
       pista('Combinación', r.txt, true);
+      actualizarObjetivo();
       return;
     }
   }
@@ -1578,44 +1776,38 @@ function intentarCombinar(a, b) {
   audio.clic();
 }
 
-/* ---------- APERTURA SALA SECRETA ---------- */
+/* ---------- Aperturas ---------- */
 var secretaAbierta = false;
 function abrirSalaSecreta() {
   secretaAbierta = true;
   audio.desbloqueo();
-  /* la estantería gira: se retira del hueco */
-  estanteria.position.x = -1.12;
-  estanteria.rotation.y = Math.PI / 2 + 1.35;      /* girada hacia la biblioteca, hueco libre */
-  /* quitar la colisión de la estantería */
-  colisiones = colisiones.filter(function (c) { return !(c.x1 === -1.35 && c.z1 === -9.8); });
-  avisar('La estantería gira: un pasaje se abre tras los libros…', 3600);
+  estanteria.rotation.y = Math.PI / 2 + 1.35;
+  quitarCol(-1.35, -9.8);
+  avisar('La estantería gira sobre sí misma: un pasaje se abre tras los libros…', 3600);
+  pista('Biblioteca', 'La estantería giró al combinar los objetos malditos: hay una sala secreta detrás.', true);
 }
-
-/* ---------- APERTURA SÓTANO (llave) ---------- */
 var sotanoAbierto = false;
 function abrirSotano() {
   if (sotanoAbierto) return true;
-  if (G.inv.indexOf('llave_sotano') < 0) { avisar('El trapo está cerrado. Necesitas la llave.'); return false; }
+  if (G.inv.indexOf('llave_sotano') < 0) { avisar('La trampa está cerrada con candal. Necesitas la llave oxidada.'); return false; }
   sotanoAbierto = true;
   audio.desbloqueo();
-  avisar('La puerta del sótano cede. Un frío sube de la escalera…', 3200);
+  avisar('El candal cede. Un frío antiguo sube de la escalera…', 3200);
   return true;
 }
 
 /* =========================================================================
-   7 DAYS WITH SPIRITS · Parte 5 — CONTROLES TÁCTILES (joystick + mirada)
+   7 DAYS WITH SPIRITS v2 · Parte 5 — CONTROLES + INTERACCIÓN
    ========================================================================= */
 
-/* ---------- Estado del jugador ---------- */
+/* ---------- Jugador ---------- */
 var jugador = {
-  pos: new THREE.Vector3(0, 1.62, 2.8),   /* empieza en el recibidor, junto a la entrada */
-  yaw: Math.PI,                            /* mirando al norte (hacia el interior) */
-  pitch: 0,
-  vel: new THREE.Vector3()
+  pos: new THREE.Vector3(0, 1.62, 2.8),
+  bob: 0, pasoFase: 0
 };
-var mirada = { yaw: jugador.yaw, pitch: 0, tYaw: jugador.yaw, tPitch: 0 };
+var mirada = { yaw: Math.PI, pitch: 0, tYaw: Math.PI, tPitch: 0 };
 
-/* ---------- Zonas táctiles: izquierda=joystick, derecha=mirar ---------- */
+/* ---------- Joystick + mirada táctil ---------- */
 var tocar = { joyId: null, lookId: null, joyX0: 0, joyY0: 0, joyDX: 0, joyDY: 0, lookX0: 0, lookY0: 0, yaw0: 0, pitch0: 0 };
 var joyBase = $('joyBase'), joyStick = $('joyStick');
 
@@ -1624,12 +1816,11 @@ elTouch.addEventListener('touchstart', function (e) {
     var t = e.changedTouches[i];
     var mitadIzq = t.clientX < window.innerWidth / 2;
     if (mitadIzq && tocar.joyId === null) {
-      /* nace el joystick donde tocas */
       tocar.joyId = t.identifier;
       tocar.joyX0 = t.clientX; tocar.joyY0 = t.clientY;
       tocar.joyDX = 0; tocar.joyDY = 0;
-      joyBase.style.left = (t.clientX - 60) + 'px';
-      joyBase.style.top = (t.clientY - 60) + 'px';
+      joyBase.style.left = (t.clientX - 62) + 'px';
+      joyBase.style.top = (t.clientY - 62) + 'px';
       joyBase.classList.add('on');
     } else if (!mitadIzq && tocar.lookId === null) {
       tocar.lookId = t.identifier;
@@ -1649,7 +1840,7 @@ elTouch.addEventListener('touchmove', function (e) {
       var len = Math.hypot(dx, dy);
       if (len > LIMJ) { dx = dx / len * LIMJ; dy = dy / len * LIMJ; }
       tocar.joyDX = dx / LIMJ; tocar.joyDY = dy / LIMJ;
-      joyStick.style.transform = 'translate(' + (-26 + dx) + 'px,' + (-26 + dy) + 'px)';
+      joyStick.style.transform = 'translate(' + (-27 + dx) + 'px,' + (-27 + dy) + 'px)';
     } else if (t.identifier === tocar.lookId) {
       var lx = t.clientX - tocar.lookX0, ly = t.clientY - tocar.lookY0;
       mirada.tYaw = tocar.yaw0 - lx * 0.0042;
@@ -1665,7 +1856,7 @@ function finTacto(e) {
     if (t.identifier === tocar.joyId) {
       tocar.joyId = null; tocar.joyDX = 0; tocar.joyDY = 0;
       joyBase.classList.remove('on');
-      joyStick.style.transform = 'translate(-26px,-26px)';
+      joyStick.style.transform = 'translate(-50%,-50%)';
     }
     if (t.identifier === tocar.lookId) tocar.lookId = null;
   }
@@ -1673,7 +1864,7 @@ function finTacto(e) {
 elTouch.addEventListener('touchend', finTacto, { passive: false });
 elTouch.addEventListener('touchcancel', finTacto, { passive: false });
 
-/* ---------- Ratón de escritorio como respaldo ---------- */
+/* ratón escritorio */
 var raton = { on: false, x0: 0, y0: 0, yaw0: 0, pitch0: 0 };
 elTouch.addEventListener('mousedown', function (e) {
   raton.on = true; raton.x0 = e.clientX; raton.y0 = e.clientY;
@@ -1686,196 +1877,202 @@ window.addEventListener('mousemove', function (e) {
 });
 window.addEventListener('mouseup', function () { raton.on = false; });
 
-/* ---------- Teclado WASD (respaldo escritorio) ---------- */
+/* teclado WASD */
 var teclas = {};
-window.addEventListener('keydown', function (e) { teclas[e.key.toLowerCase()] = true; });
+window.addEventListener('keydown', function (e) {
+  teclas[e.key.toLowerCase()] = true;
+  if (e.key === ' ' && G.estado === 'juego') { accionContextual(); e.preventDefault(); }
+});
 window.addEventListener('keyup', function (e) { teclas[e.key.toLowerCase()] = false; });
 
-/* ---------- MOVIMIENTO con colisiones ---------- */
-var VEL = 2.1;      /* m/s caminando */
+/* ---------- Movimiento: velocidad según empuje + head-bob + pasos ---------- */
 function tickMovimiento(dt) {
   if (G.estado !== 'juego') return;
   var ax = 0, az = 0;
-  /* joystick */
   if (tocar.joyId !== null) { ax = tocar.joyDX; az = tocar.joyDY; }
-  /* teclado */
   if (teclas['w']) az -= 1; if (teclas['s']) az += 1;
   if (teclas['a']) ax -= 1; if (teclas['d']) ax += 1;
-  if (!ax && !az) { jugador.vel.multiplyScalar(0); return; }
 
-  /* dirección relativa a la cámara */
+  var mag = Math.hypot(ax, az);
+  if (mag < 0.12) { jugador.bob *= 0.9; return; }
+
+  /* velocidad proporcional al empuje del joystick (caminar→correr) */
+  var velocidad = 1.4 + Math.min(mag, 1) * 1.5;
+
   var sinY = Math.sin(mirada.yaw), cosY = Math.cos(mirada.yaw);
   var mvX = (ax * cosY - az * sinY), mvZ = (ax * sinY + az * cosY);
   var len = Math.hypot(mvX, mvZ);
   if (len > 1) { mvX /= len; mvZ /= len; }
-  var nx = jugador.pos.x + mvX * VEL * dt;
-  var nz = jugador.pos.z + mvZ * VEL * dt;
+  var nx = jugador.pos.x + mvX * velocidad * dt;
+  var nz = jugador.pos.z + mvZ * velocidad * dt;
 
-  /* eje a eje para deslizar por los muros */
-  if (libreDeColisiones(nx, jugador.pos.z)) jugador.pos.x = nx;
-  if (libreDeColisiones(jugador.pos.x, nz)) jugador.pos.z = nz;
+  var movio = false;
+  if (libreDeColisiones(nx, jugador.pos.z)) { jugador.pos.x = nx; movio = true; }
+  if (libreDeColisiones(jugador.pos.x, nz)) { jugador.pos.z = nz; movio = true; }
 
-  jugador.pos.y = 1.62 + Math.sin(performance.now() * 0.0035) * 0.02;  /* balanceo sutil */
+  /* bob de cabeza + sonido de pasos */
+  if (movio) {
+    jugador.bob += dt * (velocidad * 2.6);
+    jugador.pasoFase += dt * velocidad * 1.7;
+    if (jugador.pasoFase >= 1) {
+      jugador.pasoFase = 0;
+      audio.paso();
+    }
+  } else jugador.bob *= 0.92;
 }
 
 /* =========================================================================
-   INTERACCIÓN: retícula sobre objetos + botón contextual
+   INTERACCIÓN: raycast desde el centro de la cámara
    ========================================================================= */
-var objEnMira = null;      /* def del objeto apuntado */
-var espEnMira = null;      /* espíritu apuntado */
+var raycaster = new THREE.Raycaster();
+raycaster.far = 2.8;
+var objEnMira = null, espEnMira = null;
 var mesaCerca = false, camaCerca = false, altarCerca = false, estanteriaCerca = false, sotanoCerca = false;
 
 function tickMira() {
-  if (G.estado !== 'juego') { reticle.classList.remove('hot'); ctxBtn.classList.remove('on'); ctxName.classList.remove('on'); return; }
+  if (G.estado !== 'juego') {
+    reticle.classList.remove('hot');
+    ctxBtn.classList.remove('on'); ctxName.classList.remove('on');
+    return;
+  }
   objEnMira = null; espEnMira = null;
-  var mejor = 2.6;       /* distancia máx de interacción */
+  var mejorD = 2.6;
   var dir = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
   var tmp = new THREE.Vector3();
 
-  /* objetos del mundo */
   OBJETOS.forEach(function (def) {
     if (def.seCre) return;
     var m = mallasObjetos[def.id];
-    if (!m || !m.mesh.visible) return;
-    if (G.inv.indexOf(def.id) >= 0) return;
-    if (def.cond && !def.cond()) return;
+    if (!m || m.cogido || !m.mesh.visible) return;
     tmp.copy(m.mesh.position).sub(camera.position);
     var d = tmp.length();
-    if (d < mejor) {
+    if (d < mejorD) {
       tmp.normalize();
-      if (tmp.dot(dir) > 0.955) { mejor = d; objEnMira = def; }
+      if (tmp.dot(dir) > 0.9) { mejorD = d; objEnMira = def; }
     }
   });
 
-  /* espíritus visibles */
+  var mejorEsp = 3.6;
   ESPIRITUS.forEach(function (e) {
     var m = mallasEspiritus[e.id];
-    if (!m || !m.mesh.visible) return;
-    tmp.copy(m.mesh.position).sub(camera.position); tmp.y += 0.6;
+    if (!m || !m.mesh.visible || m.opacity < 0.5) return;
+    tmp.copy(m.mesh.position); tmp.y += 0.9;
+    tmp.sub(camera.position);
     var d = tmp.length();
-    if (d < 3.4) {
+    if (d < mejorEsp) {
       tmp.normalize();
-      if (tmp.dot(dir) > 0.94) { espEnMira = e; }
+      if (tmp.dot(dir) > 0.93) { mejorEsp = d; espEnMira = e; }
     }
   });
 
-  /* proximidades: mesa ritual (estudio), cama (dormitorio), altar (sótano), estantería (biblioteca), sótano entrada */
   var p = jugador.pos;
-  mesaCerca = Math.hypot(p.x + 2.6, p.z + 13.4) < 1.5;
-  camaCerca = Math.hypot(p.x - 3.3, p.z + 15.1) < 1.6;
-  altarCerca = G.inv.indexOf('sello_7') < 0 && Math.hypot(p.x + 2.2, p.z + 21.0) < 1.4 && p.y < 0.5;
-  estanteriaCerca = Math.hypot(p.x + 1.7, p.z + 8.0) < 1.4;
-  sotanoCerca = Math.hypot(p.x + 3.2, p.z + 15.2) < 1.2;
+  mesaCerca = Math.hypot(p.x + 2.6, p.z + 13.4) < 1.6;
+  camaCerca = Math.hypot(p.x - 3.3, p.z + 15.1) < 1.7;
+  altarCerca = G.inv.indexOf('sello_7') < 0 && p.y < 0.5 && Math.hypot(p.x + 2.2, p.z + 21.0) < 1.5;
+  estanteriaCerca = Math.hypot(p.x + 1.4, p.z + 8.0) < 1.5;
+  sotanoCerca = Math.hypot(p.x + 3.2, p.z + 15.2) < 1.3;
 
-  /* pintar HUD contextual */
-  var hayAccion = objEnMira || espEnMira || mesaCerca || camaCerca || altarCerca || estanteriaCerca || sotanoCerca;
-  reticle.classList.toggle('hot', !!hayAccion);
+  var etiqueta = '', boton = '';
   if (objEnMira) {
-    ctxName.textContent = objEnMira.nombre;
-    ctxBtn.textContent = objEnMira.tipo === 'doc' ? 'Leer' : 'Tomar';
-    ctxBtn.classList.add('on'); ctxName.classList.add('on');
+    etiqueta = objEnMira.nombre + '<span class="tagline">' + objEnMira.desc + '</span>';
+    boton = objEnMira.tipo === 'doc' ? 'Leer' : 'Tomar';
   } else if (espEnMira) {
-    ctxName.textContent = espEnMira.nombre + (espEnMira.hostil ? ' · hostil' : '');
-    ctxBtn.textContent = 'Hablar';
-    ctxBtn.classList.add('on'); ctxName.classList.add('on');
-  } else if (mesaCerca && G.inv.some(esSelloInv)) {
-    ctxName.textContent = 'Mesa ritual';
-    ctxBtn.textContent = 'Colocar sello';
-    ctxBtn.classList.add('on'); ctxName.classList.add('on');
-  } else if (altarCerca && G.mono) {
-    ctxName.textContent = 'Caja del altar';
-    ctxBtn.textContent = 'Revelar sello VII';
-    ctxBtn.classList.add('on'); ctxName.classList.add('on');
+    etiqueta = espEnMira.nombre + (espEnMira.hostil ? ' · hostil' : '') + '<span class="tagline">espíritu de un comprador anterior</span>';
+    boton = 'Hablar';
+  } else if (mesaCerca && haySelloEnInv()) {
+    etiqueta = 'Mesa ritual<span class="tagline">' + G.sellos + ' de 7 huecos ocupados</span>';
+    boton = 'Colocar sello';
+  } else if (altarCerca) {
+    etiqueta = 'Caja del altar<span class="tagline">algo late dentro; se ve distinto con el monóculo</span>';
+    boton = G.mono ? 'Revelar sello VII' : 'Mirar caja';
   } else if (estanteriaCerca && estanteriaCerrada) {
-    ctxName.textContent = 'Estantería vieja';
-    ctxBtn.textContent = 'Buscar';
-    ctxBtn.classList.add('on'); ctxName.classList.add('on');
+    etiqueta = 'Estantería vieja<span class="tagline">corriente de aire entre los libros</span>';
+    boton = 'Rebuscar';
   } else if (camaCerca) {
-    ctxName.textContent = 'Cama';
-    ctxBtn.textContent = 'Descansar (nuevo día)';
-    ctxBtn.classList.add('on'); ctxName.classList.add('on');
+    etiqueta = 'Cama<span class="tagline">descansar hasta el amanecer</span>';
+    boton = 'Descansar';
   } else if (sotanoCerca && !sotanoAbierto) {
-    ctxName.textContent = 'Trapa del sótano';
-    ctxBtn.textContent = 'Abrir con llave';
-    ctxBtn.classList.add('on'); ctxName.classList.add('on');
+    etiqueta = 'Trampa del sótano<span class="tagline">cerrada con candal oxidado</span>';
+    boton = 'Usar llave';
+  }
+
+  var hay = !!etiqueta;
+  reticle.classList.toggle('hot', hay);
+  if (hay) {
+    ctxName.innerHTML = etiqueta;
+    ctxBtn.textContent = boton;
+    ctxName.classList.add('on'); ctxBtn.classList.add('on');
   } else {
-    ctxBtn.classList.remove('on'); ctxName.classList.remove('on');
+    ctxName.classList.remove('on'); ctxBtn.classList.remove('on');
   }
 }
-function esSelloInv(id) {
-  var d = OBJETOS.filter(function (o) { return o.id === id; })[0];
-  return d && d.esSello;
+function haySelloEnInv() {
+  return G.inv.some(function (id) {
+    var d = OBJETOS.filter(function (o) { return o.id === id; })[0];
+    return d && d.esSello;
+  });
 }
 
-/* ---------- Acción contextual ---------- */
 ctxBtn.addEventListener('click', function () { accionContextual(); });
+
+/* ---------- Acción contextual ---------- */
 function accionContextual() {
   if (G.estado !== 'juego') return;
 
-  if (objEnMira) {
-    tomarObjeto(objEnMira);
-    return;
-  }
-  if (espEnMira) {
-    hablarEspiritu(espEnMira);
-    return;
-  }
-  if (mesaCerca && G.inv.some(esSelloInv)) {
-    colocarSello();
-    return;
-  }
-  if (altarCerca && G.mono) {
-    revelarSelloVII();
-    return;
+  if (objEnMira) { tomarObjeto(objEnMira); return; }
+  if (espEnMira) { hablarEspiritu(espEnMira); return; }
+  if (mesaCerca && haySelloEnInv()) { colocarSello(); return; }
+  if (altarCerca) {
+    if (!G.mono) { avisar('La caja solo murmura. Con el monóculo puesto se ve… distinta.'); return; }
+    revelarSelloVII(); return;
   }
   if (estanteriaCerca && estanteriaCerrada) {
     avanzarMinutos(20);
-    avisar('Rebuscaste entre los libros. Hay algo frío detrás… (prueba a COMBINAR objetos malditos)', 3400);
-    pista('Biblioteca', 'Tras la estantería se siente corriente: quizá se abra combinando objetos malditos.', null);
+    avisar('Rebuscaste entre los libros. Detrás se siente corriente fría… (combina objetos malditos en la mochila)', 3600);
+    pista('Biblioteca', 'Tras la estantería hay corriza: quizá se abra combinando objetos malditos.', null);
     return;
   }
-  if (camaCerca) {
-    descansar();
-    return;
-  }
-  if (sotanoCerca && !sotanoAbierto) {
-    abrirSotano();
-    return;
-  }
+  if (camaCerca) { descansar(); return; }
+  if (sotanoCerca && !sotanoAbierto) { abrirSotano(); return; }
 }
 
 /* ---------- Tomar objeto ---------- */
 function tomarObjeto(def) {
   if (def.id === 'monoculo') {
-    /* prólogo: ponérselo → mareo → desmayo */
-    ponerMonoculo(true);
+    mallasObjetos['monoculo'].cogido = true;
     mallasObjetos['monoculo'].mesh.visible = false;
-    avisar('Te pones el monóculo…', 2200);
+    G.tieneMono = true;
+    darObjeto('monoculo');
+    audio.clic();
     avanzarMinutos(3);
+    avisar('Te pones el monóculo agrietado…', 2200);
+    ponerMonoculo(true);
     setTimeout(secuenciaMareo, 1400);
     return;
   }
+  mallasObjetos[def.id].cogido = true;
   mallasObjetos[def.id].mesh.visible = false;
   darObjeto(def.id);
   audio.clic();
-  avisar('Tomado: ' + def.nombre, 2000);
   avanzarMinutos(8);
-  if (def.id === 'nota') leerNota();
-  if (def.id === 'media_esfera') pista('Estudio', 'La media esfera vibra junto a la placa de cobre… combínalas.', true);
+  avisar('Tomado: ' + def.nombre, 2000);
+  if (def.id === 'nota') {
+    leerDocumento('Nota en la mesita',
+      'Compraste la casa, no el silencio.\n7 días, 7 noches… otra muerte.\n\nLos siete del maestro siguen donde él los dejó. Nuestros números no llegaron.\n— el que estuvo antes que tú');
+    sms('¿¿3041??', 'Compraste la casa, no el silencio. 7 días, 7 noches… otra muerte.');
+    pista('Nota de la mesita', '«7 días, 7 noches… otra muerte.» Los siete del maestro siguen donde él los dejó.', true);
+  }
+  if (def.id === 'media_esfera') pista('Estudio', 'La media esfera vibra junto a algo grabado… combínalo en la mochila.', true);
+  if (def.id === 'llave_sotano') pista('Recibidor', 'La llave oxidada abre la trampa del sótano, junto al banco.', true);
+  actualizarObjetivo();
 }
 
-/* ---------- Nota inicial ---------- */
-function leerNota() {
-  sms('¿¿3041??', 'Compraste la casa, no el silencio. 7 días, 7 noches… otra muerte.');
-  pista('Nota en la mesita', '«Compraste la casa, no el silencio. 7 días, 7 noches… otra muerte.»', true);
-  burbujaDe('LA NOTA', 'Compraste la casa, no el silencio.\n7 días, 7 noches… otra muerte.');
-}
-
-/* ---------- Hablar con espíritu ---------- */
+/* ---------- Espíritus: hablar ---------- */
 var espActual = null, espFrase = 0;
 function hablarEspiritu(esp) {
   espActual = esp; espFrase = 0;
   audio.clic();
+  audio.espLamento();
   mostrarFraseEsp();
   avanzarMinutos(10);
 }
@@ -1883,9 +2080,11 @@ function mostrarFraseEsp() {
   if (!espActual) return;
   var f = espActual.frases[espFrase % espActual.frases.length];
   burbujaDe(espActual.nombre + (espActual.hostil ? ' · HOSTIL' : ' · ¿confiable?'), f);
-  if (espActual.hostil) { G.maloCamino = true; setTimeout(function () { G.maloCamino = false; }, 3500); }
-  /* registra pista en la libreta con confianza sin marcar */
   pista(espActual.nombre, f, null);
+  if (espActual.hostil) {
+    G.maloCamino = true;
+    setTimeout(function () { G.maloCamino = false; }, 3500);
+  }
 }
 function burbujaDe(quien, que) {
   $('bq').textContent = quien;
@@ -1894,47 +2093,82 @@ function burbujaDe(quien, que) {
 }
 $('bClose').addEventListener('click', function () {
   burbuja.classList.remove('on');
-  if (espActual) {
-    espFrase++;
-    if (espFrase < espActual.frases.length) mostrarFraseEsp();
-    else { espActual = null; }
-  }
+  espActual = null;
+});
+$('bOtra').addEventListener('click', function () {
+  if (!espActual) return;
+  espFrase++;
+  audio.espLamento();
+  mostrarFraseEsp();
 });
 
-/* ---------- Colocar sello en la mesa ritual ---------- */
+/* exposición para depuración/testing */
+window.__test = {
+  colocarSello: function () { return colocarSello(); },
+  tomarObjeto: function (id) { var d = OBJETOS.filter(function (o) { return o.id === id; })[0]; if (d) tomarObjeto(d); },
+  teleport: function (x, y, z) { jugador.pos.set(x, y, z); },
+  finalBueno: function () { finalBueno(); },
+  finalMalo: function (c) { finalMalo(c); }
+};
+
+/* ---------- Colocar sello (visual en la mesa) ---------- */
 function colocarSello() {
   var idSello = null;
-  G.inv.forEach(function (id) { if (esSelloInv(id) && idSello === null) idSello = id; });
+  G.inv.forEach(function (id) {
+    if (!idSello) {
+      var d = OBJETOS.filter(function (o) { return o.id === id; })[0];
+      if (d && d.esSello) idSello = id;
+    }
+  });
   if (!idSello) { avisar('No llevas sellos todavía.'); return; }
   quitarObjeto(idSello);
   G.sellos++;
+  G.sellosIds.push(idSello);
+
+  /* malla visible sobre el marcador libre de la mesa */
+  var marca = mesaRitual._marcas[G.sellos - 1];
+  if (marca) {
+    var mini = mallaObjeto(OBJETOS.filter(function (o) { return o.id === idSello; })[0]);
+    mini.scale.set(0.7, 0.7, 0.7);
+    mini.position.copy(marca.position);
+    mini.position.y += 0.03;
+    mundo.add(mini);
+    /* foco ámbar sobre cada sello colocado */
+    var foco = new THREE.PointLight(0xc9a15e, 0.5, 2.4, 2);
+    foco.position.copy(marca.position); foco.position.y += 0.3;
+    mundo.add(foco);
+    mesaRitual['_foco' + G.sellos] = foco;
+  }
+
   audio.sello();
   avanzarMinutos(15);
-  avisar('Sello colocado (' + G.sellos + '/7). La casa gime…', 2600);
+  avisar('Sello colocado (' + G.sellos + '/7). La casa gime y se aquieta un instante…', 2800);
   refrescarBadges();
+  actualizarObjetivo();
   if (G.sellos >= 7) finalBueno();
 }
 
-/* ---------- Revelar el sello VII con el monóculo en el sótano ---------- */
+/* ---------- Sello VII ---------- */
 function revelarSelloVII() {
   if (G.inv.indexOf('sello_7') >= 0) return;
   darObjeto('sello_7');
   audio.sello();
   avanzarMinutos(12);
-  avisar('Sello VII · Reloj sin agujas revelado en la caja.', 3000);
-  pista('Monóculo', 'El séptimo sello se reveló con el monóculo sobre el altar del sótano.', true);
+  avisar('Con el monóculo, la caja cede el Sello VII · Reloj sin agujas.', 3200);
+  pista('Monóculo', 'El séptimo sello se reveló sobre el altar del sótano con el monóculo.', true);
+  actualizarObjetivo();
 }
 
-/* ---------- SECUEENCIA DE MAREO (prólogo del monóculo) ---------- */
+/* ---------- Mareo / desmayo del prólogo ---------- */
 function secuenciaMareo() {
   mareoFx.classList.add('on');
   audio.zumbido(true);
-  G.bpm = Math.min(G.bpm + 40, 130);
-  G.mareoT = 2.4;          /* segundos de giro */
+  G.bpm = Math.min(G.bpm + 40, 128);
+  G.mareoT = 2.4;
   setTimeout(function () {
     mareoFx.classList.remove('on');
     audio.zumbido(false);
-    /* desmayo: fundido con texto de 2 horas */
+    ponerMonoculo(false);
     darkText.textContent = '…';
     darkVeil.classList.add('on');
     setTimeout(function () { darkText.textContent = 'Dos horas después…'; darkText.classList.add('on'); }, 900);
@@ -1942,34 +2176,55 @@ function secuenciaMareo() {
       darkText.classList.remove('on');
       setTimeout(function () {
         darkVeil.classList.remove('on');
-        /* despierta en la cama del dormitorio */
         jugador.pos.set(2.9, 1.62, -14.6);
-        mirada.tYaw = Math.PI * 0.75; mirada.yaw = mirada.tYaw;
+        mirada.tYaw = Math.PI * 0.75; mirada.yaw = mirada.tYaw; mirada.tPitch = 0; mirada.pitch = 0;
         sms('¿¿3041??', 'Compraste la casa, no el silencio. 7 días, 7 noches… otra muerte.');
-        avisar('Despiertas en una cama que no es tuya. La mesita: una nota.', 4200);
-        pista('Despertar', 'Amaneces en el dormitorio. Nota sobre la mesita: 7 días, 7 noches… otra muerte.', true);
+        avisar('Despiertas en una cama que no es tuya. En la mesita hay una nota.', 4200);
+        pista('Despertar', 'Amaneces en el dormitorio. La nota de la mesita habla de 7 días y 7 noches.', true);
+        ponerObjetivo('Lee la nota de la mesita · vela tu pulso');
         refrescarBadges();
       }, 1200);
     }, 4200);
   }, 2600);
 }
 
+/* ---------- Objetivo dinámico ---------- */
+function actualizarObjetivo() {
+  if (G.estado !== 'juego') return;
+  var txt = '';
+  if (G.sellos >= 7) txt = '';
+  else if (!G.tieneMono) txt = 'Encuentra el colgante de la pared oeste del recibidor';
+  else if (G.inv.indexOf('nota') < 0 && G.sellos < 7) txt = 'Reúne pistas y busca los 7 sellos del espiritista';
+  else if (G.sellos < 7) {
+    var faltan = 7 - G.sellos;
+    txt = faltan === 7 ? 'Busca los 7 sellos por la casa' : 'Coloca sellos en la mesa ritual (' + G.sellos + '/7)';
+    if (G.inv.indexOf('sello_7') < 0 && G.inv.indexOf('llave_sotano') < 0 && G.dia >= 3) txt = 'Abre el sótano con la llave del recibidor';
+    if (G.inv.indexOf('media_esfera') >= 0 && G.inv.indexOf('placa') >= 0) txt = 'Combina la media esfera con la placa (mochila)';
+    if (G.inv.indexOf('sello_7') < 0 && sotanoAbierto && G.tieneMono) txt = 'Revela el sello VII en el altar del sótano (con monóculo)';
+  }
+  ponerObjetivo(txt || 'Sobrevive: descansa antes del día 7');
+}
+
 /* =========================================================================
-   7 DAYS WITH SPIRITS · Parte 6 — MONÓCULO/LINTERNA TOGGLES, TELÉFONO, PAUSA
+   7 DAYS WITH SPIRITS v2 · Parte 6 — MONÓCULO, TELÉFONO, PAUSA, FINALES, FLUJO
    ========================================================================= */
 
-/* ---------- MONÓCULO (toggle) ---------- */
+/* ---------- Monóculo ---------- */
 function ponerMonoculo(on) {
   if (G.mono === on) return;
-  if (on && G.inv.indexOf('monoculo') < 0 && G.estado !== 'juego') {
-    /* en el prólogo aún no está "en inventario": permitido */
-  }
   G.mono = on;
-  G.monoSegundos = on ? G.monoSegundos : 0;
+  if (on) G.monoSegundos = 0;
   btnMono.classList.toggle('on', on);
   monoFx.classList.toggle('on', on);
+  monoRaspa.classList.toggle('on', on);
+  monoUso.classList.toggle('on', on);
   audio.zumbido(on);
-  if (on) avisar('Monóculo puesto: lo maldito brilla en azul.', 2200);
+  if (on) {
+    if (G.linterna) encenderLinterna(false);
+    avisar('Monóculo puesto: lo maldito brilla en azul… y el pulso sube.', 2200);
+  } else {
+    avisar('Monóculo guardado. El alivio llega despacio.', 1800);
+  }
 }
 btnMono.addEventListener('click', function () {
   if (G.estado !== 'juego') return;
@@ -1977,33 +2232,57 @@ btnMono.addEventListener('click', function () {
   ponerMonoculo(!G.mono);
 });
 
-/* ---------- LINTERNA (toggle) ---------- */
+/* uso sostenido: barra + aviso de peligro */
+function tickMonoUso() {
+  if (!G.mono || G.estado !== 'juego') return;
+  var p = clamp(G.monoSegundos / 35, 0, 1);   /* ~35 s de uso seguido = peligro */
+  monoUsoFill.style.width = (p * 100) + '%';
+  monoUsoFill.style.background = p > 0.75 ? '#d98f8f' : '#8fb4d8';
+  if (p >= 1 && !G._avisoMono) {
+    G._avisoMono = true;
+    avisar('La cabeza zumba. Quítate el monóculo o el corazón no aguantará.', 3400);
+  }
+  if (p < 1) G._avisoMono = false;
+}
+
+/* ---------- Linterna ---------- */
 function encenderLinterna(on) {
   G.linterna = on;
   btnLinterna.classList.toggle('on', on);
   linterna.intensity = on ? 1.35 : 0;
-  if (on) { audio.clic(); if (G.mono) ponerMonoculo(false); avisar('Linterna encendida. El pulso agradece la luz.', 2000); }
+  if (on) { audio.clic(); if (G.mono) ponerMonoculo(false); }
 }
 btnLinterna.addEventListener('click', function () {
   if (G.estado !== 'juego') return;
   encenderLinterna(!G.linterna);
 });
 
-/* ---------- MOCHILA ---------- */
+/* ---------- Mochila ---------- */
 btnInv.addEventListener('click', function () {
   inv.classList.toggle('on');
   renderInv();
 });
-$('inv').addEventListener('click', function (e) {
-  if (e.target === this || e.target.classList.contains('sub')) { this.classList.remove('on'); }
+inv.addEventListener('click', function (e) {
+  if (e.target === inv || e.target.classList.contains('sub') || e.target === $('invGrid')) return;
+  if (e.target === inv.querySelector('h3')) inv.classList.remove('on');
 });
+/* botón cerrar dentro de la mochila */
+(function () {
+  var c = document.createElement('button');
+  c.className = 'btn-soft';
+  c.textContent = 'Cerrar mochila';
+  c.style.marginTop = '10px';
+  c.style.alignSelf = 'center';
+  c.style.minHeight = '40px';
+  c.addEventListener('click', function () { inv.classList.remove('on'); });
+  inv.appendChild(c);
+})();
 
-/* ---------- TELÉFONO ---------- */
-function abrirTelefono() {
-  phone.classList.add('on');
-  $('smsBadge').classList.remove('on');
-}
-btnPhone.addEventListener('click', abrirTelefono);
+/* ---------- Teléfono ---------- */
+btnPhone.addEventListener('click', function () {
+  phone.classList.toggle('on');
+  if (phone.classList.contains('on')) $('smsBadge').classList.remove('on');
+});
 $('phoneClose').addEventListener('click', function () { phone.classList.remove('on'); });
 $('tabReloj').addEventListener('click', function () { activarTab('panelReloj', this); });
 $('tabSms').addEventListener('click', function () { activarTab('panelSms', this); });
@@ -2014,10 +2293,10 @@ function activarTab(panel, btn) {
   btn.classList.add('on'); $(panel).classList.add('on');
 }
 
-/* ---------- PAUSA ---------- */
+/* ---------- Pausa ---------- */
 btnPausa.addEventListener('click', function () {
   if (G.estado !== 'juego') return;
-  G.pausaPrev = G.estado;
+  G.pausaPrev = 'juego';
   G.estado = 'pausa';
   pauseUI.classList.add('on');
 });
@@ -2028,15 +2307,21 @@ $('btnReanudar').addEventListener('click', function () {
 $('btnReiniciar').addEventListener('click', function () { location.reload(); });
 
 /* =========================================================================
-   APARICIONES Y EVENTOS POR DÍA
+   EVENTOS POR DÍA (apariciones con fade + SMS)
    ========================================================================= */
 function evaluarEventosDia() {
   ESPIRITUS.forEach(function (e) {
     var m = mallasEspiritus[e.id];
     if (!m) return;
-    m.mesh.visible = G.dia >= e.apareceDia && G.dia <= e.apareceDia + 2;
+    m.visibleMeta = G.dia >= e.apareceDia && G.dia <= e.apareceDia + 2;
+    if (m.visibleMeta && !m.mesh.visible) {
+      m.mesh.visible = true;
+      m.bornAt = performance.now();
+      audio.espLamento();
+    } else if (!m.visibleMeta && m.mesh.visible) {
+      m.mesh.visible = false;
+    }
   });
-  /* SMS de día: los espíritus difuntos escriben */
   if (G.dia === 2 && !G._sms2) {
     G._sms2 = true;
     sms('+??3041', 'Las paredes recuerdan. Míralas con el cristal del muerto.');
@@ -2067,7 +2352,7 @@ function finalMalo(causa) {
   $('finTexto').textContent = causa === 'infarto'
     ? 'El monóculo pesa como plomo. El pecho de María se cierra de golpe: un infarto fulminante, ahí, en la oscuridad. Nadie vuelve a saber de ella. La casa ya tiene un espíritu más.'
     : 'El séptimo día se apagó sin los siete sellos. María sintió un peso en el pecho, la pared giró… y nadie volvió a saber de ella.';
-  $('finStats').textContent = 'Día ' + G.dia + ' · ' + G.sellos + '/7 sellos · ' + Math.round(G.bpm) + ' BPM';
+  $('finStats').innerHTML = '<span>Día ' + G.dia + '</span><span>' + G.sellos + '/7 sellos</span><span>' + Math.round(G.bpm) + ' BPM</span>';
   endUI.classList.add('on');
 }
 function finalBueno() {
@@ -2082,23 +2367,21 @@ function finalBueno() {
   $('finTitulo').classList.remove('malo');
   $('finOrn').textContent = '— · VII · —';
   $('finTexto').textContent = 'Los siete sellos encajan en la mesa ritual. Un silencio antiguo cae sobre la casa: la entidad queda contenida y los espíritus de los compradores se sueltan, uno a uno, como suspiros. María cruza la puerta del porche con el sol de la mañana en la cara. Viva. Escéptica, pero viva.';
-  $('finStats').textContent = 'Día ' + G.dia + ' · 7/7 sellos · ' + Math.round(G.bpm) + ' BPM';
+  $('finStats').innerHTML = '<span>Día ' + G.dia + '</span><span>7/7 sellos</span><span>' + Math.round(G.bpm) + ' BPM</span>';
   endUI.classList.add('on');
 }
 $('btnOtraVez').addEventListener('click', function () { location.reload(); });
 
 /* =========================================================================
-   INTRO / FLUJO DE PANTALLAS
+   INTRO → JUEGO
    ========================================================================= */
 var BEATS = [
   { cap: 'Umbral · i', html: 'Mi nombre es <em>María</em>. Treinta años de comisaría me enseñaron a confiar solo en lo que puedo tocar, firmar y archivar. Las maldiciones no se fichan, así que no existen.' },
   { cap: 'Umbral · ii', html: 'La subasta fue rápida: la casa de <em>Baldomero Sanz</em>, espiritista, muerto en soledad hace años. Con todas sus pertenencias dentro. El martillo cayó y nadie pujó más alto que yo.' },
   { cap: 'Umbral · iii', html: 'El pueblo susurraba que todo comprador moría a los <em>siete días</em>. Rumores, me dije. Papel mojado. Pague, firmé y entré con la linterna en el bolsillo.' },
-  { cap: 'Umbral · iv', html: 'El recibidor huele a cera vieja. En la pared cuelga algo que brilla: <em>un monóculo agrietado</em> con una cadena de latón. Lo tienes delante. Acércate y tómalo.' }
+  { cap: 'Umbral · iv', html: 'El recibidor huele a cera vieja. En la pared oeste cuelga algo que brilla: <em>un monóculo agrietado</em> con cadena de latón. Lo tienes delante. Acércate y tómalo.' }
 ];
 var beat = 0;
-
-/* puntos de progreso */
 (function () {
   var fr = document.createDocumentFragment();
   for (var i = 0; i < BEATS.length; i++) {
@@ -2118,12 +2401,11 @@ function mostrarBeat(i) {
   card.classList.remove('swap');
 }
 
-/* Comenzar: menú → intro */
 btnStart.addEventListener('click', function () {
   if (G.estado !== 'menu') return;
   G.estado = 'intro';
   menuUI.classList.remove('on');
-  audio.golpe && audio.activo && audio.golpe();
+  if (audio.activo) audio.golpe();
   darkVeil.classList.add('on');
   setTimeout(function () {
     darkVeil.classList.remove('on');
@@ -2134,7 +2416,6 @@ btnStart.addEventListener('click', function () {
   }, 1500);
 });
 
-/* avanzar intro */
 function sigBeat() {
   if (G.estado !== 'intro') return;
   if (beat < BEATS.length - 1) {
@@ -2150,34 +2431,38 @@ card.addEventListener('click', function (e) {
   if (e.target.closest('button')) return;
   if (G.estado === 'intro') sigBeat();
 });
-
-/* Saltar intro */
 $('btnSkip').addEventListener('click', function () {
   if (G.estado !== 'intro') return;
   empezarJuego();
 });
 
-/* Intro → juego */
 function empezarJuego() {
   introUI.classList.remove('on');
   $('topBar').classList.remove('on');
   hud.classList.add('on');
   G.estado = 'juego';
   jugador.pos.set(0, 1.62, 2.8);
-  mirada.tYaw = Math.PI; mirada.yaw = Math.PI;
-  elHint.classList.add('gone');
+  mirada.tYaw = Math.PI; mirada.yaw = Math.PI; mirada.tPitch = 0; mirada.pitch = 0;
   refrescarBadges();
   evaluarEventosDia();
-  avisar('Recibidor. Un colgante brilla en la pared oeste.', 3400);
+  ponerObjetivo('Encuentra el colgante de la pared oeste del recibidor');
+  /* tutorial la primera vez */
+  if (!G.tutorialVisto) {
+    G.tutorialVisto = true;
+    $('tuto').classList.add('on');
+  }
 }
+$('tutoOk').addEventListener('click', function () {
+  $('tuto').classList.remove('on');
+  avisar('Recibidor. Un colgante brilla en la pared oeste.', 3400);
+});
 
 /* =========================================================================
-   7 DAYS WITH SPIRITS · Parte 7 — BUCLE PRINCIPAL
+   7 DAYS WITH SPIRITS v2 · Parte 7 — BUCLE PRINCIPAL
    ========================================================================= */
 
 var reloj = new THREE.Clock();
 var t = 0;
-var tmpV = new THREE.Vector3();
 
 function animar() {
   requestAnimationFrame(animar);
@@ -2185,7 +2470,6 @@ function animar() {
   t += dt;
   ticFps(performance.now());
 
-  /* ---- movimiento y cámara ---- */
   tickMovimiento(dt);
 
   /* mirada suavizada */
@@ -2200,11 +2484,14 @@ function animar() {
     camera.rotation.x = -0.02 + Math.cos(t * 0.31) * 0.006;
   } else {
     camera.position.copy(jugador.pos);
-    camera.rotation.y = mirada.yaw + Math.sin(t * 0.4) * 0.004;   /* respiración */
+    /* head-bob al caminar */
+    var bobY = Math.sin(jugador.bob * 6.2) * 0.035 * clamp(Math.hypot(tocar.joyDX || 0, tocar.joyDY || 0), 0, 1);
+    camera.position.y += bobY;
+    camera.rotation.y = mirada.yaw + Math.sin(t * 0.4) * 0.004;
     camera.rotation.x = mirada.pitch + Math.cos(t * 0.31) * 0.003;
   }
 
-  /* mareo del monóculo en prólogo */
+  /* mareo del prólogo */
   if (G.mareoT > 0) {
     G.mareoT -= dt;
     camera.rotation.z = Math.sin(t * 9) * 0.22 * clamp(G.mareoT / 2, 0, 1);
@@ -2216,19 +2503,20 @@ function animar() {
     camera.updateProjectionMatrix();
   }
 
-  /* ---- sistemas ---- */
+  /* sistemas */
   tickBpm(dt);
   if (G.mono && G.estado === 'juego') G.monoSegundos += dt;
+  tickMonoUso();
   tickMira();
 
-  /* ---- lámparas: parpadeo orgánico ---- */
+  /* lámparas: parpadeo orgánico */
   lamparas.forEach(function (l, i) {
     var fl = 0.85 + Math.sin(t * (8.3 + i)) * 0.06 + Math.sin(t * (21.7 + i * 2)) * 0.05 + Math.sin(t * 2.9 + i) * 0.05;
     l.luz.intensity = l.base * fl;
     l.halo.material.opacity = 0.4 * fl;
   });
 
-  /* ---- polvo ---- */
+  /* polvo */
   var n = Math.floor(POLVO_N * perfil.particulas);
   for (var i = 0; i < n; i++) {
     var j = i * 3;
@@ -2239,36 +2527,83 @@ function animar() {
   }
   posAttr.needsUpdate = true;
 
-  /* ---- monóculo: auras azules + mensajes ocultos ---- */
+  /* monóculo: auras azules + mensajes ocultos + luz fría */
   var verAzul = G.mono;
   luzMono.intensity = verAzul ? 0.55 : 0;
   for (var id in mallasObjetos) {
     var mo = mallasObjetos[id];
-    if (mo.aura) mo.aura.material.opacity = verAzul ? 0.5 + Math.sin(t * 2.4) * 0.14 : 0;
+    if (mo.aura) mo.aura.material.opacity = (mo.cogido ? 0 : (verAzul ? 0.5 + Math.sin(t * 2.4) * 0.14 : 0));
   }
-  mensajeOculto1.material.opacity = verAzul ? 0.85 : 0;
-  mensajeOculto2.material.opacity = verAzul ? 0.85 : 0;
+  mensajesOcultos.forEach(function (m) { m.material.opacity = verAzul ? 0.85 : 0; });
 
-  /* ---- espíritus: flotan, pulsan, según día ---- */
+  /* vela del sello II: llama azul parpadeante */
+  var s2 = mallasObjetos['sello_2'];
+  if (s2 && !s2.cogido && s2.mesh.userData && s2.mesh.userData.flicker) {
+    var fl2 = s2.mesh.userData.flicker;
+    fl2.scale.y = 1 + Math.sin(t * 13) * 0.3;
+    fl2.position.y = 0.24 + Math.sin(t * 9) * 0.004;
+  }
+
+  /* ===== ESPÍRITUS v2: flotan, respiran, se giran hacia María ===== */
   ESPIRITUS.forEach(function (e, idx) {
     var m = mallasEspiritus[e.id];
-    if (!m || !m.mesh.visible) return;
+    if (!m) return;
+    if (!m.mesh.visible) return;
+
+    /* fade de aparición (1.2 s) */
+    var edad = (performance.now() - m.bornAt) / 1000;
+    m.opacity = clamp(edad / 1.2, 0, 1);
+
+    var baseOp = 0.3 * m.opacity;
+    m.mat.opacity = baseOp + Math.sin(t * 1.6 + idx) * 0.06 + (verAzul ? 0.14 : 0);
+    m.matH.opacity = m.mat.opacity + 0.06;
+    m.mesh.children.forEach(function (hijo) {
+      if (hijo.material && hijo !== m.torso && hijo.material.transparent && hijo.material.opacity !== undefined && !hijo.userData.noSync) {
+        if (hijo.material !== m.mat && hijo.material !== m.matH) hijo.material.opacity = m.mat.opacity * 0.95;
+      }
+    });
+    m.halo.material.opacity = (0.4 + Math.sin(t * 2.1 + idx) * 0.14) * m.opacity;
+    m.sueloHalo.material.opacity = 0.22 * m.opacity * (0.8 + Math.sin(t * 1.3 + idx) * 0.2);
+
+    /* flotar + balanceo */
     m.mesh.position.y = Math.sin(t * (0.7 + idx * 0.13)) * 0.08 + 0.02;
-    m.mat.opacity = 0.26 + Math.sin(t * 1.6 + idx) * 0.08 + (G.mono ? 0.14 : 0);
-    m.cabeza.material.opacity = m.mat.opacity + 0.08;
-    m.halo.material.opacity = 0.4 + Math.sin(t * 2.1 + idx) * 0.14;
-    m.mesh.rotation.y = Math.atan2(camera.position.x - m.mesh.position.x, camera.position.z - m.mesh.position.z);
+    m.mesh.rotation.z = Math.sin(t * (0.5 + idx * 0.07)) * 0.035;
+
+    /* girarse hacia María */
+    var dx = camera.position.x - m.mesh.position.x;
+    var dz = camera.position.z - m.mesh.position.z;
+    m.mesh.rotation.y = Math.atan2(dx, dz);
+
+    /* brazos mecedores + manos a la deriva */
+    m.brazoL.rotation.z = 0.42 + Math.sin(t * 1.9 + idx) * 0.12;
+    m.brazoR.rotation.z = -0.42 - Math.sin(t * 1.7 + idx + 1) * 0.12;
+    m.manos[0].position.y = 0.6 + Math.sin(t * 1.4 + idx) * 0.04;
+    m.manos[1].position.y = 0.6 + Math.sin(t * 1.4 + idx + 2) * 0.04;
+
+    /* cabeza: inclinada, mirando a María; parpadeo de ojos */
+    m.cabeza.rotation.y = Math.sin(t * 0.6 + idx) * 0.3;
+    m.cabeza.rotation.z = 0.12 + Math.sin(t * 0.8 + idx * 2) * 0.05;
+
+    /* núcleo hostil late */
+    if (m.nucleo) {
+      m.nucleo.material.opacity = (0.45 + Math.sin(t * 6 + idx) * 0.25) * m.opacity;
+      m.nucleo.scale.setScalar(1 + Math.sin(t * 6 + idx) * 0.08);
+    }
   });
 
-  /* ---- mesa ritual: sellos colocados emiten pulso ámbar ---- */
+  /* mesa ritual: luz según sellos + focos individuales laten */
   if (mesaRitual) {
     if (!mesaRitual._luz) {
-      var lz = new THREE.PointLight(0xc9a15e, 0, 3.2, 2);
-      lz.position.set(-2.6, 1.1, -13.4);
+      var lz = new THREE.PointLight(0xc9a15e, 0, 3.6, 2);
+      lz.position.set(-2.6, 1.15, -13.4);
       mundo.add(lz);
       mesaRitual._luz = lz;
     }
-    mesaRitual._luz.intensity = G.sellos > 0 ? (0.18 + Math.sin(t * 2.2) * 0.1) * G.sellos : 0;
+    mesaRitual._luz.intensity = G.sellos > 0 ? (0.16 + Math.sin(t * 2.2) * 0.09) * G.sellos : 0;
+    for (var s = 1; s <= G.sellos; s++) {
+      var f = mesaRitual['_foco' + s];
+      if (f) f.intensity = 0.4 + Math.sin(t * 2 + s) * 0.14;
+    }
   }
 
   renderer.render(scene, camera);
@@ -2278,7 +2613,6 @@ function animar() {
 aplicarPerfil();
 animar();
 
-/* quitar velo de carga tras el primer render */
 requestAnimationFrame(function () {
   requestAnimationFrame(function () {
     var ld = document.getElementById('loading');
@@ -2290,7 +2624,7 @@ requestAnimationFrame(function () {
   });
 });
 
-/* ---------- Prevenir zoom por doble toque en Safari ---------- */
+/* ---------- Anti zoom por doble toque ---------- */
 var ultimoT = 0;
 document.addEventListener('touchend', function (e) {
   var ahora = Date.now();
